@@ -7,6 +7,8 @@ from pathlib import Path
 from uuid import uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata
+from tmo.domain.projection import ProjectionEngine
+from tmo.domain.temporal import CaptureRequest
 from tmo.infrastructure.sqlite_event_store import (
     DuplicateEvent,
     IdempotencyConflict,
@@ -75,13 +77,14 @@ class SQLiteEventStoreTests(unittest.TestCase):
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3])
+        self.assertEqual(versions, [1, 2, 3, 4])
         self.assertEqual(journal_mode.lower(), "wal")
 
     def test_store_upgrades_a_version_one_database(self) -> None:
         connection = sqlite3.connect(self.database_path)
         try:
             connection.execute("DELETE FROM schema_migrations WHERE version > 1")
+            connection.execute("DROP TABLE projection_artifacts")
             connection.execute("DROP TABLE media_metadata")
             connection.execute("DROP TABLE request_status")
             connection.commit()
@@ -93,8 +96,8 @@ class SQLiteEventStoreTests(unittest.TestCase):
             versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY version")]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3])
-        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 3)
+        self.assertEqual(versions, [1, 2, 3, 4])
+        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 4)
 
     def test_store_refuses_unknown_future_schema(self) -> None:
         connection = sqlite3.connect(self.database_path)
@@ -160,26 +163,39 @@ class SQLiteEventStoreTests(unittest.TestCase):
         child = self.make_event("CaptureScheduled", causation_id=parent.envelope.event_id)
         saved_child = self.store.append(child)
         self.assertEqual(saved_child.causal_predecessors, (parent.envelope.event_id,))
-        missing = self.make_event("ProjectionGenerated", causation_id=uuid4())
+        missing = self.make_event("CaptureStarted", causation_id=uuid4())
         with self.assertRaises(MissingCausalPredecessor):
             self.store.append(missing)
         self.assertIsNone(self.store.get(missing.event_id))
         self.assertEqual(len(self.store.list_events()), 2)
 
     def test_atomic_request_schedule_projection_batch_and_causal_edges(self) -> None:
-        requested = self.make_event("CaptureRequested", idempotency_key="request:accepted")
+        request = CaptureRequest.create(
+            "https://example.test/", T0, T0 + timedelta(days=2), request_id=uuid4()
+        )
+        aggregate_id = str(request.request_id)
+        requested = self.make_event(
+            "CaptureRequested", aggregate_id=aggregate_id, payload={"url": request.original_url},
+            idempotency_key="request:accepted",
+        )
         scheduled = self.make_event(
-            "CaptureScheduled", causation_id=requested.event_id,
+            "CaptureScheduled", aggregate_id=aggregate_id, causation_id=requested.event_id,
             idempotency_key="request:scheduled",
         )
+        projection = ProjectionEngine().project(
+            request,
+            projection_created_at_utc=T0,
+            causal_dependencies=(requested.event_id, scheduled.event_id),
+        )
         projected = self.make_event(
-            "ProjectionGenerated", causation_id=scheduled.event_id,
+            "ProjectionGenerated", aggregate_id=aggregate_id, causation_id=scheduled.event_id,
+            payload=projection.to_payload(),
             idempotency_key="request:projected",
         )
         saved = self.store.append_many((
             EventWrite(requested),
             EventWrite(scheduled),
-            EventWrite(projected, causal_predecessors=(requested.event_id,)),
+            EventWrite(projected, causal_predecessors=(requested.event_id,), projection=projection),
         ))
         self.assertEqual([item.envelope.event_type for item in saved], [
             "CaptureRequested", "CaptureScheduled", "ProjectionGenerated"
@@ -188,17 +204,52 @@ class SQLiteEventStoreTests(unittest.TestCase):
         self.assertEqual(saved[2].causal_predecessors, tuple(sorted(
             (requested.event_id, scheduled.event_id), key=str
         )))
+        self.assertEqual(self.store.get_projection_for_request(aggregate_id), projection)
         self.assertEqual(len(self.store.list_events()), 3)
 
     def test_failed_atomic_batch_leaves_no_partial_events(self) -> None:
         requested = self.make_event("CaptureRequested")
         scheduled = self.make_event("CaptureScheduled", causation_id=requested.event_id)
-        invalid = self.make_event("ProjectionGenerated", causation_id=uuid4())
+        invalid = self.make_event("CaptureStarted", causation_id=uuid4())
         with self.assertRaises(MissingCausalPredecessor):
             self.store.append_many((EventWrite(requested), EventWrite(scheduled), EventWrite(invalid)))
         self.assertEqual(self.store.list_events(), ())
         self.assertIsNone(self.store.get(requested.event_id))
         self.assertIsNone(self.store.get(scheduled.event_id))
+
+    def test_projection_artifact_rolls_back_with_failed_event_batch(self) -> None:
+        request = CaptureRequest.create(
+            "https://example.test/", T0, T0 + timedelta(days=2), request_id=uuid4()
+        )
+        aggregate_id = str(request.request_id)
+        requested = self.make_event("CaptureRequested", aggregate_id=aggregate_id)
+        scheduled = self.make_event(
+            "CaptureScheduled", aggregate_id=aggregate_id, causation_id=requested.event_id
+        )
+        projection = ProjectionEngine().project(
+            request, projection_created_at_utc=T0,
+            causal_dependencies=(requested.event_id, scheduled.event_id),
+        )
+        generated = self.make_event(
+            "ProjectionGenerated", aggregate_id=aggregate_id,
+            payload=projection.to_payload(), causation_id=scheduled.event_id,
+        )
+        invalid = self.make_event("CaptureStarted", causation_id=uuid4())
+        with self.assertRaises(MissingCausalPredecessor):
+            self.store.append_many((
+                EventWrite(requested),
+                EventWrite(scheduled),
+                EventWrite(generated, (requested.event_id,), projection=projection),
+                EventWrite(invalid),
+            ))
+        self.assertEqual(self.store.list_events(), ())
+        self.assertIsNone(self.store.get_projection_for_request(aggregate_id))
+
+    def test_projection_generated_event_cannot_persist_without_artifact(self) -> None:
+        generated = self.make_event("ProjectionGenerated", payload={"unobserved": True})
+        with self.assertRaises(ValueError):
+            self.store.append(generated)
+        self.assertEqual(self.store.list_events(), ())
 
     def test_event_and_media_metadata_commit_atomically(self) -> None:
         media = MediaMetadata("request-1", "a-1", "media/a-1.png", 123, GOOD_HASH, T0)

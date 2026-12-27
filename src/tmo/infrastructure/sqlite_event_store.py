@@ -12,6 +12,7 @@ from uuid import UUID
 
 from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata, PersistedEvent
+from tmo.domain.projection import ProjectionArtifact
 
 
 class IdempotencyConflict(ValueError):
@@ -38,7 +39,7 @@ class IncompleteAttempt:
 
 
 class SQLiteEventStore:
-    CURRENT_SCHEMA_VERSION = 3
+    CURRENT_SCHEMA_VERSION = 4
 
     def __init__(
         self,
@@ -114,6 +115,17 @@ class SQLiteEventStore:
                     "last_append_sequence INTEGER NOT NULL, last_event_type TEXT NOT NULL, "
                     "last_recorded_at_utc TEXT NOT NULL)",
                 ),
+                4: (
+                    "CREATE TABLE projection_artifacts ("
+                    "event_id TEXT PRIMARY KEY REFERENCES events(event_id), "
+                    "projection_id TEXT NOT NULL UNIQUE, request_id TEXT NOT NULL UNIQUE, original_url TEXT NOT NULL, "
+                    "target_utc TEXT NOT NULL, window_start_utc TEXT NOT NULL, window_end_utc TEXT NOT NULL, "
+                    "projection_created_at_utc TEXT NOT NULL, temporal_anchor_utc TEXT NOT NULL, "
+                    "status TEXT NOT NULL CHECK(status = 'PROJECTED'), algorithm_version TEXT NOT NULL, "
+                    "renderer_version TEXT NOT NULL, evidence_references_json TEXT NOT NULL, "
+                    "causal_dependencies_json TEXT NOT NULL, logical_digest TEXT NOT NULL CHECK(length(logical_digest) = 64))",
+                    "CREATE INDEX projection_artifacts_request ON projection_artifacts(request_id)",
+                ),
             }
             for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):
                 if version in applied:
@@ -157,8 +169,9 @@ class SQLiteEventStore:
         *,
         causal_predecessors: Iterable[UUID] = (),
         media: MediaMetadata | None = None,
+        projection: ProjectionArtifact | None = None,
     ) -> PersistedEvent:
-        return self.append_many((EventWrite(envelope, tuple(causal_predecessors), media),))[0]
+        return self.append_many((EventWrite(envelope, tuple(causal_predecessors), media, projection),))[0]
 
     def append_many(self, writes: Iterable[EventWrite]) -> tuple[PersistedEvent, ...]:
         """Append a causal batch as one indivisible SQLite transaction."""
@@ -175,6 +188,7 @@ class SQLiteEventStore:
         if len(set(keys)) != len(keys):
             raise IdempotencyConflict("idempotency keys must be unique within a batch")
         for write in batch:
+            envelope = write.envelope
             if write.media is not None and write.media.request_id != write.envelope.aggregate_id:
                 raise ValueError("media request_id must match event aggregate_id")
             if write.media is not None and write.envelope.event_type != "MediaVerified":
@@ -191,6 +205,22 @@ class SQLiteEventStore:
                     raise ValueError("verified metadata byte_size must match event payload")
                 if payload.get("verification_result") != "PASS":
                     raise ValueError("MediaVerified requires verification_result PASS")
+            if write.projection is not None and envelope.event_type != "ProjectionGenerated":
+                raise ValueError("projection artifact must be committed with ProjectionGenerated")
+            if envelope.event_type == "ProjectionGenerated":
+                if write.projection is None:
+                    raise ValueError("ProjectionGenerated requires an atomic projection artifact")
+                if str(write.projection.request_id) != envelope.aggregate_id:
+                    raise ValueError("projection request_id must match event aggregate_id")
+                if dict(envelope.payload) != write.projection.to_payload():
+                    raise ValueError("ProjectionGenerated payload must exactly describe its artifact")
+                predecessors = set(write.causal_predecessors)
+                if envelope.causation_id is not None:
+                    predecessors.add(envelope.causation_id)
+                if predecessors != set(write.projection.causal_dependencies):
+                    raise ValueError("projection causal dependencies must match event causal edges")
+            if write.media is not None and write.projection is not None:
+                raise ValueError("one event cannot bind both media and projection artifacts")
 
         connection = self._connect()
         try:
@@ -216,6 +246,7 @@ class SQLiteEventStore:
         occurred_at = self._format_utc(envelope.occurred_at_utc)
         payload_json = self._payload_json(dict(envelope.payload))
         media = write.media
+        projection = write.projection
         if envelope.idempotency_key is not None:
             existing = connection.execute(
                 "SELECT * FROM events WHERE aggregate_id = ? AND idempotency_key = ?",
@@ -254,6 +285,9 @@ class SQLiteEventStore:
                 stored_media = tuple(current_media) if current_media is not None else None
                 if stored_media != requested_media:
                     raise IdempotencyConflict("idempotent retry supplied different media metadata")
+                current_projection = self._projection_for_event(connection, existing["event_id"])
+                if current_projection != projection:
+                    raise IdempotencyConflict("idempotent retry supplied different projection artifact")
                 return existing["event_id"]
 
         if connection.execute(
@@ -285,6 +319,8 @@ class SQLiteEventStore:
             )
         if media is not None:
             self._insert_media(connection, str(envelope.event_id), media)
+        if projection is not None:
+            self._insert_projection(connection, str(envelope.event_id), projection)
         return str(envelope.event_id)
 
     @staticmethod
@@ -390,6 +426,61 @@ class SQLiteEventStore:
             ).fetchall())
         finally:
             connection.close()
+
+    def get_projection_for_request(self, request_id: str) -> ProjectionArtifact | None:
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                "SELECT event_id FROM projection_artifacts WHERE request_id = ?",
+                (request_id,),
+            ).fetchone()
+            return self._projection_for_event(connection, row["event_id"]) if row else None
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _insert_projection(
+        connection: sqlite3.Connection, event_id: str, projection: ProjectionArtifact
+    ) -> None:
+        connection.execute(
+            "INSERT INTO projection_artifacts(event_id, projection_id, request_id, original_url, "
+            "target_utc, window_start_utc, window_end_utc, projection_created_at_utc, temporal_anchor_utc, "
+            "status, algorithm_version, renderer_version, evidence_references_json, "
+            "causal_dependencies_json, logical_digest) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                event_id, str(projection.projection_id), str(projection.request_id), projection.original_url,
+                SQLiteEventStore._format_utc(projection.target_utc),
+                SQLiteEventStore._format_utc(projection.window_start_utc),
+                SQLiteEventStore._format_utc(projection.window_end_utc),
+                SQLiteEventStore._format_utc(projection.projection_created_at_utc),
+                SQLiteEventStore._format_utc(projection.temporal_anchor_utc), projection.status,
+                projection.algorithm_version, projection.renderer_version,
+                SQLiteEventStore._payload_json(list(projection.evidence_references)),
+                SQLiteEventStore._payload_json([str(item) for item in projection.causal_dependencies]),
+                projection.logical_digest,
+            ),
+        )
+
+    def _projection_for_event(
+        self, connection: sqlite3.Connection, event_id: str
+    ) -> ProjectionArtifact | None:
+        row = connection.execute(
+            "SELECT * FROM projection_artifacts WHERE event_id = ?", (event_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return ProjectionArtifact(
+            projection_id=UUID(row["projection_id"]), request_id=UUID(row["request_id"]),
+            original_url=row["original_url"], target_utc=self._parse_utc(row["target_utc"]),
+            window_start_utc=self._parse_utc(row["window_start_utc"]),
+            window_end_utc=self._parse_utc(row["window_end_utc"]),
+            projection_created_at_utc=self._parse_utc(row["projection_created_at_utc"]),
+            temporal_anchor_utc=self._parse_utc(row["temporal_anchor_utc"]), status=row["status"],
+            algorithm_version=row["algorithm_version"], renderer_version=row["renderer_version"],
+            evidence_references=tuple(json.loads(row["evidence_references_json"])),
+            causal_dependencies=tuple(UUID(item) for item in json.loads(row["causal_dependencies_json"])),
+            logical_digest=row["logical_digest"],
+        )
 
     def incomplete_attempts(self) -> tuple[IncompleteAttempt, ...]:
         """Classify interrupted attempts without inventing a terminal event."""

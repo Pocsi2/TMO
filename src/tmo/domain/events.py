@@ -10,6 +10,8 @@ from types import MappingProxyType
 from typing import Mapping
 from uuid import UUID
 
+from tmo.domain.projection import ProjectionArtifact
+
 
 def _utc(value: datetime, field: str) -> datetime:
     if value.tzinfo is None or value.utcoffset() is None:
@@ -57,6 +59,7 @@ class EventWrite:
     envelope: EventEnvelope
     causal_predecessors: tuple[UUID, ...] = ()
     media: "MediaMetadata | None" = None
+    projection: ProjectionArtifact | None = None
 
 
 @dataclass(frozen=True, slots=True)

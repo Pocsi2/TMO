@@ -4,11 +4,11 @@ TMO is a Windows desktop project for deterministic temporal request projections,
 
 ## Current status
 
-Phase 0 discovery, Phase 1 architecture, and Phase 2 temporal core are approved. Phase 3 persistence and recovery is in progress. The repository contains tested clock, temporal, SQLite event-store, migration, and recovery-inspection code. There is no Windows executable or end-to-end capture workflow yet; later gates must implement and validate those parts.
+Phase 0 discovery, Phase 1 architecture, Phase 2 temporal core, and Phase 3 persistence/recovery are approved. Phase 4 deterministic projection is in progress. The repository contains tested clock, temporal, SQLite event-store, recovery-inspection, and projection code. There is no Windows executable or factual browser-capture workflow yet; later gates must implement and validate those parts.
 
 ## Local non-live test suite
 
-Run `python scripts/run_phase03_tests.py` from the repository root. The command executes all unit and local integration tests and writes a machine-readable report under `docs/phase-gates/`. Tests use workspace-local temporary databases and do not access external websites.
+Run `python scripts/run_phase04_tests.py` from the repository root. The command executes all unit and local integration tests and writes a machine-readable report under `docs/phase-gates/`. Tests use workspace-local temporary databases and do not access external websites.
 
 ## Project records
 

@@ -6,7 +6,7 @@
 | 1 | Architecture | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:18 UTC | [Phase 1 report](phase-gates/PHASE_01_ARCHITECTURE_GATE.md); docs check 38/38; reviewed commit `435e9a7b40e10400554607cb3aae43811962b6b9`; final approval report pushed at `320bbf349983329734d6d059dc620c6da322c08a`. Runtime tests `NOT_RUN` because implementation begins in Phase 2. |
 | 2 | Temporal core | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:29 UTC | [Phase 2 report](phase-gates/PHASE_02_TEMPORAL_CORE_GATE.md); 13/13 temporal unit tests PASS; reviewed commit `72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd`; final review record at `962ac91cf3f57a87492fe868be1b674d9d24c000`. |
 | 3 | Persistence and recovery | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:49 UTC | [Phase 3 report](phase-gates/PHASE_03_PERSISTENCE_GATE.md); 32/32 full regression tests PASS; reviewed commit `065775a053357c1918edd1d30a352292b7445d27`; final review record at `92bd7a966a15a86633aaddba38f6e72df27af914`. |
-| 4 | Deterministic projection | `IN_PROGRESS` | `NOT_RECORDED` | Phase 3 PASS authorized automatic advancement; Phase 4 backlog and gate report in progress. |
+| 4 | Deterministic projection | `IN_PROGRESS` | `NOT_RECORDED` | [Phase 4 report](phase-gates/PHASE_04_PROJECTION_GATE.md); 44/44 regression/projection tests PASS; independent review pending. |
 | 5 | Factual observation | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 6 | Reconciliation | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 7 | Live Time.is integration | `NOT_STARTED` | `NOT_RECORDED` | — |
