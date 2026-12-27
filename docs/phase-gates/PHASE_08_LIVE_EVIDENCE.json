@@ -1,0 +1,54 @@
+{
+  "group_id": "36758731-d01e-4b21-b06d-889444be2967",
+  "anchor_utc": "2026-12-27T23:04:40.361112+00:00",
+  "captures": [
+    {
+      "capture_id": "a53a10ad-aa97-44ef-befc-a306b4d9a853",
+      "target_utc": "2026-12-27T23:14:40.361112+00:00",
+      "projection_id": "f1f27e31-6b48-4402-a35b-793c38109e28",
+      "projection_digest": "488b1c88003623aba613ea324d5ad905720622a260661dbb8024a7466cdf6d05",
+      "status": "PASS",
+      "observed_at_utc": "2026-12-27T23:14:42.302994+00:00",
+      "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "provenance_reference": "1fe7f729f27a9798758380144ed68b633b674dbb3d93c81c769afa6b4e2638d8",
+      "artifact_reference": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "reconciliation": "RECONCILED",
+      "replay_event_count": 37,
+      "target_preserved": true,
+      "media_relative_path": "media/a53a10ad-aa97-44ef-befc-a306b4d9a853/9e493476-1876-4836-906a-445d89a3387a.png",
+      "integrity_readback": "PASS",
+      "http_status": 200,
+      "browser_version": "145.0.7632.6",
+      "image_dimensions": [
+        1280,
+        800
+      ],
+      "deviation_seconds": 1.941882
+    },
+    {
+      "capture_id": "6fec1d22-5827-469a-84fe-c2a98b831498",
+      "target_utc": "2026-12-27T23:19:40.361112+00:00",
+      "projection_id": "af55a305-dfcf-43b5-869f-5fc7adf924d4",
+      "projection_digest": "64f930103a4cc71cf88cff087eb5beb2738234ff73d79732502b3cd4800c132a",
+      "status": "PASS",
+      "observed_at_utc": "2026-12-27T23:19:41.963505+00:00",
+      "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "provenance_reference": "9102565f523acde53d49d5b61f2cc347de3cb59d536a0bac58af36681d0c6b57",
+      "artifact_reference": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "reconciliation": "RECONCILED",
+      "replay_event_count": 37,
+      "target_preserved": true,
+      "media_relative_path": "media/6fec1d22-5827-469a-84fe-c2a98b831498/b9d7e2be-13f5-4cdf-a4a8-fb73ba22788a.png",
+      "integrity_readback": "PASS",
+      "http_status": 200,
+      "browser_version": "145.0.7632.6",
+      "image_dimensions": [
+        1280,
+        800
+      ],
+      "deviation_seconds": 1.602393
+    }
+  ],
+  "local_evidence_directory": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase08-validation-bd087528-0099-4251-9114-6084e1b42530",
+  "verification": "PASS"
+}

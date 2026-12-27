@@ -14,7 +14,7 @@
 | 6.2 | Access forensics and deep observability | `PASS` | User-supplied final `APPROVED` after corrective verification at `c9adaa0`; 101/101 PASS. Separate technical reviewer identity and findings not supplied. | [Baseline audit](audits/PHASE_6_2_BASELINE_AUDIT.md); [gate](phase-gates/PHASE_6_2_GATE.md). |
 | 6.3 | Multi-provider observation and capture | `PASS` | Project Owner APPROVED and separate AI Team Lead technical review APPROVED at 7e84e3e. Human independent signoff not supplied. | [Gate](phase-gates/PHASE_6_3_GATE.md); [review](phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md) |
 | 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
-| 8 | Long-horizon scheduling | `IN_PROGRESS` | Initial series scheduling verified locally; operational certification and review pending. | [Gate](phase-gates/PHASE_08_GATE.md) |
+| 8 | Long-horizon scheduling | `PENDING_REVIEW` | Revised +10/+15 minute physical validation passed; 172/172 regression. Independent review pending. | [Gate](phase-gates/PHASE_08_GATE.md) |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 11 | Release certification | `NOT_STARTED` | `NOT_RECORDED` | — |
