@@ -84,3 +84,15 @@ Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records a
 - **Decision:** Retries create linked attempt IDs only while the immutable original window remains open. Once it closes, the request becomes missed/unavailable; a desired later capture requires a new linked request and new window.
 - **Consequence:** No late observation can be labeled on-time for an earlier request.
 - **Status:** Proposed for independent Phase 1 review.
+
+## D-013 — Temporal core keeps physical and elapsed time separate
+
+- **Decision:** Production factual timestamps and scheduler checks use `SystemPhysicalClock` returning aware UTC. Elapsed duration uses `SystemMonotonicClock` backed by `time.monotonic_ns()`. A deterministic `TestClock` implementation exists only in automated tests.
+- **Consequence:** UTC target/window comparisons are deterministic domain rules; elapsed measurements cannot be mistaken for persisted dates. Normal product requests enforce an inclusive +1 to +7 day horizon.
+- **Status:** Implemented in Phase 2; gate review pending.
+
+## D-014 — Capture windows have inclusive frozen boundaries
+
+- **Decision:** The window is `[target - 10 seconds, target + 30 seconds]`. The scheduler returns WAIT before the start, DUE at either boundary and while inside, and MISSED only after the end.
+- **Consequence:** The decision uses the current physical UTC instant and never backdates a missed request. Durable event recording and restart-safe deduplication belong to Phase 3.
+- **Status:** Implemented in Phase 2; gate review pending.

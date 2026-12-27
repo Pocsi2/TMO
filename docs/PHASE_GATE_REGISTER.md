@@ -4,7 +4,7 @@
 |---:|---|---|---|---|
 | 0 | Repository discovery | `PASS` | `APPROVED` — human Project Owner as Team Lead, 2026-12-27 03:57 UTC | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md); branch `feature/phase-00-discovery`; initial checkpoint `6b1e6e6b1405d2c12590b6124f6f91784f29a33b` |
 | 1 | Architecture | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:18 UTC | [Phase 1 report](phase-gates/PHASE_01_ARCHITECTURE_GATE.md); docs check 38/38; reviewed commit `435e9a7b40e10400554607cb3aae43811962b6b9`; final approval report pushed at `320bbf349983329734d6d059dc620c6da322c08a`. Runtime tests `NOT_RUN` because implementation begins in Phase 2. |
-| 2 | Temporal core | `IN_PROGRESS` | `NOT_RECORDED` | Phase 1 PASS authorized automatic advancement; see Phase 2 backlog and gate report. |
+| 2 | Temporal core | `IN_PROGRESS` | `NOT_RECORDED` | [Phase 2 report](phase-gates/PHASE_02_TEMPORAL_CORE_GATE.md); 12/12 temporal unit tests PASS; independent review and Team Lead decision pending. |
 | 2 | Temporal core | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 3 | Persistence and recovery | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 4 | Deterministic projection | `NOT_STARTED` | `NOT_RECORDED` | — |
