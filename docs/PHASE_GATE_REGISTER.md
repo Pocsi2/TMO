@@ -1,0 +1,18 @@
+# TMO Phase Gate Register
+
+| Phase | Name | Status | Review decision | Evidence |
+|---:|---|---|---|---|
+| 0 | Repository discovery | `PENDING_REVIEW` | `PENDING` | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md) |
+| 1 | Architecture | `NOT_STARTED` | `NOT_RECORDED` | Not authorized; Phase 0 has no approved PASS. |
+| 2 | Temporal core | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 3 | Persistence and recovery | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 4 | Deterministic projection | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 5 | Factual observation | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 6 | Reconciliation | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 7 | Live Time.is integration | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 11 | Release certification | `NOT_STARTED` | `NOT_RECORDED` | — |
+
+Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.
