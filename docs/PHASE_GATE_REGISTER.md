@@ -13,7 +13,7 @@
 | 6.1 (HTTP) | HTTP access resilience | `PENDING_REVIEW` | Project Owner authorized advancement; independent review unrecorded | [Audit](phase-gates/PHASE_06_1_AUDIT.md); 77 local tests PASS. |
 | 6.2 | Access forensics and deep observability | `PASS` | User-supplied final `APPROVED` after corrective verification at `c9adaa0`; 101/101 PASS. Separate technical reviewer identity and findings not supplied. | [Baseline audit](audits/PHASE_6_2_BASELINE_AUDIT.md); [gate](phase-gates/PHASE_6_2_GATE.md). |
 | 6.3 | Multi-provider observation and capture | `PASS` | Project Owner APPROVED and separate AI Team Lead technical review APPROVED at 7e84e3e. Human independent signoff not supplied. | [Gate](phase-gates/PHASE_6_3_GATE.md); [review](phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md) |
-| 7 | Dual-time web capture | `PENDING_REVIEW` | Project Owner APPROVED 9ca6a00; restart scenario verification and independent review pending. | [Gate](phase-gates/PHASE_07_GATE.md); [live evidence](phase-gates/PHASE_07_DUAL_LIVE_EVIDENCE.json) |
+| 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
 | 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
