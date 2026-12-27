@@ -66,3 +66,7 @@ Recorded Movement 11 approval. Added the sequential Windows resource benchmark a
 ## Phase 6.3 - Movement 13
 
 Recorded Movement 12 approval. Added offline source policy review and fail-closed matrix validation.
+
+## Phase 6.3 - Movement 14
+
+Recorded Movement 13 approval and synchronized current architecture, Harness, register and handoff.

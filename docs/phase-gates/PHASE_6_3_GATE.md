@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 was approved by the user. Movement 14 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -17,8 +17,9 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 10 — Failure strategy | PASS | User APPROVED checkpoint c462aa8; 157/157 regression. |
 | 11 — Controlled matrix | PASS | User APPROVED checkpoint 92e688f; 55/55 scenarios and 161/161 regression. |
 | 12 — Performance | PASS | User APPROVED checkpoint 0654f60; benchmark and 161/161 regression. |
-| 13 — External validation plan | PENDING_REVIEW | Policy review and blocked source matrix; evidence below. |
-| 14–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 13 — External validation plan | PASS | User APPROVED checkpoint 6c8cc7d; 163/163 regression. |
+| 14 — Documentation integration | PENDING_REVIEW | Documentation synchronization and offline checks; evidence below. |
+| 15 | NOT_STARTED | Final assessment follows review. |
 
 ## Movement 1 evidence
 
@@ -139,3 +140,11 @@ The indexed official Time.is terms prohibit script and app use. No direct Time.i
 The review used public policy pages and search-index evidence. Robots directives do not confer authorization. No source was activated and no factual external observation was performed. The Phase 7 candidate remains timeanddate, subject to separate permission.
 
 `python scripts/check_phase_6_3_source_matrix.py` and the focused matrix tests validate the offline record. The initial checker used an incorrect repository root and failed; it was corrected. [Full regression](PHASE_6_3_MOVEMENT_13_REGRESSION.json) passed 163/163 with zero failures, errors or skips and records the test command and environment. Movement 13 awaits independent review. Phase 7 remains BLOCKED.
+
+## Movement 14 - documentation integration
+
+README, architecture, the authoritative Harness, phase register and handoff reflect the provider architecture and current gate. Historical reports remain unchanged. The documentation check validates required links, current status and Phase 7 dependencies. User approval of Movement 13 is recorded separately from independent technical review.
+
+The documentation, source-matrix and Phase 6.2 harness checks passed. [Full regression](PHASE_6_3_MOVEMENT_14_REGRESSION.json) passed 163/163 with zero failures, errors or skips and records the base commit, working tree and environment.
+
+Movement 14 awaits independent review. Phase 7 remains BLOCKED pending the final Phase 6.3 gate and documented external permission.

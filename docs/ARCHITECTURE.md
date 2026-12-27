@@ -173,7 +173,7 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 
 ## Phase 6.3 provider contract
 
-`domain/provider_contracts.py` defines immutable capability declarations, exact observation types, separate authorization checks, requests and evidence references. The protocol exposes inspection, observation, artifact retrieval, provenance and health. Runtime adapters, authorization registry and orchestration remain pending.
+`domain/provider_contracts.py` defines immutable capability declarations, exact observation types, separate authorization checks, requests and evidence references. The protocol exposes inspection, observation, artifact staging and retrieval, provenance and health. Runtime adapters, authorization registry and orchestration use this contract.
 
 ## Source planning
 
@@ -190,3 +190,13 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 ## Normalized observation persistence
 
 SQLite migration 7 adds provider_observation_results with a unique capture ID and projection foreign key. The event and metadata are committed together. Artifact bytes remain outside SQLite. Typed result reads do not perform fresh capture or integrity verification.
+
+## Phase 6.3 capture and reconciliation boundary
+
+SourceCapabilityRegistry separates technical capability from scoped authorization. SourcePlanner selects an exact evidence type and records rejection reasons. ObservationOrchestrator records selection and claims execution through CaptureFence. A denied or uncertain attempt cannot automatically switch providers or repeat physical capture.
+
+ProviderArtifactStore stages bytes and publishes immutable hash-verified manifests linked to capture and observation identities. Recovery verifies stored media without launching a provider. ReconciliationService requires the artifact store for normalized evidence verification. SQLite migration 8 links reconciliation to provider results while preserving legacy browser records.
+
+HTTP documents, browser screenshots, structured API results, manual screenshots and search discovery retain distinct types. Search discovery cannot satisfy factual observation. HistoryReader seek and replay read recorded events only. One browser worker is the default. Local benchmark results and external source restrictions are recorded in the [Phase 6.3 gate](phase-gates/PHASE_6_3_GATE.md).
+
+Phase 7 requires the final Phase 6.3 PASS and independent approval plus documented permission for the exact timeanddate observation and retention scope. The active candidate remains https://www.timeanddate.com/worldclock/. Historical Time.is evidence remains unchanged.

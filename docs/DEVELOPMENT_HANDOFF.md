@@ -134,3 +134,7 @@ Movement 11 user APPROVED at 92e688f. Windows resource measurements await review
 ## Phase 6.3 - Movement 13
 
 Movement 12 user APPROVED at 0654f60. External validation planning awaits review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 14 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 - Movement 14
+
+Movement 13 user APPROVED at 6c8cc7d. Documentation integration awaits independent review. Run the documentation and source-matrix checks and inspect the [gate](phase-gates/PHASE_6_3_GATE.md). Movement 15 final assessment follows approval. Phase 7 remains blocked.

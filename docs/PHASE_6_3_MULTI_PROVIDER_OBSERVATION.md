@@ -8,7 +8,7 @@ The contract distinguishes HTTP documents, browser screenshots, structured API o
 
 ## Status
 
-Movement 1 awaits independent review. No provider adapter, registry, orchestrator or new persistence workflow is active yet. See the [gate](phase-gates/PHASE_6_3_GATE.md) and [baseline](audits/PHASE_6_3_BASELINE_AUDIT.md).
+Movement 13 has user approval. Movement 14 documentation integration awaits review. See the [gate](phase-gates/PHASE_6_3_GATE.md) and [baseline](audits/PHASE_6_3_BASELINE_AUDIT.md).
 
 ## Movement 2
 
@@ -57,3 +57,7 @@ The loopback benchmark measures sequential provider latency, Python allocations,
 ## Movement 13
 
 The external validation matrix records policy evidence, missing permission, expected artifacts and next actions. Calendarr and Time.is remain blocked for automation. No external capture was executed.
+
+## Movement 14
+
+The Harness, README, architecture, gate register and handoff describe the current multi-provider boundary. The [documentation check](../scripts/check_phase_6_3_docs.py) verifies required links and gate dependencies. Historical gate reports remain unchanged. Phase 7 remains blocked pending final review and separate external authorization.

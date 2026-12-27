@@ -23,4 +23,6 @@ The application must distinguish `PROJECTION → OBSERVATION → RECONCILIATION`
 
 ## Phase 6.3
 
-The multi-provider contract awaits independent Movement 1 review. See the [gate](docs/phase-gates/PHASE_6_3_GATE.md). Phase 7 remains blocked.
+Movement 13 has user approval. Movement 14 documentation integration awaits review. The [gate](docs/phase-gates/PHASE_6_3_GATE.md) records decisions and evidence. Phase 7 remains blocked pending the final Phase 6.3 gate and separate external permission.
+
+Run `python scripts/check_phase_6_3_docs.py` for the documentation check. The [controlled matrix](docs/phase-gates/PHASE_6_3_MOVEMENT_11_MATRIX.json), [Windows benchmark](docs/phase-gates/PHASE_6_3_MOVEMENT_12_BENCHMARK.json) and [source review](docs/phase-gates/PHASE_6_3_MOVEMENT_13_SOURCE_MATRIX.json) contain local evidence. External candidates remain gated.

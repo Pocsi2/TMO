@@ -12,7 +12,7 @@
 | 6.1 (historical) | Corrective reconciliation audit | `PASS` | Project Owner as supervisor `APPROVED — authorize Phase 7`, 2026-12-27 07:48 UTC | [Corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md); 67/67 local tests PASS. Decision message “proceed with Phase 7”. |
 | 6.1 (HTTP) | HTTP access resilience | `PENDING_REVIEW` | Project Owner authorized advancement; independent review unrecorded | [Audit](phase-gates/PHASE_06_1_AUDIT.md); 77 local tests PASS. |
 | 6.2 | Access forensics and deep observability | `PASS` | User-supplied final `APPROVED` after corrective verification at `c9adaa0`; 101/101 PASS. Separate technical reviewer identity and findings not supplied. | [Baseline audit](audits/PHASE_6_2_BASELINE_AUDIT.md); [gate](phase-gates/PHASE_6_2_GATE.md). |
-| 6.3 | Multi-provider observation and capture | `PENDING_REVIEW` | Movement 0 user `APPROVED`; Movement 1 contract awaits independent review | [Gate](phase-gates/PHASE_6_3_GATE.md) |
+| 6.3 | Multi-provider observation and capture | `PENDING_REVIEW` | Movements 0–13 have user `APPROVED` decisions recorded in the gate. Movement 14 awaits independent review. Separate reviewer identity and findings are not recorded. | [Gate](phase-gates/PHASE_6_3_GATE.md) |
 | 7 | Live time reference | `BLOCKED` | `NOT_RECORDED` | [Gate](phase-gates/PHASE_07_GATE.md); historical Time.is failure preserved, Timeanddate capture permission outstanding. |
 | 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
