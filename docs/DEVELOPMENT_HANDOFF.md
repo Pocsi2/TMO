@@ -90,3 +90,7 @@ Movement 0 user approval recorded. Contract implementation is ready for independ
 ## Phase 6.3 — Movement 2
 
 User APPROVED Movement 1 at 31657da. Provider adapters and local tests are ready for independent Movement 2 review. See [gate](phase-gates/PHASE_6_3_GATE.md). Phase 7 remains blocked.
+
+## Phase 6.3 — Movement 3
+
+Movement 2 user APPROVED. Source registry and deterministic planner are ready for review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 4 follows approval. Phase 7 remains blocked.

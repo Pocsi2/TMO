@@ -27,6 +27,9 @@ class AuthorizedProvider:
     def capability_check(self, request):
         return self.capabilities.supports(request.required_type)
 
+    def authorization_endpoints(self, request):
+        return (request.requested_url,)
+
     def authorization_check(self, request):
         return self.authorize(validate_endpoint(request.requested_url), request.required_type)
 

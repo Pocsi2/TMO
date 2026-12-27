@@ -174,3 +174,7 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 ## Phase 6.3 provider contract
 
 `domain/provider_contracts.py` defines immutable capability declarations, exact observation types, separate authorization checks, requests and evidence references. The protocol exposes inspection, observation, artifact retrieval, provenance and health. Runtime adapters, authorization registry and orchestration remain pending.
+
+## Source planning
+
+`application/source_planning.py` consumes capability and authorization declarations from `domain/source_policy.py`. Versioned policy files can be saved and loaded explicitly. The planner never performs observation. Returned rate and retention constraints require enforcement by the execution and storage layers in subsequent movements.

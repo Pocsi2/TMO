@@ -146,3 +146,7 @@ See [ADR](decisions/ADR_PHASE_07_TIME_REFERENCE.md). Time.is is retired and hist
 ## Phase 6.3 contract
 
 See [provider decision](decisions/ADR_PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md). Evidence types match exactly and authorization is evaluated separately from capability.
+
+## Source authorization
+
+Source capability and authorization are separate. Browser access requires origin-wide permission. API endpoint aliases require explicit grants. Unknown or revoked permissions fail closed. See [Phase 6.3 ADR](decisions/ADR_PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md).

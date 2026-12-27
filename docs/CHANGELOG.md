@@ -22,3 +22,7 @@ Added provider contracts and evidence type declarations. Recorded baseline appro
 ## Phase 6.3 — Movement 2
 
 Recorded Movement 1 approval. Added HTTP, browser, API, manual and discovery adapters with local fixture tests and artifact integrity checks. Movement 2 review pending.
+
+## Phase 6.3 — Movement 3
+
+Recorded Movement 2 approval. Added source policy persistence, adapter registry and deterministic source planning with scoped authorization and conservative failure handling.

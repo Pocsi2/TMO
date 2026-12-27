@@ -26,6 +26,9 @@ class AuthorizedApiObservationProvider(AuthorizedProvider):
         self.validate_schema, self.headers_factory = validate_schema, headers_factory
         self.capabilities = replace(self.capabilities, requires_authentication=bool(headers_factory))
 
+    def authorization_endpoints(self, request):
+        return (request.requested_url, self.endpoint)
+
     async def observe(self, request):
         self.require_type(request)
         self.require_window(request)
@@ -61,6 +64,9 @@ class SearchDiscoveryProvider(AuthorizedProvider):
         self.service_name, self.query, self.parse_results = service_name, query, parse_results
         self.headers_factory = headers_factory
         self.capabilities = replace(self.capabilities, requires_authentication=bool(headers_factory))
+
+    def authorization_endpoints(self, request):
+        return (request.requested_url, self.endpoint)
 
     async def observe(self, request):
         self.require_type(request)

@@ -13,3 +13,7 @@ Movement 1 awaits independent review. No provider adapter, registry, orchestrato
 ## Movement 2
 
 Adapters are implemented under `infrastructure/observation_providers`. HTTP and browser reuse existing access and forensic controls. Browser authorization must explicitly cover the entire origin and resources. The API and discovery adapters require configured services and schema parsers. Manual import requires an operator authorization callback and explicit submission. Stored artifacts use content-addressed references. Cross-provider selection and capture fencing remain pending.
+
+## Movement 3
+
+SourceCapabilityRegistry stores source-specific capabilities and scoped authorizations in an explicit versioned policy file. SourceAdapterRegistry holds local adapters. SourcePlanner returns a deterministic decision, authorization references, rejection reasons and rate/retention limits. Browser authorization is origin-wide; API endpoints require separate permission. Unknown, expired and revoked grants fail closed. A denial or uncertain execution requires recovery review. Decision persistence and runtime enforcement follow in later movements.
