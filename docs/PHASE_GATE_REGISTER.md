@@ -2,7 +2,7 @@
 
 | Phase | Name | Status | Review decision | Evidence |
 |---:|---|---|---|---|
-| 0 | Repository discovery | `PENDING_REVIEW` | `PENDING` | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md) |
+| 0 | Repository discovery | `PENDING_REVIEW` | `PENDING` | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md); checkpoint `6b1e6e6b1405d2c12590b6124f6f91784f29a33b` |
 | 1 | Architecture | `NOT_STARTED` | `NOT_RECORDED` | Not authorized; Phase 0 has no approved PASS. |
 | 2 | Temporal core | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 3 | Persistence and recovery | `NOT_STARTED` | `NOT_RECORDED` | — |
