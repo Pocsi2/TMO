@@ -11,3 +11,6 @@ Fresh local verification passed 73 tests. Added AccessGranted event to reset the
 
 ## Phase 6.1 review checkpoint
 Added transactional host admission, scoped recovery interfaces, redacted response diagnostics, bounded retry handling and tests. Fresh local regression 77/77 PASS. Supervisor review pending.
+
+## Phase 7 live verification
+Recorded supervisor authorization and fresh live test. First navigation returned HTTP 403; second request was suspended by host policy. No factual captures were obtained.

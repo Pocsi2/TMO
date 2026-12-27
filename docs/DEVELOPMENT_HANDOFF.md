@@ -32,3 +32,6 @@ Base HEAD 0723d502209c2bd14997d5255d9d8ea4383f5104. The supplied guide matches d
 
 ## Phase 6.1 review checkpoint
 HTTP corrective implementation is ready for independent review. Fresh local suite 77/77 PASS. See phase-gates/PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md. Supervisor approval is outstanding; do not run Phase 7 until approved. No live external access was tested.
+
+## Phase 7 live checkpoint
+Supervisor authorized Phase 7 after Phase 6.1 local verification. Latest live execution 391a9744-4b9b-4fa2-ac6e-599c5bc595fc FAILED with HTTP 403 and host restriction on the second request. Two projections persisted, zero observations. Phase 8 remains gated. See PHASE_07_TIME_IS_GATE.md. Next action is to obtain authorized access before another live run.

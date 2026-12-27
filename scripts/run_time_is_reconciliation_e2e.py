@@ -12,6 +12,7 @@ import re
 import sqlite3
 import sys
 import time
+from unittest.mock import patch
 from pathlib import Path
 from uuid import UUID, uuid4
 
@@ -28,7 +29,7 @@ from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
 
 
 TARGET_URL = "https://time.is/es/"
-REPORT_PATH = ROOT / "docs" / "phase-gates" / "PHASE_07_TIME_IS_LIVE_EVIDENCE.json"
+REPORT_DIR = ROOT / "docs" / "phase-gates"
 
 
 @dataclass(frozen=True)
@@ -78,11 +79,18 @@ async def _run() -> dict[str, object]:
     errors: list[dict[str, str]] = []
     captures: list[dict[str, object]] = []
     reconciliations: list[dict[str, object]] = []
+    browser_launches: list[str] = []
+    projection_launch_attempts: list[str] = []
+
+    async def forbidden_projection_launch(*args, **kwargs):
+        projection_launch_attempts.append("launch attempted")
+        raise RuntimeError("browser launch during projection is forbidden")
 
     projection_service = ProjectionService(store, clock=clock)
     for index, target in enumerate(targets, start=1):
         request = _live_request(t0, target)
-        result = projection_service.commit_request(request)
+        with patch("playwright.async_api.BrowserType.launch", new=forbidden_projection_launch):
+            result = projection_service.commit_request(request)
         requests.append(request)
         projections.append({
             "label": f"capture_{index}",
@@ -97,7 +105,8 @@ async def _run() -> dict[str, object]:
     events_after_projection = store.list_events()
     projection_events = [event for event in events_after_projection if event.envelope.event_type == "ProjectionGenerated"]
     pre_capture_started = [event for event in events_after_projection if event.envelope.event_type == "CaptureStarted"]
-    no_browser_during_projection = len(projection_events) == 2 and len(pre_capture_started) == 0
+    no_browser_during_projection = (len(projection_events) == 2 and len(pre_capture_started) == 0
+                                    and not projection_launch_attempts)
 
     def observe_visible_page(url: str, text: str, observed_at: datetime) -> None:
         visible_observations[active_request_id[0]] = {
@@ -110,6 +119,7 @@ async def _run() -> dict[str, object]:
     active_request_id = [""]
     capture_service = PlaywrightCapture(
         MediaStore(media_root), timeout_ms=20_000, visible_page_observer=observe_visible_page,
+        browser_launched=lambda instant: browser_launches.append(instant.isoformat()),
     )
     workflow = FactualCaptureWorkflow(CaptureWorker(capture_service), store, clock=clock)
 
@@ -181,12 +191,22 @@ async def _run() -> dict[str, object]:
             for request in requests
         ),
     }
-    recovery["status"] = "PASS" if recovery["projection_count"] == 2 and recovery["observation_count"] == 2 and recovery["reconciliation_count"] == 2 and recovery["duplicate_capture_count"] == 0 else "FAIL"
+    launch_count_before_recovery = len(browser_launches)
+    recovered_ids = []
+    recovered_workflow = FactualCaptureWorkflow(CaptureWorker(capture_service), store, clock=clock)
+    for item in captures:
+        if item.get("browser_outcome") == "PASS":
+            recovered = await recovered_workflow.capture_when_due(str(item["request_id"]), str(uuid4()))
+            recovered_ids.append(str(recovered.observation_id) if recovered else None)
+    recovery["recovered_observation_ids"] = recovered_ids
+    recovery["additional_browser_launches"] = len(browser_launches) - launch_count_before_recovery
+    recovery["status"] = "PASS" if recovery["projection_count"] == 2 and recovery["observation_count"] == 2 and recovery["reconciliation_count"] == 2 and recovery["duplicate_capture_count"] == 0 and len(recovered_ids) == 2 and recovery["additional_browser_launches"] == 0 else "FAIL"
     captures_ok = len(captures) == 2 and all(item.get("browser_outcome") == "PASS" and item.get("storage_verified") is True for item in captures)
     recon_ok = len(reconciliations) == 2 and all(item.get("outcome") in {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"} for item in reconciliations)
     status = "PASS" if no_browser_during_projection and captures_ok and recon_ok and recovery["status"] == "PASS" and not errors else ("BLOCKED" if errors and any("browser" in item["message"].lower() or "network" in item["message"].lower() or "dns" in item["message"].lower() for item in errors) else "FAIL")
     return {
         "run_id": "TIME_IS_RECONCILIATION_E2E",
+        "execution_id": run_id,
         "status": status,
         "started_at_utc": t0.isoformat(),
         "finished_at_utc": clock.now_utc().isoformat(),
@@ -201,6 +221,8 @@ async def _run() -> dict[str, object]:
         "database_path": str(database_path),
         "projections": projections,
         "no_browser_during_projection": no_browser_during_projection,
+        "projection_launch_attempts": projection_launch_attempts,
+        "browser_launch_utc": browser_launches,
         "captures": captures,
         "reconciliations": reconciliations,
         "restart_recovery": recovery,
@@ -212,7 +234,8 @@ async def _run() -> dict[str, object]:
 
 def main() -> int:
     report = asyncio.run(_run())
-    REPORT_PATH.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
+    report_path = REPORT_DIR / f"PHASE_07_TIME_IS_LIVE_{report['execution_id']}.json"
+    report_path.write_text(json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2, sort_keys=True))
     return 0 if report["status"] == "PASS" else 1
 

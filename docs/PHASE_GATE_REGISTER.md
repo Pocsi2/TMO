@@ -10,8 +10,8 @@
 | 5 | Factual observation | `PASS` | Independent review and human Team Lead `APPROVED` — 2026-12-27 | 60/60 PASS (Windows 10, Python 3.14.11, SQLite 3.50.4; no external network); reviewed implementation SHA `dada93baf41c096748ca0942edf784f0cbf5f0a7`; final approval report checkpoint `84ef092cd143575051d6f5195b491a360bd1b92e`. See [backlog](PHASE_05_BACKLOG.md) and [gate report](phase-gates/PHASE_05_OBSERVATION_GATE.md). |
 | 6 | Reconciliation | `PASS` | Human Team Lead `APPROVED — authorize Phase 7` — 2026-12-27 | 65/65 PASS (Windows 10, Python 3.14.11, SQLite 3.50.4; no external network); independent review approved implementation SHA `1c3e4d2edf4f414f432e2b64add823e035a34a33` and report SHA `03c7eedffb6f1ff70a6a63931c9f999e0e3989bc`; final approval checkpoint and merge follow. See [backlog](PHASE_06_BACKLOG.md) and [gate report](phase-gates/PHASE_06_RECONCILIATION_GATE.md). |
 | 6.1 (historical) | Corrective reconciliation audit | `PASS` | Project Owner as supervisor `APPROVED — authorize Phase 7`, 2026-12-27 07:48 UTC | [Corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md); 67/67 local tests PASS. Decision message “proceed with Phase 7”. |
-| 6.1 (HTTP) | HTTP access resilience | `PENDING_REVIEW` | `NOT_RECORDED` | [Corrective gate](phase-gates/PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md); 77 local tests PASS. |
-| 7 | Live Time.is integration | `BLOCKED` | `NOT_RECORDED` | Awaiting Phase 6.1 approval; original HTTP 403 evidence preserved. |
+| 6.1 (HTTP) | HTTP access resilience | `PASS` | Supervisor `APPROVED — authorize Phase 7` | [Corrective gate](phase-gates/PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md); 77 local tests PASS. |
+| 7 | Live Time.is integration | `FAIL` | `NOT_RECORDED` | [Live gate](phase-gates/PHASE_07_TIME_IS_GATE.md); first navigation HTTP 403, second blocked by persisted access restriction. |
 | 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
