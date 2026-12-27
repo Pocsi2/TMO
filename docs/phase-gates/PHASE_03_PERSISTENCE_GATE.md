@@ -1,8 +1,8 @@
 # Phase 3 — Persistence and Recovery Gate
 
-**Status:** `IN_PROGRESS` — reviewer found and the implementation corrected a `MediaVerified` metadata association gap; independent re-review and human Team Lead reviews pending.
+**Status:** `IN_PROGRESS` — independent reviewer approved; awaiting human Team Lead decision.
 **Entry authorization:** Phase 2 `PASS`, human Team Lead `APPROVED — authorize Phase 3` on 2026-12-27 at 04:29 UTC.
-**Branch:** `feature/phase-03-persistence-recovery`.
+**Branch:** `feature/phase-03-persistence-recovery` (reviewed and remote verified at `065775a053357c1918edd1d30a352292b7445d27`).
 
 ## Acceptance criteria
 
@@ -17,9 +17,9 @@
 | Read-model rebuild | PASS | Request status rebuilt from the append log; repeated rebuild is stable and survives reopen |
 | Restart persistence and recovery inspection | PASS | Close/reopen retains events; incomplete and verified-unfinalized attempts classified without invented completion |
 | Full regression tests | PASS | `PHASE_03_PERSISTENCE_TESTS.json`; 32 tests PASS, 0 failures/errors, Python 3.14.11, SQLite 3.50.4, no external network |
-| Independent review | IN_PROGRESS | Pending independent reviewer |
+| Independent review | PASS | Reviewer approved at `065775a053357c1918edd1d30a352292b7445d27`; verified-media association and regression suite inspected |
 | Human Team Lead decision | PENDING | Required after final report and independent review |
-| GitHub checkpoint and verified remote SHA | IN_PROGRESS | Pending final checkpoint after review |
+| GitHub checkpoint and verified remote SHA | PASS | Local and `origin/feature/phase-03-persistence-recovery` both at `065775a053357c1918edd1d30a352292b7445d27` |
 
 ## Verification evidence
 
@@ -42,8 +42,8 @@ PHASE: 3 — PERSISTENCE AND RECOVERY
 STATUS: IN_PROGRESS
 IMPLEMENTATION: SQLite event store, migrations, transaction batches, idempotency, media metadata, read-model rebuild, and recovery inspection complete
 TESTS: PASS (32/32, including Phase 2 regression tests)
-INDEPENDENT REVIEW: RETURN_FOR_CORRECTION; metadata association fix and re-review pending
+INDEPENDENT REVIEW: APPROVED at 065775a053357c1918edd1d30a352292b7445d27
 TEAM LEAD: PENDING
-GITHUB CHECKPOINT: PENDING
+GITHUB CHECKPOINT: PASS — 065775a053357c1918edd1d30a352292b7445d27
 NEXT PHASE: 4 — Deterministic Projection (not authorized)
 ```
