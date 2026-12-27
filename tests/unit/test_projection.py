@@ -6,6 +6,7 @@ from dataclasses import FrozenInstanceError, replace
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
 from pathlib import Path
+from types import SimpleNamespace
 
 from tmo.domain.projection import ProjectionEngine
 from tmo.domain.temporal import CaptureRequest
@@ -24,6 +25,20 @@ class ProjectionTests(unittest.TestCase):
             request_id=uuid4(),
         )
         self.engine = ProjectionEngine()
+
+    def test_live_integration_coordinates_can_be_projected_without_relaxing_product_admission(self) -> None:
+        from tmo.domain.temporal import CaptureWindow
+
+        target = T0 + timedelta(seconds=150)
+        coordinates = SimpleNamespace(
+            request_id=uuid4(), original_url="https://time.is/es/", accepted_at_utc=T0,
+            target_utc=target, window=CaptureWindow(target - timedelta(seconds=10), target + timedelta(seconds=30)),
+        )
+        artifact = self.engine.project(coordinates, projection_created_at_utc=T0)
+        self.assertEqual(artifact.target_utc, target)
+        self.assertEqual(artifact.status, "PROJECTED")
+        with self.assertRaises(ValueError):
+            CaptureRequest.create(coordinates.original_url, T0, target)
 
     def test_same_normalized_inputs_versions_and_known_evidence_are_logically_identical(self) -> None:
         first = self.engine.project(

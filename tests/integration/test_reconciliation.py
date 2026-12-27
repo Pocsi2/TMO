@@ -4,6 +4,8 @@ import asyncio
 import threading
 import time
 import unittest
+from concurrent.futures import ThreadPoolExecutor
+from unittest.mock import patch
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -74,6 +76,32 @@ class ReconciliationTests(unittest.TestCase):
         result = service.reconcile(str(unavailable.request_id))
         self.assertEqual(result.outcome, "OBSERVATION_UNAVAILABLE")
         self.assertTrue(result.failure_reason)
+
+    def test_concurrent_identical_reconciliations_share_one_record(self) -> None:
+        store = self.make_store()
+        request = self.commit_request(store, "https://example.test/", target_delta=timedelta(days=1))
+        original_list = store.list_reconciliations
+        barrier = threading.Barrier(2, timeout=10)
+        lock = threading.Lock()
+        calls = 0
+
+        def synchronized_list(request_id):
+            nonlocal calls
+            result = original_list(request_id)
+            with lock:
+                calls += 1
+                synchronize = calls <= 2
+            if synchronize:
+                barrier.wait()
+            return result
+
+        with patch.object(store, "list_reconciliations", side_effect=synchronized_list):
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                futures = [executor.submit(ReconciliationService(store).reconcile, str(request.request_id))
+                           for _ in range(2)]
+                results = [future.result(timeout=15) for future in futures]
+        self.assertEqual(results[0].reconciliation_id, results[1].reconciliation_id)
+        self.assertEqual(len(store.list_reconciliations(str(request.request_id))), 1)
 
     def test_missing_projection_records_reconciliation_failure(self) -> None:
         store = self.make_store()

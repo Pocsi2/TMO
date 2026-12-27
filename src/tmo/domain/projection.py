@@ -10,7 +10,6 @@ from uuid import UUID, uuid4
 
 from tmo.domain.temporal import (
     PRODUCT_MAX_HORIZON,
-    PRODUCT_MIN_HORIZON,
     CaptureRequest,
     require_aware_utc,
 )
@@ -52,8 +51,10 @@ class ProjectionArtifact:
         if not self.window_start_utc <= self.target_utc <= self.window_end_utc:
             raise ValueError("target must be inside the frozen projection window")
         horizon = self.target_utc - self.temporal_anchor_utc
-        if not PRODUCT_MIN_HORIZON <= horizon <= PRODUCT_MAX_HORIZON:
-            raise ValueError("projection target must be between one and seven days after its anchor")
+        # Artifacts also represent the explicitly specified live integration
+        # targets. Product request admission retains its one-day minimum.
+        if not horizon.total_seconds() > 0 or horizon > PRODUCT_MAX_HORIZON:
+            raise ValueError("projection target must be after its anchor and within seven days")
         if self.status != "PROJECTED":
             raise ValueError("projection status must be PROJECTED")
         if not self.algorithm_version or not self.renderer_version:

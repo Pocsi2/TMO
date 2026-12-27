@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import json
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -11,7 +12,7 @@ from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.reconciliation import ReconciliationRecord
-from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
 
 
 class ReconciliationService:
@@ -158,19 +159,34 @@ class ReconciliationService:
     def _persist(self, record: ReconciliationRecord, event_type: str,
                  causal_predecessors: tuple) -> ReconciliationRecord:
         prior = self.event_store.list_reconciliations(record.request_id)
+        current_document = record.to_payload()
+        current_document.pop("reconciliation_id", None)
         if prior:
             previous_document = prior[-1].to_payload()
-            current_document = record.to_payload()
             previous_document.pop("reconciliation_id", None)
-            current_document.pop("reconciliation_id", None)
             if previous_document == current_document:
                 return prior[-1]
+        # Concurrent callers observing the same predecessor and result compete
+        # for the same unique store key. A later state change gets a new key.
+        key_input = json.dumps(current_document, sort_keys=True, separators=(",", ":"))
+        digest = hashlib.sha256(key_input.encode("utf-8")).hexdigest()
+        predecessor = str(prior[-1].reconciliation_id) if prior else "initial"
+        idempotency_key = f"reconciliation:{predecessor}:{digest}"
         now = self.clock.now_utc()
         envelope = EventEnvelope(
             uuid4(), event_type, record.request_id, 1, now, record.to_payload(),
             record.request_id, causation_id=causal_predecessors[0] if causal_predecessors else None,
+            idempotency_key=idempotency_key,
         )
-        self.event_store.append_many((EventWrite(
-            envelope, causal_predecessors=causal_predecessors, reconciliation=record,
-        ),))
+        try:
+            self.event_store.append_many((EventWrite(
+                envelope, causal_predecessors=causal_predecessors, reconciliation=record,
+            ),))
+        except IdempotencyConflict:
+            for saved in reversed(self.event_store.list_reconciliations(record.request_id)):
+                saved_document = saved.to_payload()
+                saved_document.pop("reconciliation_id", None)
+                if saved_document == current_document:
+                    return saved
+            raise
         return record

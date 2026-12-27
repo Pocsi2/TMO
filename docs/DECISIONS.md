@@ -114,3 +114,15 @@ Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records a
 - **Decision:** `ProjectionEngine` takes an immutable request, explicit creation time, known evidence references, causal dependencies, and versioned algorithm/renderer identifiers. It returns a `PROJECTED`, explicitly unobserved data artifact. Its SHA-256 digest covers normalized logical content and excludes generated artifact ID and creation time.
 - **Consequence:** Equivalent request inputs, evidence, dependencies, and rule versions produce the same logical digest. The projection contains no screenshot, page text, or speculative website content. `ProjectionService` commits request, schedule, projection event, and artifact in one transaction.
 - **Status:** Implemented in Phase 4; independent and human Team Lead review pending.
+
+## D-018 — Reconciliation retries share a durable result
+
+- **Decision:** Derive the reconciliation idempotency key from the preceding result ID and canonical result content. On a conflicting concurrent write, return the matching persisted result.
+- **Consequence:** Concurrent identical calls share one record; subsequent changed results can create new records.
+- **Status:** Phase 6.1 implementation verified locally, pending supervisor review.
+
+## D-019 — Live integration uses short-horizon coordinates
+
+- **Decision:** The explicit Time.is runner uses separate integration coordinates for +150 and +210 seconds. Projection artifacts accept positive horizons up to seven days. Product request admission retains its one-to-seven-day constraint.
+- **Consequence:** The live test can use its specified targets without weakening product request validation.
+- **Status:** Implemented; live capture remains unsuccessful due to HTTP 403.

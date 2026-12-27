@@ -1,5 +1,13 @@
 # TMO Development Handoff
 
+## Phase 6.1 corrective checkpoint
+
+67/67 local tests pass. Concurrent identical reconciliations now share a persisted record. Phase 6.1 is `PENDING_REVIEW`; the supervisor must review the [corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md). Keep Phase 7 on hold until approval. The earlier Time.is HTTP 403 evidence remains in the repository.
+
+## Phase 7 checkpoint
+
+Phase 7 live integration failed on two HTTP 403 responses. See [gate report](phase-gates/PHASE_07_TIME_IS_GATE.md) and [live evidence](phase-gates/PHASE_07_TIME_IS_LIVE_EVIDENCE.json). Phase 8 remains unauthorized. Resume by resolving legitimate Time.is access and rerunning the explicit live test with prior evidence preserved. Independent review and Team Lead approval are still required.
+
 - Current phase: Phase 7 — Live Time.is integration, `IN_PROGRESS`.
 - Last approved phase: Phase 6 — Reconciliation (human Team Lead approved 2026-12-27; independent review approved).
 - Active branch: `feature/phase-06-reconciliation`.

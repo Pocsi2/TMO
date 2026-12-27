@@ -36,7 +36,8 @@ class CaptureRetryPolicy:
 class PlaywrightCapture:
     def __init__(self, media_store: MediaStore, *, timeout_ms: int = 15_000,
                  viewport: tuple[int, int] = (1280, 800),
-                 clock: PhysicalClock | None = None, max_screenshot_bytes: int = 32 * 1024 * 1024) -> None:
+                 clock: PhysicalClock | None = None, max_screenshot_bytes: int = 32 * 1024 * 1024,
+                 visible_page_observer: Callable[[str, str, datetime], None] | None = None) -> None:
         if not 1 <= timeout_ms <= 120_000 or min(viewport) <= 0 or viewport[0] > 3840 or viewport[1] > 2160:
             raise ValueError("capture timeout or viewport is outside its supported bound")
         if not 1 <= max_screenshot_bytes <= 32 * 1024 * 1024:
@@ -46,6 +47,7 @@ class PlaywrightCapture:
         self.viewport = viewport
         self.clock = clock or SystemPhysicalClock()
         self.max_screenshot_bytes = max_screenshot_bytes
+        self.visible_page_observer = visible_page_observer
 
     def _proxy(self) -> PinnedEgressProxy:
         return PinnedEgressProxy()
@@ -91,6 +93,12 @@ class PlaywrightCapture:
                         if not response.ok:
                             raise CaptureFailed(f"navigation returned HTTP {response.status} at {response.url}")
                         await page.wait_for_load_state("load", timeout=self.timeout_ms)
+                        if self.visible_page_observer is not None:
+                            try:
+                                visible_text = await page.locator("body").inner_text(timeout=min(self.timeout_ms, 3_000))
+                            except Exception:
+                                visible_text = ""
+                            self.visible_page_observer(page.url, visible_text[:32_768], self.clock.now_utc())
                         screenshot = await page.screenshot(type="png", full_page=False, timeout=self.timeout_ms)
                         if len(screenshot) > self.max_screenshot_bytes:
                             raise CaptureFailed("screenshot exceeds the configured byte limit")
