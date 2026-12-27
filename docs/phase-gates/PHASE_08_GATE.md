@@ -23,3 +23,7 @@ The Project Owner requested a shorter validation at T0+10 and T0+15 minutes. Pro
 [Full regression](PHASE_08_REDESIGN_REGRESSION.json) passed 172/172 with zero failures, errors or skips. The automated boundary test retains the seven-day maximum and production minimum. These results establish the revised 15-minute physical test and seven-day scheduling design boundaries. They do not establish seven days of actual elapsed operation.
 
 Next action is independent technical review of the revised gate and evidence. The Phase 7 recovery tests remain available for fence, interruption and provenance coverage.
+
+## Project Owner decision
+
+Recorded 2026-12-27T23:22:46.126500+00:00. Project Owner APPROVED checkpoint cba9337 and the revised +10/+15 minute validation scope. Independent technical review remains PENDING_REVIEW. Phase 9 stays gated until the technical gate closes.
