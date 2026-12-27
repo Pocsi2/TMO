@@ -1,0 +1,24 @@
+# TMO Event Catalog
+
+Events are append-only and have unique IDs. Event schema version starts at 1. `occurred_at_utc` is when the domain event took place; `recorded_at_utc` is when it was appended. The envelope carries request/aggregate ID, correlation ID, optional causation ID, JSON payload, and idempotency key where a retry/delivery may repeat.
+
+| Event | Required payload | Causal predecessor | Invariant / effect |
+|---|---|---|---|
+| `CaptureRequested` | Original URL, normalized URL, target UTC, acceptance anchor, input timezone/offset, policy version | None | Request ID and target become immutable |
+| `CaptureScheduled` | Target, frozen window start/end, schedule policy version | `CaptureRequested` | Exactly one initial schedule per request |
+| `ProjectionGenerated` | Projection ID, algorithm/renderer versions, logical digest, provenance refs | `CaptureRequested` and `CaptureScheduled` | Immediate; no browser/network operation |
+| `CaptureDue` | Attempt ID, due/window check timestamp | `CaptureScheduled` | Only inside window |
+| `CaptureStarted` | Attempt ID, browser/Playwright version, viewport, start UTC | `CaptureDue` or retry schedule | One attempt start per attempt ID |
+| `MediaCaptured` | Attempt ID, capture UTC, final URL, format/dimensions, temporary artifact ref | `CaptureStarted` | Actual Playwright screenshot bytes required |
+| `MediaStored` | Attempt ID, durable path, size, write completion UTC | `MediaCaptured` | Atomic disk write completed |
+| `MediaVerified` | Attempt ID, SHA-256, verified size, verification result | `MediaStored` | Hash is calculated from stored bytes |
+| `CaptureCompleted` | Attempt ID, outcome, start/capture/finish UTC, duration | `MediaVerified` or failure event | Success only with verified artifact |
+| `ProjectionReconciled` | Reconciliation ID, projection/observation IDs, result/version, findings | `ProjectionGenerated` and `CaptureCompleted` | New record; neither artifact changes |
+| `CaptureWindowMissed` | Frozen window, detection UTC, reason | `CaptureScheduled` | No fabricated/backdated observation |
+| `CaptureFailed` | Attempt ID, stage, error category/message, start/finish | `CaptureDue` or `CaptureStarted` | Failed attempt remains in history |
+| `CaptureRetryScheduled` | New attempt ID, policy, retry time, prior attempt ID | `CaptureFailed` | Retry provenance retained; target unchanged |
+| `CaptureRecoveryStarted` | Recovery run ID, prior interrupted state | Prior incomplete attempt | Recovery is idempotent |
+| `CaptureRecoveryCompleted` | Recovery run ID, recovered result | `CaptureRecoveryStarted` | No duplicate capture or completion |
+| `ReconciliationFailed` | Reconciliation ID, referenced artifacts, failure category | `CaptureCompleted` | Original artifacts remain queryable |
+
+Events are not updated to reflect later state. Derived status is a read-model projection of the event stream. For events that involve a filesystem artifact and SQLite event, recovery tests define the atomic boundary and incomplete-write classification.

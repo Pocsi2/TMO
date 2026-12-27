@@ -1,10 +1,68 @@
-# TMO Decisions
+# TMO Architecture Decisions
 
-## D-000 — Discovery constraints
+Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records approval. Corrections are appended; approved decisions are not silently rewritten.
 
-- Status: provisional discovery record, not an architecture approval.
-- The supplied `TMO_HARNESS.txt` and `TMO_Devguide.txt` are copied byte-for-byte into `docs/TMO_HARNESS.md` and `docs/TMO_Devguide.md`; source/copy SHA-256 matched.
-- `Pocsi2/TMO` was changed from public to private after the user explicitly approved the change and GitHub's Advanced Security warning. Preserve its remote commit; do not replace history.
-- No application implementation is present in the inspected local workspace or remote root.
-- Shell tool paths do not prove tools are runnable. Process execution was denied, so environment validation remains blocked.
-- Do not advance Phase 0 without independent review. No self-approval is recorded.
+## D-000 — Repository and specification provenance (Phase 0)
+
+- **Decision:** Preserve the existing `Pocsi2/TMO` initial commit and use it as the control repository. Copy the supplied `TMO_HARNESS.txt` and `TMO_Devguide.txt` byte-for-byte into the specified `docs/*.md` paths.
+- **Evidence:** Initial commit `7c3e940e2dec997b19fe9ae0597aba180b5848bc`; copied file hashes matched their source attachments.
+- **Privacy:** Repository changed to private after user confirmation; GitHub warned Advanced Security would be disabled. User confirmed proceeding.
+- **Status:** Accepted in Phase 0.
+
+## D-001 — Projection contains request knowledge, never future page content
+
+- **Decision:** A projection is a deterministic structured artifact describing URL, immutable target/window, anchor, rule/render versions, known evidence references, and causal dependencies. It does not contain a screenshot, cached page, placeholder media, or invented future text.
+- **Reason:** The system cannot know future website content; browser execution belongs only to factual observation.
+- **Consequence:** Projection engine has no browser/network dependency. “Visual comparison” of projection page pixels to future screenshot is unsupported in the MVP.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-002 — Reconciliation is evidence and metadata comparison
+
+- **Decision:** Reconciliation links the immutable projection and observation, then evaluates target/window deviation, capture outcome, URL redirect, and verified artifact hash. It explains findings and never overwrites either source artifact.
+- **Reason:** There are no projected page pixels or inferred future page facts to compare visually.
+- **Consequence:** `RECONCILED_WITH_DIFFERENCES` reports concrete metadata differences, not guessed content differences. Future evidence-based comparisons require explicit provenance and a versioned rule.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-003 — Clock dependency split
+
+- **Decision:** Production wiring supplies `PhysicalClock` for actual UTC scheduling/timestamps and `MonotonicClock` for durations/timeouts. Only automated tests may construct `TestClock`.
+- **Consequence:** Pure domain/projection logic takes explicit timestamps and does not acquire hidden wall-clock dependencies. Product UI/configuration cannot select a virtual clock.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-004 — SQLite event journal with rebuildable read models
+
+- **Decision:** SQLite is the single-process append-oriented source of truth. Projections, observation attempts, verified media metadata, and reconciliation records are linked to versioned events; UI read models can be rebuilt from the journal.
+- **Consequence:** Event writes use transactions and idempotency keys; causal edges are separate from chronological timestamps; replay is read-only.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-005 — User data and artifacts are outside the install directory
+
+- **Decision:** Store database, media, and logs below a per-user writable application-data directory, configurable by the user. Media is written atomically and verified by SHA-256 after storage.
+- **Consequence:** PyInstaller output can be installed in a protected location and recover user data independently.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-006 — One bounded browser worker
+
+- **Decision:** Default to one worker, one isolated context per attempt, bounded queue and timeout, and guaranteed cleanup.
+- **Reason:** Required low-resource target and factual observation isolation.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-007 — Product horizon and live integration timing differ by entry point
+
+- **Decision:** Normal product requests are limited to +1 through +7 days. The explicit live Time.is integration test uses one physical `T0` for +150s/+210s targets through a test-only invocation path; it still uses real UTC and real browser captures, not `TestClock` or a simulated product state.
+- **Consequence:** The integration test validates actual observation in short windows; long-horizon logic tests and elapsed-time certification remain separate.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-008 — Python 3.14 remains the candidate host runtime
+
+- **Decision:** Use the discovered Python 3.14.11 Windows installation as the candidate runtime and pin exact package versions after dependency installation/CI evidence. Current PySide6 release notes describe Python 3.14 support and PyInstaller 6.15 changelog lists Python 3.14 support.
+- **Consequence:** The architecture does not yet claim a successful wheel installation, Qt startup, browser bundle, or Windows executable. Those are validated in later gates.
+- **Evidence:** [PySide6 6.10 release notes](https://doc.qt.io/qtforpython-6.10/release_notes/pyside6_release_notes.html); [PyInstaller 6.15 changelog](https://pyinstaller.org/en/v6.15.0/CHANGES.html).
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-009 — Browser network boundary rejects local destinations
+
+- **Decision:** Only the Playwright adapter accesses the network. Validate HTTP(S), reject credentials in URLs, and block loopback/private/link-local/reserved destinations and unsafe redirects/subresources.
+- **Reason:** User-provided URLs must not turn the desktop app into an unrestricted local-network fetcher.
+- **Consequence:** Some URLs can be refused and reported as unavailable; no capture may bypass the guard silently.
+- **Status:** Proposed for independent Phase 1 review.
