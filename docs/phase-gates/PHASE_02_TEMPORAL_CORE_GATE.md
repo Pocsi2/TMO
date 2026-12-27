@@ -22,7 +22,7 @@
 ## Verification evidence
 
 Run: `python scripts/run_phase02_tests.py`  
-Result: **PASS — 12 tests, 0 failures, 0 errors**  
+Result: **PASS — 13 tests, 0 failures, 0 errors**  
 Environment: Python 3.14.11, Windows 10, no external network.  
 Machine report: [Phase 2 test run](PHASE_02_TEMPORAL_CORE_TESTS.json).
 
