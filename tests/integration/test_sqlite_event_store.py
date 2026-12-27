@@ -78,13 +78,15 @@ class SQLiteEventStoreTests(unittest.TestCase):
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5])
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6])
         self.assertEqual(journal_mode.lower(), "wal")
 
     def test_store_upgrades_a_version_one_database(self) -> None:
         connection = sqlite3.connect(self.database_path)
         try:
             connection.execute("DELETE FROM schema_migrations WHERE version > 1")
+            connection.execute("DROP INDEX reconciliation_records_request")
+            connection.execute("DROP TABLE reconciliation_records")
             connection.execute("DROP INDEX observation_attempt")
             connection.execute("DROP TABLE observation_artifacts")
             connection.execute("DROP TABLE projection_artifacts")
@@ -99,8 +101,8 @@ class SQLiteEventStoreTests(unittest.TestCase):
             versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY version")]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5])
-        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 5)
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6])
+        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 6)
 
     def test_store_refuses_unknown_future_schema(self) -> None:
         connection = sqlite3.connect(self.database_path)

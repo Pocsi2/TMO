@@ -8,7 +8,7 @@
 | 3 | Persistence and recovery | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:49 UTC | [Phase 3 report](phase-gates/PHASE_03_PERSISTENCE_GATE.md); 32/32 full regression tests PASS; reviewed commit `065775a053357c1918edd1d30a352292b7445d27`; final review record at `92bd7a966a15a86633aaddba38f6e72df27af914`. |
 | 4 | Deterministic projection | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 05:07 UTC | [Phase 4 report](phase-gates/PHASE_04_PROJECTION_GATE.md); 44/44 regression/projection tests PASS; reviewed commit `88410284d17d0edda4e85fe0a5b4ea3fd3a64410`; final review record `551bfb0d160144544ca5d36dbe105de8f0a59ccb`. |
 | 5 | Factual observation | `PASS` | Independent review and human Team Lead `APPROVED` — 2026-12-27 | 60/60 PASS (Windows 10, Python 3.14.11, SQLite 3.50.4; no external network); reviewed implementation SHA `dada93baf41c096748ca0942edf784f0cbf5f0a7`; final approval report checkpoint `84ef092cd143575051d6f5195b491a360bd1b92e`. See [backlog](PHASE_05_BACKLOG.md) and [gate report](phase-gates/PHASE_05_OBSERVATION_GATE.md). |
-| 6 | Reconciliation | `IN_PROGRESS` | `NOT_RECORDED` | Phase 5 PASS authorized automatic advancement; Phase 6 backlog and gate report will follow. |
+| 6 | Reconciliation | `IN_PROGRESS` | `NOT_RECORDED` | Full regression 63/63 PASS (Windows 10, Python 3.14.11, SQLite 3.50.4; no external network); independent review and Team Lead decision pending. See [backlog](PHASE_06_BACKLOG.md) and [gate report](phase-gates/PHASE_06_RECONCILIATION_GATE.md). |
 | 7 | Live Time.is integration | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |

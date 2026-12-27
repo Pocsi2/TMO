@@ -2,7 +2,7 @@
 
 - Current phase: Phase 6 — Reconciliation, `IN_PROGRESS`.
 - Last approved phase: Phase 5 — Factual Observation (human Team Lead approved 2026-12-27; independent review approved).
-- Active branch: `feature/phase-06-reconciliation` (to be created after the Phase 5 approval record is pushed and merged).
+- Active branch: `feature/phase-06-reconciliation`.
 - Last completed phase checkpoint: Phase 4 gate approval at `9740de419280e3f86dc055e23dfc01aedc71a4d2` on `develop`.
 - Latest remote commit at Phase 5 start: `9740de419280e3f86dc055e23dfc01aedc71a4d2` (`develop`).
 - Last successful verification: Phase 4 full regression and projection suite, 44/44 tests, Python 3.14.11 / SQLite 3.50.4, recorded in `docs/phase-gates/PHASE_04_PROJECTION_TESTS.json`.
@@ -11,4 +11,6 @@
 - Independent review: `APPROVED` for `dada93baf41c096748ca0942edf784f0cbf5f0a7`; remote branch verified at the same SHA.
 - Phase 5 human Team Lead: `APPROVED — authorize Phase 6` on 2026-12-27.
 - Blockers: none currently identified for Phase 6. The live external website test remains Phase 7.
-- Exact next action: merge the approved Phase 5 checkpoint to `develop`, create `feature/phase-06-reconciliation`, and implement deterministic reconciliation.
+- Phase 6 implementation: reconciliation outcomes and schema migration 6 are in place. Full regression is 63/63 PASS, including real local Chromium capture, redirect difference, clean reconciliation, and tamper detection.
+- Blockers: independent review and human Team Lead decision remain.
+- Exact next action: commit/push the Phase 6 checkpoint, verify its remote SHA, then request independent review.

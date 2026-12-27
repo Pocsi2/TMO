@@ -13,13 +13,15 @@ Events are append-only and have unique IDs. Event schema version starts at 1. `o
 | `MediaStored` | Attempt ID, durable path, size, write completion UTC | `MediaCaptured` | Atomic disk write completed |
 | `MediaVerified` | Attempt ID, SHA-256, verified size, `verification_result=PASS`; atomic media path/size/hash/capture timestamp metadata | `MediaStored` | Hash is calculated from stored bytes; event and matching metadata commit together |
 | `CaptureCompleted` | Exact immutable `ObservationArtifact` payload including attempt, original/final URL, actual capture UTC, browser/viewport, PNG dimensions, size, SHA-256, and durable path | `MediaVerified` | Success only with a verified on-disk PNG; artifact row and event commit atomically |
-| `ProjectionReconciled` | Reconciliation ID, projection/observation IDs, result/version, findings | `ProjectionGenerated` and `CaptureCompleted` | New record; neither artifact changes |
+| `ProjectionReconciled` | Reconciliation ID, request/projection/observation IDs, projection rule version, observation/target/capture UTC, signed deviation, integrity status, provenance, outcome, findings | `ProjectionGenerated`; also `CaptureCompleted` when an observation exists | Exact immutable reconciliation artifact committed with event; neither source artifact changes |
 | `CaptureWindowMissed` | Frozen window, detection UTC, reason | `CaptureScheduled` | No fabricated/backdated observation |
 | `CaptureFailed` | Attempt ID, stage, error category/message, start/finish | `CaptureDue` or `CaptureStarted` | Failed attempt remains in history |
 | `CaptureRetryScheduled` | New attempt ID, policy, retry time, prior attempt ID | `CaptureFailed` | Retry provenance retained; the next `CaptureDue` causally depends on this event; retry time must remain inside the original window |
 | `CaptureRecoveryStarted` | Recovery run ID, prior interrupted state | Prior incomplete attempt | Recovery is idempotent |
 | `CaptureRecoveryCompleted` | Recovery run ID, recovered result | `CaptureRecoveryStarted` | No duplicate capture or completion |
-| `ReconciliationFailed` | Reconciliation ID, referenced artifacts, failure category | `CaptureCompleted` | Original artifacts remain queryable |
+| `ReconciliationFailed` | Reconciliation ID, request and available projection/observation references, failure category/reason, rules version | Available request/projection/observation events | Exact immutable failure record; original artifacts remain queryable |
+
+Schema migration 6 adds `reconciliation_records`. Identical repeated comparisons return the prior immutable record; a later change in artifact integrity or outcome creates a new record linked to the same source artifacts.
 
 Events are not updated to reflect later state. Derived status is a read-model projection of the event stream. For events that involve a filesystem artifact and SQLite event, recovery tests define the atomic boundary and incomplete-write classification.
 

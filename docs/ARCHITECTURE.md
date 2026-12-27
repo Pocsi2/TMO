@@ -56,7 +56,7 @@ Immutable capture facts: artifact/request IDs, capture attempt ID, original/fina
 
 ### `ReconciliationRecord`
 
-Immutable link to exactly one projection and one observation (or an explicit unavailability result). Records target and actual capture timestamps, signed deviation, window result, original/final URL relation, integrity status, comparison rules/version, outcome, evidence references, and explanatory findings. It does not contain a score predicting page similarity.
+Immutable link to one stored projection and, when available, one observation (or an explicit pending/unavailability result). Records target and actual capture timestamps, signed deviation, frozen-window result, original/final URL relation, integrity status, rule version, outcome, projection provenance, and explanatory findings. It does not contain a score predicting page similarity.
 
 Product media states are `PROJECTED`, `OBSERVED`, `REPLAYED` (displayed historical reconstruction only), and `UNAVAILABLE`; these are not interchangeable. `REPLAYED` is not persisted as a factual media observation or used as a capture state.
 
@@ -116,13 +116,13 @@ Rebuildable read models: request status, pending schedule, projection catalog, o
 
 ## 7. Persistence and media layout
 
-Database tables: schema migrations; event envelope; causal edges; projection artifacts; observation attempts/artifacts; reconciliation records; media metadata; and rebuildable read-model tables. Current migrations implement events, causal edges, media metadata, request status, and projection artifacts. `ProjectionService.commit_request` builds a structured projection locally and atomically appends request, schedule, and projection events plus the immutable projection artifact before returning. It has no browser or network dependency. Media writes use a user-writable data directory, a temporary file, flush/close, atomic rename, then an event transaction and post-write hash verification. Recovery inspection classifies an interrupted attempt or a verified artifact without final completion; it never invents a terminal success or factual observation. Durable scheduler resumption remains a later integration responsibility.
+Database tables: schema migrations; event envelope; causal edges; projection artifacts; observation attempts/artifacts; reconciliation records; media metadata; and rebuildable read-model tables. Migrations through schema 6 implement reconciliation records and causal artifact links. `ProjectionService.commit_request` builds a structured projection locally and atomically appends request, schedule, and projection events plus the immutable projection artifact before returning. `ReconciliationService` compares persisted projection and observation metadata, verifies stored media bytes, and appends a new immutable result without editing either source artifact.
 
 Default data root is a per-user application-data directory (for example `%LOCALAPPDATA%/TMO/`), with `tmo.sqlite3`, `media/`, and `logs/` beneath it. It is configurable; nothing writes beside the installed executable. Data paths, retention, and backup/restore instructions are documented. Logs exclude credentials and page form contents.
 
 ## 8. Reconciliation and evidence comparison
 
-The projection has no page pixels, therefore page-image similarity is not a meaningful comparison. MVP reconciliation compares the frozen request to factual metadata: target/window versus local capture time, original versus final URL/redirect, capture outcome, and on-disk SHA-256 verification. Visual comparison of unknown future content is intentionally unsupported. If future known user-supplied evidence supports a comparison, it must be referenced and versioned rather than generated as fact.
+The projection has no page pixels, therefore page-image similarity is not a meaningful comparison. Reconciliation compares the frozen request to factual metadata: target/window versus local capture time, original versus final URL/redirect, capture outcome, projection provenance, and on-disk SHA-256 verification. Visual comparison of unknown future content is intentionally unsupported. If future known user-supplied evidence supports a comparison, it must be referenced and versioned rather than generated as fact.
 
 Outcome rules:
 

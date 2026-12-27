@@ -10,7 +10,7 @@ This matrix maps the supplied authoritative harness to the design and implementa
 | Causal DAG independent from chronological order; reject cycles | `ARCHITECTURE.md` §6; `EVENT_CATALOG.md` | 3 | Design defined |
 | Immediate deterministic projection, provenance, no browser or fabricated future media | `ARCHITECTURE.md` §3/5/8; `DATA_PROVENANCE.md` | 4 | Design defined |
 | Factual Playwright capture, isolated contexts, actual UTC, SHA-256 read-back verification | `ARCHITECTURE.md` §5/7/9; `DATA_PROVENANCE.md`; Phase 5 gate and evidence | 5 | Phase 5 implementation complete; awaiting gate approvals |
-| Reconciliation preserves source artifacts and explains temporal/URL/integrity differences | `ARCHITECTURE.md` §8; D-002 | 6 | Design defined |
+| Reconciliation preserves source artifacts and explains temporal/URL/integrity differences | `ARCHITECTURE.md` §8; D-002; Phase 6 gate and tests | 6 | Phase 6 implementation complete; awaiting gate approvals |
 | Live `TIME_IS_RECONCILIATION_E2E`, physical T0 and +150/+210 second captures | `TEMPORAL_MODEL.md`; `TEST_STRATEGY.md` | 7 | Design defined; not run |
 | Seven-day scheduler logic distinct from real elapsed-time certification | `TEMPORAL_MODEL.md`; `TEST_STRATEGY.md` | 8 | Design defined; not operationally verified |
 | PySide6 request/projection/timeline/observation/reconciliation/monitor GUI | `ARCHITECTURE.md` §10 | 9 | Design defined |

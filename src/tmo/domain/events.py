@@ -12,6 +12,7 @@ from uuid import UUID
 
 from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.observation import ObservationArtifact
+from tmo.domain.reconciliation import ReconciliationRecord
 
 
 def _utc(value: datetime, field: str) -> datetime:
@@ -62,6 +63,7 @@ class EventWrite:
     media: "MediaMetadata | None" = None
     projection: ProjectionArtifact | None = None
     observation: ObservationArtifact | None = None
+    reconciliation: ReconciliationRecord | None = None
 
 
 @dataclass(frozen=True, slots=True)
