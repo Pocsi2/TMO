@@ -3,6 +3,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import hashlib
 import unittest
+import sys
+
+# The test runner exposes src and tests, while the CLI lives at repository root.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from tmo.integration.phase07_dual import plan_dual
 from tmo.integration.phase07_recovery import inspect_dual_recovery
 from tmo.application.projection_service import ProjectionService
@@ -139,4 +143,3 @@ class DualRecoveryTests(unittest.TestCase):
             results = asyncio.run(resume(self.write_plan(), clock=self.clock, provider_factory=Mock()))
         self.assertEqual(results[0]["disposition"], "RECONCILIATION_UNRESOLVED")
         self.assertEqual(results[1]["disposition"], "MISSED")
-
