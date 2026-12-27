@@ -1,8 +1,8 @@
 # Phase 1 — Architecture Gate (In Progress)
 
-**Scope:** Freeze the domain model, service boundaries, temporal/event/causal/persistence design, projection/observation/reconciliation/provenance, UI and test strategy.  
-**Status:** `IN_PROGRESS`  
-**Entry authorization:** Phase 0 PASS, human Team Lead APPROVED on 2026-12-27 03:57:43 UTC.  
+**Scope:** Freeze the domain model, service boundaries, temporal/event/causal/persistence design, projection/observation/reconciliation/provenance, UI and test strategy.
+**Status:** `IN_PROGRESS`
+**Entry authorization:** Phase 0 PASS, human Team Lead APPROVED on 2026-12-27 03:57:43 UTC.
 **Branch:** `feature/phase-01-architecture` (branch setup pending Phase 0 closure checkpoint).
 
 ## Acceptance criteria
