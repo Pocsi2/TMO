@@ -1,6 +1,6 @@
 # Phase 6.2 — Stage 7 performance and reliability
 
-Status `PENDING_REVIEW`. Stage 6 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
+Status `PASS`. Stage 7 user decision `APPROVED` received. Stage 6 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
 
 ## Measurement
 
@@ -30,4 +30,4 @@ Command `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_S
 
 An earlier [benchmark](PHASE_6_2_STAGE7_BENCHMARK.json) is preserved. The budgets are provisional for this machine and fixture. Browser process memory, total browser CPU, physical disk I/O and long-running workloads remain unmeasured. No external sites were contacted.
 
-Next permitted action is Team Lead review of Stage 7. Stage 8 and Phase 7 remain gated.
+Stage 8 may proceed under the recorded user decision. Phase 7 remains gated.

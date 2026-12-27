@@ -1,5 +1,7 @@
 # Phase 7 — Timeanddate live integration
 
+Current dependency: Phase 6.2 must receive PASS and recorded APPROVED before Phase 7 execution. Timeanddate remains blocked pending documented permission for automated access and retention. Phase 8 remains gated.
+
 Status `BLOCKED`. Base checkpoint `9884b0fd4815f6a7308987ce0278f679a279f0bc`. See [ADR](../decisions/ADR_PHASE_07_TIME_REFERENCE.md), [forensics](PHASE_07_FORENSIC_REPORT.md) and [Phase 6.1 audit](PHASE_06_1_AUDIT.md).
 
 The [copyright policy](https://www.timeanddate.com/information/copyright.html) restricts extraction and permanent storage. Robots were retrieved successfully and the generic crawler check allowed the path, which supplies no retention permission. The [terms](https://www.timeanddate.com/information/terms-conditions.html) and [linking policy](https://www.timeanddate.com/worldclock/linking.html) were inspected. No authorization for automated screenshot retention was supplied. Live execution was not performed.

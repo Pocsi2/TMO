@@ -160,3 +160,9 @@ The infrastructure access_resilience package classifies failures and defines bou
 
 ## Phase 7 time reference
 The proposed World Clock reference is configured separately from production scheduling. Live capture is disabled pending permission. See decisions/ADR_PHASE_07_TIME_REFERENCE.md.
+
+## Phase 6.2 access forensics
+
+Capture and reconciliation use the existing SQLite event store for bounded diagnostic sessions. Browser callbacks and the pinned proxy record structured evidence. Failure fingerprints and assessments distinguish observed facts from unknown causes. The reporter publishes sanitized, derived revisions under the database directory. Event history and factual media remain authoritative. See [the design](PHASE_6_2_ACCESS_FORENSICS.md) and [ADR](decisions/ADR_PHASE_6_2_ACCESS_FORENSICS.md).
+
+Phase 7 requires Phase 6.2 approval and separately documented permission for external access and retention. Time.is failure evidence remains historical.

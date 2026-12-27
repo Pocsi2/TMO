@@ -15,3 +15,7 @@ The current event history captures lifecycle outcomes but cannot establish every
 Browser callbacks must remain bounded and nonblocking. Diagnostic persistence failures must leave capture failures identifiable. Retention of derived exports requires a separate policy from immutable factual history. Performance and redaction require measured local verification before approval.
 
 Stage 0 approval was supplied by the user as `APPROVED` in the review conversation. Stage 1 requires its own Team Lead decision.
+
+## Implementation and governance
+
+Stages 0–7 have recorded user approval. The implementation adds bounded diagnostics, assessment, sanitized exports and reports to the existing event store. Stage 8 integrates the governance documents. Final Phase 6.2 approval remains separate. Phase 7 external execution requires documented permission and Phase 6.2 PASS.

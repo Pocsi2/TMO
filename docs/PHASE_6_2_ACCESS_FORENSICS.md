@@ -49,3 +49,7 @@ The reporter publishes immutable, sanitized JSON and Markdown revisions from per
 ## Stage 7 performance and reliability
 
 Run scripts/benchmark_phase_6_2.py with an explicit JSON report path for paired local Chromium measurements. Diagnostics default to enabled. The benchmark disables them for its baseline. See the Stage 7 gate for provisional budgets and measurement limitations. Diagnostic record failures preserve the capture exception. Identical reconciliation results do not publish additional forensic revisions.
+
+## Stage 8 governance
+
+The authoritative [Harness](TMO_HARNESS.md) includes Phase 6.2 in the phase sequence and records the Phase 7 dependency. Stage and final decisions are tracked in [the gate](phase-gates/PHASE_6_2_GATE.md).

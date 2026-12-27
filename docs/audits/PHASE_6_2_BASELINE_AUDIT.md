@@ -56,3 +56,7 @@ Expected edits include `application/capture.py`, `application/reconciliation.py`
 ## Gate decision
 
 Stage 0 decision `APPROVED`, supplied by the user in the review conversation. Scope was the baseline, capture graph, evidence and proposed boundaries. Stage 1 design is authorized. Implementation requires its own stage gate.
+
+## Stage 8 traceability
+
+The inventory above describes the baseline. Subsequent implementation and verification are recorded in [the current gate](../phase-gates/PHASE_6_2_GATE.md). Stage 7 user approval was recorded before Stage 8 documentation integration. The baseline evidence remains unchanged.

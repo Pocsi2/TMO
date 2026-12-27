@@ -66,3 +66,7 @@ Stage 5 user decision APPROVED recorded. Reporting and local regression 97/97 PA
 ## Phase 6.2 Stage 7 checkpoint
 
 Stage 6 user decision APPROVED recorded. Local benchmark and regression 99/99 PASS. Stage 7 awaits review. See phase-gates/PHASE_6_2_STAGE_7_GATE.md. Stage 8 and Phase 7 remain gated.
+
+## Phase 6.2 Stage 8 checkpoint
+
+Stage 7 user decision APPROVED recorded. Harness integration is ready for Stage 8 review. See [Stage 8 gate](phase-gates/PHASE_6_2_STAGE_8_GATE.md). Phase 6.2 final approval and Phase 7 authorization remain outstanding.

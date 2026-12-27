@@ -4,11 +4,11 @@ TMO is a Windows desktop project for deterministic temporal request projections,
 
 ## Current status
 
-Phase 0 discovery, Phase 1 architecture, Phase 2 temporal core, and Phase 3 persistence/recovery are approved. Phase 4 deterministic projection is in progress. The repository contains tested clock, temporal, SQLite event-store, recovery-inspection, and projection code. There is no Windows executable or factual browser-capture workflow yet; later gates must implement and validate those parts.
+TMO includes temporal projections, SQLite persistence, factual browser capture, reconciliation, HTTP access resilience and forensic diagnostics. Phase 6.2 is awaiting final review. Phase 7 remains blocked pending Phase 6.2 approval and documented permission for external capture and retention. See the [phase register](docs/PHASE_GATE_REGISTER.md).
 
 ## Local non-live test suite
 
-Run `python scripts/run_phase04_tests.py` from the repository root. The command executes all unit and local integration tests and writes a machine-readable report under `docs/phase-gates/`. Tests use workspace-local temporary databases and do not access external websites.
+Run `python scripts/run_phase06_1_http_tests.py docs/phase-gates/LOCAL_REGRESSION.json` from the repository root. The suite uses local fixtures and requires Playwright Chromium and the `forensic-tests` extra. Run `python scripts/check_phase_6_2_harness.py` to verify governance integration. See the [Stage 7 gate](docs/phase-gates/PHASE_6_2_STAGE_7_GATE.md) for benchmark instructions.
 
 ## Project records
 

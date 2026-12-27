@@ -455,9 +455,9 @@ The UI must always distinguish projected material from factual observations.
 
 ---
 
-# 10. PHASE 7 — LIVE TIME REFERENCE
+# 10. PHASE 7 — AUTHORIZED EXTERNAL TIME REFERENCE INTEGRATION
 
-The active candidate is https://www.timeanddate.com/worldclock/ using its visible UTC clock. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) and config/phase07_time_reference.json. Live execution is BLOCKED pending documented permission for automated capture and retention.
+Phase 6.2 must receive PASS and recorded Team Lead APPROVED before Phase 7 execution. The active candidate is https://www.timeanddate.com/worldclock/ using its visible UTC clock. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) and config/phase07_time_reference.json. Live execution is BLOCKED pending documented permission for automated capture and retention.
 
 After authorization, run TIMEANDDATE_RECONCILIATION_E2E with one physical T0 and targets +150 and +210 seconds. Verify actual browser launch, navigation, visible UTC date/time, screenshot storage and SHA-256, signed time deviation, reconciliation and restart recovery. Keep production +1 to +7 day admission unchanged. Record independent review before PASS.
 
@@ -626,18 +626,20 @@ Work through the following phases in order.
 
 | Phase | Scope |
 |---|---|
-| 0 | Discovery and environment validation |
-| 1 | Architecture and technical design freeze |
-| 2 | Temporal core and clock model |
-| 3 | Event Store, persistence and recovery |
-| 4 | Deterministic projection engine |
-| 5 | Factual observation engine |
-| 6 | Reconciliation engine |
-| 7 | Live time-reference integration |
-| 8 | Long-horizon scheduling and recovery |
-| 9 | Windows GUI |
-| 10 | Windows packaging and executable |
-| 11 | Final release certification |
+| 0 | Discovery and Environment Validation |
+| 1 | Architecture Freeze |
+| 2 | Temporal Core |
+| 3 | Persistence and Recovery |
+| 4 | Deterministic Projection |
+| 5 | Factual Observation |
+| 6 | Reconciliation |
+| 6.1 | HTTP Access Resilience |
+| 6.2 | Access Forensics and Deep Observability |
+| 7 | Authorized External Time Reference Integration |
+| 8 | Long-Horizon Scheduling and Recovery |
+| 9 | GUI |
+| 10 | Packaging |
+| 11 | Release Certification |
 
 A phase may contain multiple Agile sprints.
 
@@ -1150,7 +1152,7 @@ Submit Phase 0 for Team Lead review.
 
 The ultimate objective is not merely to generate code. It is to deliver a traceable, recoverable, tested and validated Windows application with a complete engineering history in GitHub.
 
-## Phase 6.2 execution checkpoint
+## Historical Phase 6.2 execution checkpoints
 
 Stages 0–4 have recorded user approval. Stage 5 awaits Team Lead review of the local fixture matrix and its limitations. Consult [the gate](phase-gates/PHASE_6_2_GATE.md) and [Stage 5 evidence](phase-gates/PHASE_6_2_STAGE_5_GATE.md) before continuing. Stages 6–8 and Phase 7 remain gated.
 
@@ -1161,3 +1163,9 @@ Stages 0–5 have recorded user approval. Stage 6 awaits review of reporting evi
 ## Phase 6.2 Stage 7 checkpoint
 
 Stages 0–6 have recorded user approval. Stage 7 awaits review of [performance evidence](phase-gates/PHASE_6_2_STAGE_7_GATE.md). Stage 8 and Phase 7 remain gated.
+
+## Current Phase 6.2 governance
+
+Phase 6.2 is the required forensic and observability gate for Phase 7. Stage decisions and evidence are recorded in [the gate](phase-gates/PHASE_6_2_GATE.md). Stage 8 awaits review and the final phase gate remains pending. Use `python scripts/check_phase_6_2_harness.py` to validate the phase sequence and required records.
+
+Phase 7 requires documented permission for automated access and evidence retention, actual external observation, UTC timestamps, verified media, reconciliation, restart recovery and independent review. Local fixtures cannot establish external connectivity or permission. Preserve historical Time.is failures. Timeanddate remains BLOCKED until permission is documented. Phase 8 requires Phase 7 PASS and APPROVED. Do not execute external Phase 7 tests during Phase 6.2.
