@@ -17,3 +17,34 @@ Phase 6.2 user-supplied final approval is recorded in its gate. Phase 7 remains 
 ### Offline verification evidence
 
 Base commit `c9adaa0c4271c3fc5354a3a3539e8f7ef48536fe`. On Windows 10 / Python 3.14.11 / SQLite 3.50.4, `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_07_PREFLIGHT_REGRESSION.json` passed 105/105 at 18:55:43–18:56:54 UTC on 2026-12-27. The harness check exited 0. The offline plan used `python scripts/prepare_phase07_reference.py --plan-local <new-directory>`; its database is in `work/phase07-preflight-2033f992-b697-4924-8cc9-095abf325b8b/tmo.sqlite3`. The [plan](PHASE_07_OFFLINE_PLAN.json) records projection digests. Screenshot paths and screenshot SHA-256 values are unavailable because live capture was NOT_RUN. Next action is documented site permission or an authorized alternative, followed by live execution and independent review. Phase 8 remains gated.
+
+## Current dual-time assessment
+
+Status PENDING_REVIEW. The historical Timeanddate gate above is preserved. The active candidate is httpbin.org/html under the revised ordinary-public-capture policy. Phase 6.3 has separate AI technical approval and Project Owner approval.
+
+[Live evidence](PHASE_07_DUAL_LIVE_EVIDENCE.json) records one physical anchor, two independent capture IDs, HTTP 200, Chromium 145, two 1280x800 PNGs, distinct attempts and observations, verified SHA-256 and successful reconciliation. Both PNG hashes match because the page was static. Capture deviations were +1.941 s and +1.643 s. Both projections retain their original targets. The rendered page was visually inspected.
+
+Local evidence is in the directory recorded in the JSON. Media and SQLite remain outside Git. Reopening the store verified replay and reconciliation without network access. [Full regression](PHASE_07_DUAL_FINAL_REGRESSION.json) passed 165/165 on Windows 10, Python 3.14.11 and SQLite 3.50.4. The regression ran with working-tree changes.
+
+| Area | Status |
+|---|---|
+| URL policy | PASS |
+| External connectivity | PASS |
+| Browser navigation | PASS |
+| Immediate projection | PASS |
+| T0+150 scheduling | PASS |
+| T0+210 scheduling | PASS |
+| Observation A | PASS |
+| Observation B | PASS |
+| Artifact persistence | PASS |
+| SHA-256 verification | PASS |
+| Duplicate protection | PASS |
+| Restart recovery | PENDING_REVIEW |
+| Reconciliation | PASS |
+| Read-only replay | PASS |
+| Regression | PASS |
+| Team Lead review | PENDING_REVIEW |
+
+The runner uses two child request identities linked by a shared group reference. It does not yet provide an autonomous restart-resume command for a partially completed dual run. Store reopening passed; a process interruption between A and B and after staging still needs dedicated dual-run verification. Existing capture-fence and staging regression tests cover uncertainty and corruption at component level. Do not claim a full gate PASS until these gaps and independent review are resolved.
+
+Run `python scripts/run_phase07_dual.py --execute --output <new-directory>` for a new physical run. Never reuse an existing output directory. Phase 8 remains gated.

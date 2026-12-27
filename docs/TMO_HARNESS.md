@@ -1249,3 +1249,7 @@ Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Cur
 ## Phase 6.3 review decision
 
 Phase 6.3 PASS. Project Owner approved and a separate AI Team Lead reviewer approved the technical scope at 7e84e3e. No human independent signoff was supplied. Phase 7 may proceed with the httpbin dual-time specification. Phase 7 PASS and independent review remain prerequisites to Phase 8.
+
+## Phase 7 dual-time checkpoint
+
+Both httpbin physical captures and reconciliation succeeded. Phase 7 is PENDING_REVIEW. Complete dedicated interrupted-run recovery verification and independent review before PASS. Phase 8 remains gated. See docs/phase-gates/PHASE_07_GATE.md for evidence.
