@@ -24,3 +24,7 @@ Phase 6.1 awaits independent review. Timeanddate live capture is BLOCKED pending
 ## Phase 7 current checkpoint
 
 Phase 6.2 final user approval recorded. Offline projection planning and local regression are verified. Obtain documented external capture and retention permission before implementing and executing the live integration. Phase 8 remains gated.
+
+## Phase 6.3 checkpoint
+
+Movement 0 approved by user. Movement 1 contract and 110/110 regression verified; independent review pending. Movement 2 follows approval.

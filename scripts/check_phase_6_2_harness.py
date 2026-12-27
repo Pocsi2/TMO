@@ -7,11 +7,11 @@ ROOT = Path(__file__).resolve().parents[1]
 PHASES = (
     "Discovery and Environment Validation", "Architecture Freeze", "Temporal Core",
     "Persistence and Recovery", "Deterministic Projection", "Factual Observation",
-    "Reconciliation", "HTTP Access Resilience", "Access Forensics and Deep Observability",
+    "Reconciliation", "HTTP Access Resilience", "Access Forensics and Deep Observability", "Multi-Provider Observation and Capture",
     "Authorized External Time Reference Integration", "Long-Horizon Scheduling and Recovery",
     "GUI", "Packaging", "Release Certification",
 )
-NUMBERS = ("0", "1", "2", "3", "4", "5", "6", "6.1", "6.2", "7", "8", "9", "10", "11")
+NUMBERS = ("0", "1", "2", "3", "4", "5", "6", "6.1", "6.2", "6.3", "7", "8", "9", "10", "11")
 
 
 def main():

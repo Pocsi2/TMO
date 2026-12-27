@@ -170,3 +170,7 @@ Phase 7 requires Phase 6.2 approval and separately documented permission for ext
 ## Phase 7 planning boundary
 
 The integration-only ReferenceRequest freezes the shared physical anchor and the 150/210-second targets. ProjectionService persists the plan through the existing event store. Production CaptureRequest retains the one-to-seven-day validation. The planning command has no browser or network execution.
+
+## Phase 6.3 provider contract
+
+`domain/provider_contracts.py` defines immutable capability declarations, exact observation types, separate authorization checks, requests and evidence references. The protocol exposes inspection, observation, artifact retrieval, provenance and health. Runtime adapters, authorization registry and orchestration remain pending.

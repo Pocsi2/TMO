@@ -14,3 +14,7 @@ Added transactional host admission, scoped recovery interfaces, redacted respons
 
 ## Phase 7 live verification
 Recorded supervisor authorization and fresh live test. First navigation returned HTTP 403; second request was suspended by host policy. No factual captures were obtained.
+
+## Phase 6.3 — Movement 1
+
+Added provider contracts and evidence type declarations. Recorded baseline approval and Phase 7 dependency. Local regression 110/110 passed; independent review pending.

@@ -20,3 +20,7 @@ Run `python scripts/run_phase06_1_http_tests.py docs/phase-gates/LOCAL_REGRESSIO
 - [Development handoff](docs/DEVELOPMENT_HANDOFF.md)
 
 The application must distinguish `PROJECTION → OBSERVATION → RECONCILIATION`; replay is read-only. See the phase register before continuing engineering work.
+
+## Phase 6.3
+
+The multi-provider contract awaits independent Movement 1 review. See the [gate](docs/phase-gates/PHASE_6_3_GATE.md). Phase 7 remains blocked.

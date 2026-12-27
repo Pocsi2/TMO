@@ -82,3 +82,7 @@ The user authorized corrective work after the blocked final assessment. Per-fixt
 ## Phase 7 offline preparation
 
 Phase 6.2 final user approval recorded. Phase 7 projection-only planning is available in `scripts/prepare_phase07_reference.py`. See [offline plan](phase-gates/PHASE_07_OFFLINE_PLAN.json). Live execution is NOT_RUN pending documented permission for automated capture, UTC extraction and retention. Phase 8 remains gated.
+
+## Phase 6.3 — Movement 1
+
+Movement 0 user approval recorded. Contract implementation is ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Phase 7 stays blocked.

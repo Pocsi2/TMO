@@ -54,3 +54,7 @@ Names are proposals subject to inspection during implementation. Do not register
 ## Review and checkpoint
 
 Baseline source commit is the full HEAD above. The audit and regression evidence form the next documentation checkpoint. Team Lead decision for this movement is not recorded. Independent review must come from a reviewer distinct from the implementation author. No Phase 6.3 implementation or external test was executed.
+
+## Movement 0 decision
+
+User supplied `APPROVED` after the baseline audit at `52b42c07a16b44f1212ee66d298413109f6b4ab2`. This authorizes Movement 1. No separate reviewer findings were supplied.

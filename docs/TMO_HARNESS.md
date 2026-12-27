@@ -635,6 +635,7 @@ Work through the following phases in order.
 | 6 | Reconciliation |
 | 6.1 | HTTP Access Resilience |
 | 6.2 | Access Forensics and Deep Observability |
+| 6.3 | Multi-Provider Observation and Capture |
 | 7 | Authorized External Time Reference Integration |
 | 8 | Long-Horizon Scheduling and Recovery |
 | 9 | GUI |
@@ -1181,3 +1182,7 @@ The user authorized corrective work following the blocked assessment. [Correctiv
 ## Current checkpoint — Phase 7
 
 User-supplied final APPROVED records Phase 6.2 PASS at corrective checkpoint c9adaa0. Separate independent technical reviewer identity and findings were not supplied. Phase 7 offline projection planning is available through `python scripts/prepare_phase07_reference.py --plan-local <new-directory>`. The command performs no live capture. Default preflight exits 2 while external permission is missing. Timeanddate capture and retention require documented permission. Phase 7 remains BLOCKED and Phase 8 remains gated. Historical Time.is evidence stays unchanged.
+
+## Phase 6.3 — Multi-provider gate
+
+Phase 7 requires Phase 6.3 PASS and independent Team Lead APPROVED in [the gate](phase-gates/PHASE_6_3_GATE.md). Phase 6.3 does not grant external authorization. Movement 0 is approved by the user. Movement 1 awaits review. Use the existing browser, access policy, forensic and persistence paths. Keep discovery, structured data and screenshots distinct.

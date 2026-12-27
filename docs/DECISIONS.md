@@ -142,3 +142,7 @@ See [ADR](decisions/ADR_PHASE_07_TIME_REFERENCE.md). Time.is is retired and hist
 ## Phase 7 offline planning
 
 [Time reference decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) retains the Timeanddate permission gate. Integration-only short-horizon planning is isolated from production validation. Live observation remains NOT_RUN.
+
+## Phase 6.3 contract
+
+See [provider decision](decisions/ADR_PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md). Evidence types match exactly and authorization is evaluated separately from capability.
