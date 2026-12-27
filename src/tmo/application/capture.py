@@ -24,6 +24,7 @@ from tmo.infrastructure.access_resilience import AccessFailure, RetryPolicy, Tra
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.access_resilience.authorized import AuthorizedSession, AuthorizedAPI
 from tmo.infrastructure.access_forensics import ForensicSession, Outcome, active_session, stage
+from tmo.infrastructure.access_forensics.reporting import publish_session
 
 
 class CaptureFailed(RuntimeError):
@@ -400,10 +401,12 @@ class FactualCaptureWorkflow:
         except Exception:
             warnings.warn("Forensic session could not be started", RuntimeWarning)
         token = active_session.set(session)
+        interrupted = False
         try:
             try:
                 observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
             except asyncio.CancelledError:
+                interrupted = True
                 session.failed = True
                 session.record("capture_failure", Outcome.FAILURE, error_class="CancelledError")
                 raise
@@ -424,6 +427,8 @@ class FactualCaptureWorkflow:
                                                 session.writes(forensic_start.event_id, continuation=True, finish=True))
                     except Exception:
                         warnings.warn("Forensic evidence could not be persisted", RuntimeWarning)
+                    if interrupted:
+                        await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
         except Exception as error:
             failed_at = self.clock.now_utc()
             if started_event is None and failed_at > window.end_utc:
@@ -434,6 +439,7 @@ class FactualCaptureWorkflow:
                 }, failed_at, causation_id=due.event_id,
                     idempotency_key=f"capture-missed:{attempt_id}")
                 self.event_store.append(missed, causal_predecessors=(due.event_id, due_causation_id, schedule_event_id))
+                await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
                 return None
             failed = self._event(request_id, "CaptureFailed", {
                 "attempt_id": attempt_id, "stage": "BROWSER_CAPTURE" if started_event else "BROWSER_START",
@@ -472,6 +478,7 @@ class FactualCaptureWorkflow:
                         "reason": "persistent_denial" if not classification.transient else "circuit_open",
                     }, failed_at, causation_id=diagnostic.event_id)
                     self.event_store.append(required, causal_predecessors=(diagnostic.event_id,))
+            await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
             raise
 
         if started_event is None:
@@ -507,6 +514,7 @@ class FactualCaptureWorkflow:
         }, self.clock.now_utc(), causation_id=completed.event_id,
             idempotency_key=f"access-granted:{attempt_id}")
         self.event_store.append(granted, causal_predecessors=(completed.event_id,))
+        await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
         return observation
 
     async def capture_with_retries(self, request_id: str,

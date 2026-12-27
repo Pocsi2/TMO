@@ -58,3 +58,7 @@ Stage 3 user decision APPROVED recorded. Stage 4 privacy and derived export rete
 ## Phase 6.2 Stage 5 checkpoint
 
 Stage 4 user decision APPROVED recorded. Controlled fixtures and local regression 94/94 PASS. See phase-gates/PHASE_6_2_STAGE_5_GATE.md for the scenario matrix and limitations. Stage 5 awaits review. Stages 6–8 and Phase 7 remain gated.
+
+## Phase 6.2 Stage 6 checkpoint
+
+Stage 5 user decision APPROVED recorded. Reporting and local regression 97/97 PASS. Stage 6 awaits review. See phase-gates/PHASE_6_2_STAGE_6_GATE.md. Stages 7–8 and Phase 7 remain gated.

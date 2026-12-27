@@ -15,6 +15,7 @@ from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.reconciliation import ReconciliationRecord
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
 from tmo.infrastructure.access_forensics import ForensicSession, Outcome
+from tmo.infrastructure.access_forensics.reporting import publish_session
 
 
 class ReconciliationService:
@@ -85,6 +86,7 @@ class ReconciliationService:
             try:
                 writes = session.writes(session_event.event_id, continuation=True)
                 self.event_store.append_many(writes)
+                publish_session(self.event_store, request_id, session.session_id, self.clock)
             except Exception:
                 warnings.warn("Reconciliation forensic evidence could not be persisted", RuntimeWarning)
 

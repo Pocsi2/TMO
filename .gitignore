@@ -24,6 +24,7 @@ media/
 logs/
 captures/
 user-data/
+diagnostics/reports/
 
 # Credentials and local configuration
 .env

@@ -1,6 +1,6 @@
 # Phase 6.2 — Stage 5 controlled fixtures
 
-Status `PENDING_REVIEW`. Stage 4 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
+Status `PASS`. Stage 5 user decision `APPROVED` received. Stage 4 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
 
 ## Evidence
 
@@ -47,4 +47,4 @@ DNS and connection-timeout faults are injected at the proxy boundary. A closed p
 
 The assertions are distributed across the matrix and existing regression tests. Every individual scenario does not yet exercise every assertion in section 8.2 of the master prompt. No CPU budget was measured in this stage. Media and databases remain in ignored or temporary locations. There are no committed screenshots or media hashes for this gate.
 
-Next permitted action is Team Lead review of the matrix and limitations. Stage 6 and Phase 7 remain gated.
+Stage 6 may proceed under the recorded user decision. Phase 7 remains gated.

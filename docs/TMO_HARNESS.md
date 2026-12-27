@@ -1153,3 +1153,7 @@ The ultimate objective is not merely to generate code. It is to deliver a tracea
 ## Phase 6.2 execution checkpoint
 
 Stages 0–4 have recorded user approval. Stage 5 awaits Team Lead review of the local fixture matrix and its limitations. Consult [the gate](phase-gates/PHASE_6_2_GATE.md) and [Stage 5 evidence](phase-gates/PHASE_6_2_STAGE_5_GATE.md) before continuing. Stages 6–8 and Phase 7 remain gated.
+
+## Phase 6.2 Stage 6 checkpoint
+
+Stages 0–5 have recorded user approval. Stage 6 awaits review of reporting evidence. Consult [the gate](phase-gates/PHASE_6_2_GATE.md) and [Stage 6 evidence](phase-gates/PHASE_6_2_STAGE_6_GATE.md). Stages 7–8 and Phase 7 remain gated.

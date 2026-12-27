@@ -375,3 +375,28 @@ asyncio.run(FactualCaptureWorkflow(CaptureWorker(Interrupted()), SQLiteEventStor
         with patch.object(Path, "read_bytes", return_value=b"corrupt"):
             with self.assertRaises(MediaIntegrityError):
                 media.store(str(uuid4()), str(uuid4()), b"original")
+
+    async def test_reporting_revisions_follow_capture_and_reconciliation(self):
+        import json
+        from tmo.domain.temporal import CaptureRequest
+        from tmo.application.projection_service import ProjectionService
+        from tmo.application.reconciliation import ReconciliationService
+        root = Path(self.tmp.name)
+        store = SQLiteEventStore(root / "events.sqlite")
+        now = datetime.now(timezone.utc)
+        target = now + timedelta(seconds=5)
+        request = CaptureRequest.create(self.base + "/200?token=secret", target - timedelta(days=1), target)
+        ProjectionService(store).commit_request(request)
+        service = _LocalFixtureCapture(MediaStore(root / "media"), self.server.server_port)
+        await FactualCaptureWorkflow(CaptureWorker(service), store).capture_when_due(str(request.request_id), str(uuid4()))
+        reports = root / "diagnostics" / "reports" / str(request.request_id)
+        self.assertEqual(len(list(reports.rglob("forensic_report.json"))), 1)
+        result = ReconciliationService(store).reconcile(str(request.request_id))
+        paths = list(reports.rglob("forensic_report.json"))
+        self.assertEqual(len(paths), 2)
+        documents = [json.loads(p.read_text(encoding="utf-8")) for p in paths]
+        updated = next(d for d in documents if d["integrity"]["reconciliations"])
+        self.assertEqual(updated["integrity"]["reconciliations"][0]["outcome"], result.outcome)
+        self.assertEqual(updated["coverage"]["reconciliation"], "OBSERVED")
+        self.assertTrue(updated["integrity"]["media_verifications"][0]["sha256"])
+        self.assertNotIn("secret", json.dumps(updated))

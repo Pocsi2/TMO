@@ -41,3 +41,7 @@ The export timeline is capped at 1024 entries and signals truncation. Stage 5 fi
 ## Stage 5 fixtures
 
 Run the local regression command in the Stage 5 gate report with the forensic-tests extra installed. The scenario matrix identifies actual browser tests, injected faults and local TLS coverage. The suite preserves incomplete captures after process exit. Review the documented limitations, including abandoned reservations and distributed assertions, before advancing.
+
+## Stage 6 reporting
+
+The reporter publishes immutable, sanitized JSON and Markdown revisions from persisted events. Reports reside under the database directory in diagnostics/reports. Reconciliation publishes a new revision. Publication failures emit warnings. Operators control directory permissions and retention. See the Stage 6 gate for limitations.
