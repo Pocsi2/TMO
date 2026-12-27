@@ -201,8 +201,11 @@ class SQLiteEventStoreTests(unittest.TestCase):
         self.assertIsNone(self.store.get(scheduled.event_id))
 
     def test_event_and_media_metadata_commit_atomically(self) -> None:
-        event = self.make_event("MediaVerified", payload={"attempt_id": "a-1"})
         media = MediaMetadata("request-1", "a-1", "media/a-1.png", 123, GOOD_HASH, T0)
+        event = self.make_event("MediaVerified", payload={
+            "attempt_id": "a-1", "sha256": GOOD_HASH, "verified_size": 123,
+            "verification_result": "PASS",
+        })
         persisted = self.store.append(event, media=media)
         stored = self.store.media_for_request("request-1")
         self.assertEqual(len(stored), 1)
@@ -213,11 +216,34 @@ class SQLiteEventStoreTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             self.store.append(self.make_event("MediaStored"), media=media)
         with self.assertRaises(ValueError):
-            self.store.append(self.make_event("MediaVerified", aggregate_id="other"), media=media)
+            self.store.append(self.make_event(
+                "MediaVerified", aggregate_id="other", payload={
+                    "attempt_id": "a-1", "sha256": GOOD_HASH, "verified_size": 123,
+                    "verification_result": "PASS",
+                }
+            ), media=media)
+        with self.assertRaises(ValueError):
+            self.store.append(self.make_event("MediaVerified", payload={"attempt_id": "a-1"}))
+        with self.assertRaises(ValueError):
+            self.store.append(self.make_event("MediaVerified", payload={
+                "attempt_id": "wrong-attempt", "sha256": GOOD_HASH, "verified_size": 123,
+                "verification_result": "PASS",
+            }), media=media)
+        invalid_payloads = (
+            {"attempt_id": "a-1", "sha256": "b" * 64, "verified_size": 123, "verification_result": "PASS"},
+            {"attempt_id": "a-1", "sha256": GOOD_HASH, "verified_size": 122, "verification_result": "PASS"},
+            {"attempt_id": "a-1", "sha256": GOOD_HASH, "verified_size": 123, "verification_result": "FAIL"},
+        )
+        for payload in invalid_payloads:
+            with self.subTest(payload=payload), self.assertRaises(ValueError):
+                self.store.append(self.make_event("MediaVerified", payload=payload), media=media)
         self.assertEqual(self.store.list_events(), ())
 
     def test_media_insert_failure_rolls_back_event_transaction(self) -> None:
-        event = self.make_event("MediaVerified", payload={"attempt_id": "a-2"})
+        event = self.make_event("MediaVerified", payload={
+            "attempt_id": "a-2", "sha256": GOOD_HASH, "verified_size": 2**63,
+            "verification_result": "PASS",
+        })
         too_large = MediaMetadata("request-1", "a-2", "media/a-2.png", 2**63, GOOD_HASH, T0)
         with self.assertRaises(OverflowError):
             self.store.append(event, media=too_large)
@@ -243,7 +269,11 @@ class SQLiteEventStoreTests(unittest.TestCase):
     def test_restart_recovery_classifies_interrupted_and_verified_attempts(self) -> None:
         self.store.append(self.make_event("CaptureStarted", payload={"attempt_id": "plain"}))
         self.store.append(self.make_event("CaptureStarted", payload={"attempt_id": "verified"}))
-        self.store.append(self.make_event("MediaVerified", payload={"attempt_id": "verified"}))
+        recovery_media = MediaMetadata("request-1", "verified", "media/verified.png", 40, GOOD_HASH, T0)
+        self.store.append(self.make_event("MediaVerified", payload={
+            "attempt_id": "verified", "sha256": GOOD_HASH, "verified_size": 40,
+            "verification_result": "PASS",
+        }), media=recovery_media)
         self.store.append(self.make_event("CaptureStarted", payload={"attempt_id": "done"}))
         self.store.append(self.make_event("CaptureCompleted", payload={"attempt_id": "done"}))
         reopened = SQLiteEventStore(self.database_path, self.clock)
@@ -263,16 +293,16 @@ class SQLiteEventStoreTests(unittest.TestCase):
             self.make_event(occurred_at=datetime(2026, 3, 1, 12))
 
     def test_idempotent_media_retry_requires_identical_metadata(self) -> None:
-        original = self.make_event(
-            "MediaVerified", payload={"attempt_id": "same"}, idempotency_key="media:same"
-        )
         media = MediaMetadata("request-1", "same", "media/same.png", 88, GOOD_HASH, T0)
+        payload = {
+            "attempt_id": "same", "sha256": GOOD_HASH, "verified_size": 88,
+            "verification_result": "PASS",
+        }
+        original = self.make_event("MediaVerified", payload=payload, idempotency_key="media:same")
         first = self.store.append(original, media=media)
-        retry = self.make_event(
-            "MediaVerified", payload={"attempt_id": "same"}, idempotency_key="media:same"
-        )
+        retry = self.make_event("MediaVerified", payload=payload, idempotency_key="media:same")
         self.assertEqual(self.store.append(retry, media=media).envelope.event_id, first.envelope.event_id)
-        with self.assertRaises(IdempotencyConflict):
+        with self.assertRaises(ValueError):
             self.store.append(retry)
         self.assertEqual(len(self.store.media_for_request("request-1")), 1)
 

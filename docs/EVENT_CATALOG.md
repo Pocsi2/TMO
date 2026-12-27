@@ -11,7 +11,7 @@ Events are append-only and have unique IDs. Event schema version starts at 1. `o
 | `CaptureStarted` | Attempt ID, browser/Playwright version, viewport, start UTC | `CaptureDue` or retry schedule | One attempt start per attempt ID |
 | `MediaCaptured` | Attempt ID, capture UTC, final URL, format/dimensions, temporary artifact ref | `CaptureStarted` | Actual Playwright screenshot bytes required |
 | `MediaStored` | Attempt ID, durable path, size, write completion UTC | `MediaCaptured` | Atomic disk write completed |
-| `MediaVerified` | Attempt ID, SHA-256, verified size, verification result | `MediaStored` | Hash is calculated from stored bytes |
+| `MediaVerified` | Attempt ID, SHA-256, verified size, `verification_result=PASS`; atomic media path/size/hash/capture timestamp metadata | `MediaStored` | Hash is calculated from stored bytes; event and matching metadata commit together |
 | `CaptureCompleted` | Attempt ID, outcome, start/capture/finish UTC, duration | `MediaVerified` or failure event | Success only with verified artifact |
 | `ProjectionReconciled` | Reconciliation ID, projection/observation IDs, result/version, findings | `ProjectionGenerated` and `CaptureCompleted` | New record; neither artifact changes |
 | `CaptureWindowMissed` | Frozen window, detection UTC, reason | `CaptureScheduled` | No fabricated/backdated observation |

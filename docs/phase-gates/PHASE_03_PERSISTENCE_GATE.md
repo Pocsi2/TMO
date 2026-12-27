@@ -1,6 +1,6 @@
 # Phase 3 — Persistence and Recovery Gate
 
-**Status:** `IN_PROGRESS` — implementation and tests complete; independent and human Team Lead reviews pending.
+**Status:** `IN_PROGRESS` — reviewer found and the implementation corrected a `MediaVerified` metadata association gap; independent re-review and human Team Lead reviews pending.
 **Entry authorization:** Phase 2 `PASS`, human Team Lead `APPROVED — authorize Phase 3` on 2026-12-27 at 04:29 UTC.
 **Branch:** `feature/phase-03-persistence-recovery`.
 
@@ -13,7 +13,7 @@
 | Atomic request/schedule/projection event batch | PASS | `append_many` uses one transaction; three-event causal batch and rollback-on-failure tests pass |
 | Causal predecessor integrity | PASS | Missing predecessor rejected; event insertion and causal edge commit together; chronology remains independent |
 | Idempotency and duplicate prevention | PASS | Exact event/media retry returns existing record; changed payload or media conflicts; duplicate event ID rejected |
-| Media metadata persistence | PASS | Metadata links to `MediaVerified`; failed metadata insert rolls back the event; actual media bytes remain Phase 5 |
+| Media metadata persistence | PASS | Every `MediaVerified` event requires matching request/attempt, SHA-256, verified size, and `verification_result=PASS`; event and metadata commit atomically; actual bytes remain Phase 5 |
 | Read-model rebuild | PASS | Request status rebuilt from the append log; repeated rebuild is stable and survives reopen |
 | Restart persistence and recovery inspection | PASS | Close/reopen retains events; incomplete and verified-unfinalized attempts classified without invented completion |
 | Full regression tests | PASS | `PHASE_03_PERSISTENCE_TESTS.json`; 32 tests PASS, 0 failures/errors, Python 3.14.11, SQLite 3.50.4, no external network |
@@ -29,7 +29,7 @@ Environment: Python 3.14.11, Windows 10, SQLite 3.50.4; external network not use
 Temporary database root: ignored `work/phase03-tests/`.  
 Machine report: [Phase 3 test run](PHASE_03_PERSISTENCE_TESTS.json).
 
-Two initial test runs failed before any case passed: Windows access rules denied the default Python temporary directory, then `TemporaryDirectory` cleanup could not change permissions in the workspace. Tests now create unique databases beneath the writable, ignored project work directory and explicitly close raw SQLite connections. The recorded 32-test run uses that corrected setup.
+Two initial test runs failed before any case passed: Windows access rules denied the default Python temporary directory, then `TemporaryDirectory` cleanup could not change permissions in the workspace. Tests now create unique databases beneath the writable, ignored project work directory and explicitly close raw SQLite connections. Independent review also found that `MediaVerified` could omit metadata or refer to another attempt; the store now requires matching attempt, SHA-256, byte size, and passing verification status, with negative tests for each. The recorded run uses the corrected implementation and setup.
 
 ## Known boundary
 
@@ -42,7 +42,7 @@ PHASE: 3 — PERSISTENCE AND RECOVERY
 STATUS: IN_PROGRESS
 IMPLEMENTATION: SQLite event store, migrations, transaction batches, idempotency, media metadata, read-model rebuild, and recovery inspection complete
 TESTS: PASS (32/32, including Phase 2 regression tests)
-INDEPENDENT REVIEW: PENDING
+INDEPENDENT REVIEW: RETURN_FOR_CORRECTION; metadata association fix and re-review pending
 TEAM LEAD: PENDING
 GITHUB CHECKPOINT: PENDING
 NEXT PHASE: 4 — Deterministic Projection (not authorized)

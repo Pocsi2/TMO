@@ -179,6 +179,18 @@ class SQLiteEventStore:
                 raise ValueError("media request_id must match event aggregate_id")
             if write.media is not None and write.envelope.event_type != "MediaVerified":
                 raise ValueError("media metadata must be committed with a MediaVerified event")
+            if write.envelope.event_type == "MediaVerified":
+                if write.media is None:
+                    raise ValueError("MediaVerified requires atomic media metadata")
+                payload = write.envelope.payload
+                if payload.get("attempt_id") != write.media.attempt_id:
+                    raise ValueError("verified metadata attempt_id must match event payload")
+                if payload.get("sha256") != write.media.sha256:
+                    raise ValueError("verified metadata sha256 must match event payload")
+                if payload.get("verified_size") != write.media.byte_size:
+                    raise ValueError("verified metadata byte_size must match event payload")
+                if payload.get("verification_result") != "PASS":
+                    raise ValueError("MediaVerified requires verification_result PASS")
 
         connection = self._connect()
         try:

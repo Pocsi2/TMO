@@ -6,7 +6,7 @@
 | P3-02 | Append-only event envelope and durable sequence | UUID, type, aggregate, schema, occurrence/recording UTC, canonical JSON, cause/correlation, idempotency | PASS |
 | P3-03 | Atomic event batch and causal edges | Request/schedule/projection batch has one transaction; failure leaves no partial events; missing parent rejected | PASS |
 | P3-04 | Idempotency and duplicate prevention | Identical replay returns prior record; changed content/media conflicts; duplicate event ID rejected | PASS |
-| P3-05 | Media metadata transaction | Verified event and metadata commit together; failed metadata insert rolls back event | PASS |
+| P3-05 | Media metadata transaction | Every verified event matches metadata request, attempt, hash, size, and PASS result; failed insert rolls back event | PASS — independent review correction and tests |
 | P3-06 | Rebuildable request status view | Rebuild is repeatable and derived only from immutable event history | PASS |
 | P3-07 | Restart recovery inspection | Reopen preserves events and classifies interrupted/verified-unfinalized attempts without fabricating completion | PASS |
 | P3-08 | Full regression run and evidence | Phase 2 regressions and Phase 3 integration tests; machine report; no external network | PASS |
