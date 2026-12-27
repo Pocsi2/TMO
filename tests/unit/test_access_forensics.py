@@ -5,6 +5,26 @@ from tmo.infrastructure.access_forensics import ForensicSession, Outcome
 
 
 class ForensicSessionTests(unittest.TestCase):
+    def test_fingerprint_is_stable_and_403_cause_remains_unknown(self):
+        from tmo.infrastructure.access_forensics.assessment import assess_failure
+        sessions = [ForensicSession(str(i), str(i), str(i), "https://example.com/?secret=x", SystemPhysicalClock())
+                    for i in range(2)]
+        for session in sessions:
+            session.record("main_http_response", Outcome.SUCCESS, evidence={"status": 403})
+        a, b = [assess_failure(s.origin, s.records) for s in sessions]
+        self.assertEqual(a.fingerprint, b.fingerprint)
+        self.assertEqual(a.confidence, "UNKNOWN")
+        self.assertEqual(a.recovery, "ACCESS_RECOVERY_REQUIRED")
+        self.assertNotIn("secret", str(a.signature))
+
+    def test_refused_socket_is_scoped_to_proxy_evidence(self):
+        from tmo.infrastructure.access_forensics.assessment import assess_failure
+        session = ForensicSession("c", "a", "r", "https://example.com", SystemPhysicalClock())
+        session.record("proxy_tcp_connect", Outcome.FAILURE, error_class="ConnectionRefusedError")
+        result = assess_failure(session.origin, session.records)
+        self.assertEqual(result.confidence, "CONFIRMED")
+        self.assertIn("proxy socket", result.root_cause)
+
     def test_bounded_records_redact_origins_and_preserve_identity(self):
         session = ForensicSession("capture", "attempt", "correlation", "https://user:secret@example.com/?token=secret",
                                   SystemPhysicalClock(), limit=1)

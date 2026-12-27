@@ -87,6 +87,9 @@ class AccessWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(capture.calls, 2)
         events = [e.envelope for e in store.list_events() if e.envelope.aggregate_id == request_id]
         diagnostics = [e for e in events if e.event_type == "AccessFailureClassified"]
+        assessments = [e for e in events if e.event_type == "RootCauseAssessmentRecorded"]
+        self.assertEqual(len(assessments), 2)
+        self.assertTrue(all(e.payload["confidence"] == "UNKNOWN" for e in assessments))
         self.assertEqual(len(diagnostics), 2)
         self.assertNotIn("secret", str([dict(e.payload) for e in diagnostics]))
         self.assertNotIn("CaptureRetryScheduled", [e.event_type for e in events])

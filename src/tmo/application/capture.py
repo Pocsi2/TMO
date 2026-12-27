@@ -403,6 +403,15 @@ class FactualCaptureWorkflow:
         try:
             try:
                 observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
+            except AccessFailure as error:
+                session.failed = True
+                session.record("access_failure", Outcome.FAILURE, error_class=type(error).__name__,
+                               evidence={"status": error.status, "state": error.classification.state})
+                raise
+            except Exception as error:
+                session.failed = True
+                session.record("capture_failure", Outcome.FAILURE, error_class=type(error).__name__)
+                raise
             finally:
                 active_session.reset(token)
                 if forensic_started:

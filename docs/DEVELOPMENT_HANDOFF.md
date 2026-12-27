@@ -47,3 +47,6 @@ Stage 0 user decision APPROVED recorded. Stage 1 design and ADR await Team Lead 
 
 ## Phase 6.2 Stage 2 checkpoint
 Stage 1 user decision APPROVED. Stage 2 implementation passed 79/79 local regression tests and awaits independent review. See phase-gates/PHASE_6_2_STAGE_2_GATE.md. Stage 3 and Phase 7 remain gated.
+
+## Stage 3 checkpoint
+Stage 2 user decision APPROVED. Stage 3 fingerprint and cause assessment implemented; 81/81 local tests PASS. Stage 3 awaits Team Lead review. See phase-gates/PHASE_6_2_STAGE_3_GATE.md. Stage 4 remains gated.

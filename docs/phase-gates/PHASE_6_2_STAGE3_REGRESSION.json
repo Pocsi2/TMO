@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_STAGE3_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T18:05:51.289480+00:00",
+  "git_head": "3f6e7d1f62b98fe3e62a60c8df25495cc9ec6b4f",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T18:05:24.370084+00:00",
+  "status": "PASS",
+  "tests_run": 81,
+  "working_tree": " M src/tmo/application/capture.py\n M src/tmo/infrastructure/access_forensics/__init__.py\n M tests/integration/test_access_resilience.py\n M tests/integration/test_playwright_capture.py\n M tests/unit/test_access_forensics.py\n?? src/tmo/infrastructure/access_forensics/assessment.py\n"
+}

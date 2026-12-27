@@ -152,6 +152,7 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
             await workflow.capture_when_due(request_id, attempt_id)
         events = [event.envelope for event in store.list_events() if event.envelope.aggregate_id == request_id
                   and not event.envelope.event_type.startswith(("Forensic", "Diagnostic"))
+                  and event.envelope.event_type not in {"AccessFailureFingerprintGenerated", "RootCauseAssessmentRecorded"}
                   and event.envelope.event_type not in {"AccessAttemptReserved", "AccessAttemptReleased"}]
         self.assertEqual([event.event_type for event in events], [
             "CaptureRequested", "CaptureScheduled", "CaptureDue", "CaptureStarted", "CaptureFailed",
@@ -205,6 +206,7 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
                 CaptureRetryPolicy(max_attempts=2), first_attempt_id=str(uuid4()))
         persisted = [item for item in store.list_events() if item.envelope.aggregate_id == request_id
                      and not item.envelope.event_type.startswith(("Forensic", "Diagnostic"))
+                     and item.envelope.event_type != "RootCauseAssessmentRecorded"
                      and not item.envelope.event_type.startswith("Access")]
         events = [item.envelope for item in persisted]
         self.assertEqual([item.event_type for item in events], [

@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.infrastructure.access_resilience import safe_endpoint
+from .assessment import assess_failure
 
 
 class Outcome(StrEnum):
@@ -44,6 +45,7 @@ class ForensicSession:
         self.limit = limit
         self.records: list[Diagnostic] = []
         self.dropped = 0
+        self.failed = False
 
     def record(self, stage, outcome, *, started=None, duration_ms=None, error_class=None, evidence=None):
         if len(self.records) >= self.limit:
@@ -99,6 +101,20 @@ class ForensicSession:
             }, previous)
             writes.append(EventWrite(entry))
             previous = entry.event_id
+        if finish and self.failed:
+            assessment = assess_failure(self.origin, self.records)
+            if assessment is not None:
+                fingerprint = event("AccessFailureFingerprintGenerated", {
+                    "fingerprint": assessment.fingerprint, "signature": assessment.signature,
+                }, previous)
+                writes.append(EventWrite(fingerprint))
+                assessment_event = event("RootCauseAssessmentRecorded", {
+                    "fingerprint": assessment.fingerprint, "confidence": assessment.confidence,
+                    "observed_fact": assessment.observed_fact, "root_cause": assessment.root_cause,
+                    "recovery": assessment.recovery,
+                }, fingerprint.event_id)
+                writes.append(EventWrite(assessment_event))
+                previous = assessment_event.event_id
         if not continuation or finish:
             writes.append(EventWrite(event("ForensicSessionCompleted", {"dropped_records": self.dropped}, previous)))
         return tuple(writes)
