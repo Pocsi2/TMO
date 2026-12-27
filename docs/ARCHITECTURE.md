@@ -106,7 +106,7 @@ sequenceDiagram
 
 SQLite is the single-process source of truth. Use one writer transaction at a time and short read transactions. WAL mode and busy timeout are configured and measured; migrations are versioned, additive where practical, and backed up before destructive schema work. No external database service is required.
 
-Event envelope fields: `event_id` (UUID), `event_type`, `aggregate_id`/request ID, schema version, `occurred_at_utc`, `recorded_at_utc`, JSON payload, `causation_id`, `correlation_id`, idempotency key when applicable. Event IDs and `(aggregate_id, idempotency_key)` have uniqueness constraints.
+Event envelope fields: `event_id` (UUID), `event_type`, `aggregate_id`/request ID, schema version, `occurred_at_utc`, `recorded_at_utc`, durable `append_sequence`, JSON payload, `causation_id`, `correlation_id`, idempotency key when applicable. Event IDs and `(aggregate_id, idempotency_key)` have uniqueness constraints. `SQLiteEventStore.append_many` writes a request, schedule, projection event, causal edges, and related metadata in one `BEGIN IMMEDIATE` transaction; one failure rolls back the entire batch. Idempotency replays return the prior record only when semantic content, causal edges, and optional media metadata match.
 
 The event journal includes at least `CaptureRequested`, `CaptureScheduled`, `ProjectionGenerated`, `CaptureDue`, `CaptureStarted`, `MediaCaptured`, `MediaStored`, `MediaVerified`, `CaptureCompleted`, `ProjectionReconciled`, `CaptureWindowMissed`, `CaptureFailed`, `CaptureRetryScheduled`, `CaptureRecoveryStarted`, `CaptureRecoveryCompleted`, and `ReconciliationFailed`.
 
@@ -116,7 +116,7 @@ Rebuildable read models: request status, pending schedule, projection catalog, o
 
 ## 7. Persistence and media layout
 
-Database tables: schema migrations; event envelope; causal edges; projection artifacts; observation attempts/artifacts; reconciliation records; and rebuildable read-model tables. Event and artifact creation that must agree occurs in one SQLite transaction. Media writes use a user-writable data directory, a temporary file, flush/close, atomic rename, then an event transaction and post-write hash verification. Recovery handles a file without a committed event and a committed attempt without a final artifact as incomplete, never as an observation.
+Database tables: schema migrations; event envelope; causal edges; projection artifacts; observation attempts/artifacts; reconciliation records; media metadata; and rebuildable read-model tables. Current Phase 3 migrations implement events, causal edges, media metadata, and request status. Event and artifact creation that must agree occurs in one SQLite transaction. Media writes use a user-writable data directory, a temporary file, flush/close, atomic rename, then an event transaction and post-write hash verification. Recovery inspection classifies an interrupted attempt or a verified artifact without final completion; it never invents a terminal success or factual observation. Durable scheduler resumption remains a later integration responsibility.
 
 Default data root is a per-user application-data directory (for example `%LOCALAPPDATA%/TMO/`), with `tmo.sqlite3`, `media/`, and `logs/` beneath it. It is configurable; nothing writes beside the installed executable. Data paths, retention, and backup/restore instructions are documented. Logs exclude credentials and page form contents.
 

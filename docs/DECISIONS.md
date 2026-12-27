@@ -96,3 +96,15 @@ Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records a
 - **Decision:** The window is `[target - 10 seconds, target + 30 seconds]`. The scheduler returns WAIT before the start, DUE at either boundary and while inside, and MISSED only after the end.
 - **Consequence:** The decision uses the current physical UTC instant and never backdates a missed request. Durable event recording and restart-safe deduplication belong to Phase 3.
 - **Status:** Implemented in Phase 2; gate review pending.
+
+## D-015 — Event batches are atomic and append ordered
+
+- **Decision:** `SQLiteEventStore.append_many` commits every event, causal edge, and optional verified media metadata in one `BEGIN IMMEDIATE` transaction. Each stored event receives a durable append sequence and physical UTC recording timestamp. Migrations are additive and reject an unsupported future schema.
+- **Consequence:** A failed request/schedule/projection batch leaves no partial accepted request. Replay can use recorded-time cutoffs and durable sequence without confusing occurrence chronology.
+- **Status:** Implemented in Phase 3; gate review pending.
+
+## D-016 — Idempotency compares the full persisted operation
+
+- **Decision:** A repeated `(aggregate_id, idempotency_key)` returns the prior event only if type, version, occurrence time, canonical payload, causation, correlation, causal predecessors, and optional media metadata match. Reuse with changed content is an explicit conflict.
+- **Consequence:** Retried writes do not create duplicate or contradictory event/media records; event ID duplication without a matching idempotent retry is rejected.
+- **Status:** Implemented in Phase 3; gate review pending.

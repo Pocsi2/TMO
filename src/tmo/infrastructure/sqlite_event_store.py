@@ -1,0 +1,405 @@
+"""SQLite append-only event store with additive migrations and recovery views."""
+
+from __future__ import annotations
+
+import json
+import sqlite3
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Iterable
+from uuid import UUID
+
+from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
+from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata, PersistedEvent
+
+
+class IdempotencyConflict(ValueError):
+    """An idempotency key was reused for materially different event data."""
+
+
+class MissingCausalPredecessor(ValueError):
+    """An event references a predecessor that is not durably stored."""
+
+
+class DuplicateEvent(ValueError):
+    """An event ID is already present without a matching idempotent retry."""
+
+
+class UnsupportedSchemaVersion(RuntimeError):
+    """The database was written by a schema newer than this application knows."""
+
+
+@dataclass(frozen=True, slots=True)
+class IncompleteAttempt:
+    request_id: str
+    attempt_id: str
+    recovery_kind: str
+
+
+class SQLiteEventStore:
+    CURRENT_SCHEMA_VERSION = 3
+
+    def __init__(
+        self,
+        database_path: str | Path,
+        clock: PhysicalClock | None = None,
+        *,
+        busy_timeout_ms: int = 5_000,
+    ) -> None:
+        if busy_timeout_ms < 0:
+            raise ValueError("busy_timeout_ms must not be negative")
+        self.database_path = Path(database_path)
+        self.database_path.parent.mkdir(parents=True, exist_ok=True)
+        self._clock = clock or SystemPhysicalClock()
+        self._busy_timeout_ms = busy_timeout_ms
+        self._migrate()
+
+    def _connect(self) -> sqlite3.Connection:
+        connection = sqlite3.connect(
+            self.database_path,
+            timeout=self._busy_timeout_ms / 1_000,
+            isolation_level=None,
+        )
+        connection.row_factory = sqlite3.Row
+        connection.execute("PRAGMA foreign_keys = ON")
+        connection.execute(f"PRAGMA busy_timeout = {self._busy_timeout_ms}")
+        connection.execute("PRAGMA journal_mode = WAL")
+        return connection
+
+    def _migrate(self) -> None:
+        connection = self._connect()
+        try:
+            connection.execute(
+                "CREATE TABLE IF NOT EXISTS schema_migrations ("
+                "version INTEGER PRIMARY KEY, applied_at_utc TEXT NOT NULL)"
+            )
+            applied = {
+                int(row[0])
+                for row in connection.execute("SELECT version FROM schema_migrations")
+            }
+            if applied and max(applied) > self.CURRENT_SCHEMA_VERSION:
+                raise UnsupportedSchemaVersion(
+                    f"database schema {max(applied)} is newer than supported {self.CURRENT_SCHEMA_VERSION}"
+                )
+            migrations = {
+                1: (
+                    "CREATE TABLE events ("
+                    "append_sequence INTEGER PRIMARY KEY AUTOINCREMENT, "
+                    "event_id TEXT NOT NULL UNIQUE, event_type TEXT NOT NULL, "
+                    "aggregate_id TEXT NOT NULL, schema_version INTEGER NOT NULL CHECK(schema_version > 0), "
+                    "occurred_at_utc TEXT NOT NULL, recorded_at_utc TEXT NOT NULL, "
+                    "payload_json TEXT NOT NULL, causation_id TEXT NULL REFERENCES events(event_id), "
+                    "correlation_id TEXT NOT NULL, idempotency_key TEXT NULL, "
+                    "UNIQUE(aggregate_id, idempotency_key))",
+                    "CREATE INDEX events_aggregate_sequence ON events(aggregate_id, append_sequence)",
+                    "CREATE TABLE causal_edges ("
+                    "predecessor_event_id TEXT NOT NULL REFERENCES events(event_id), "
+                    "successor_event_id TEXT NOT NULL REFERENCES events(event_id), "
+                    "PRIMARY KEY(predecessor_event_id, successor_event_id), "
+                    "CHECK(predecessor_event_id != successor_event_id))",
+                    "CREATE INDEX causal_edges_successor ON causal_edges(successor_event_id)",
+                ),
+                2: (
+                    "CREATE TABLE media_metadata ("
+                    "event_id TEXT PRIMARY KEY REFERENCES events(event_id), "
+                    "request_id TEXT NOT NULL, attempt_id TEXT NOT NULL, path TEXT NOT NULL, "
+                    "byte_size INTEGER NOT NULL CHECK(byte_size >= 0), "
+                    "sha256 TEXT NOT NULL CHECK(length(sha256) = 64), captured_at_utc TEXT NOT NULL)",
+                    "CREATE INDEX media_metadata_request ON media_metadata(request_id, attempt_id)",
+                ),
+                3: (
+                    "CREATE TABLE request_status ("
+                    "aggregate_id TEXT PRIMARY KEY, event_count INTEGER NOT NULL, "
+                    "last_append_sequence INTEGER NOT NULL, last_event_type TEXT NOT NULL, "
+                    "last_recorded_at_utc TEXT NOT NULL)",
+                ),
+            }
+            for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):
+                if version in applied:
+                    continue
+                connection.execute("BEGIN IMMEDIATE")
+                try:
+                    for statement in migrations[version]:
+                        connection.execute(statement)
+                    applied_at = self._format_utc(self._clock.now_utc())
+                    connection.execute(
+                        "INSERT INTO schema_migrations(version, applied_at_utc) VALUES (?, ?)",
+                        (version, applied_at),
+                    )
+                    connection.execute("COMMIT")
+                except Exception:
+                    connection.execute("ROLLBACK")
+                    raise
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _format_utc(value: datetime) -> str:
+        if value.tzinfo is None or value.utcoffset() is None:
+            raise ValueError("persisted timestamp must be timezone-aware")
+        return value.astimezone(timezone.utc).isoformat(timespec="microseconds")
+
+    @staticmethod
+    def _parse_utc(value: str) -> datetime:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None or parsed.utcoffset() is None:
+            raise ValueError("stored timestamp is not timezone-aware")
+        return parsed.astimezone(timezone.utc)
+
+    @staticmethod
+    def _payload_json(payload: object) -> str:
+        return json.dumps(payload, sort_keys=True, separators=(",", ":"), allow_nan=False)
+
+    def append(
+        self,
+        envelope: EventEnvelope,
+        *,
+        causal_predecessors: Iterable[UUID] = (),
+        media: MediaMetadata | None = None,
+    ) -> PersistedEvent:
+        return self.append_many((EventWrite(envelope, tuple(causal_predecessors), media),))[0]
+
+    def append_many(self, writes: Iterable[EventWrite]) -> tuple[PersistedEvent, ...]:
+        """Append a causal batch as one indivisible SQLite transaction."""
+        batch = tuple(writes)
+        if not batch:
+            raise ValueError("event batch must not be empty")
+        event_ids = [write.envelope.event_id for write in batch]
+        if len(set(event_ids)) != len(event_ids):
+            raise DuplicateEvent("event IDs must be unique within a batch")
+        keys = [
+            (write.envelope.aggregate_id, write.envelope.idempotency_key)
+            for write in batch if write.envelope.idempotency_key is not None
+        ]
+        if len(set(keys)) != len(keys):
+            raise IdempotencyConflict("idempotency keys must be unique within a batch")
+        for write in batch:
+            if write.media is not None and write.media.request_id != write.envelope.aggregate_id:
+                raise ValueError("media request_id must match event aggregate_id")
+            if write.media is not None and write.envelope.event_type != "MediaVerified":
+                raise ValueError("media metadata must be committed with a MediaVerified event")
+
+        recorded_at = self._format_utc(self._clock.now_utc())
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            committed_ids: list[str] = []
+            for write in batch:
+                committed_ids.append(self._append_one(connection, write, recorded_at))
+            connection.execute("COMMIT")
+            return tuple(self._row_to_event(connection, event_id) for event_id in committed_ids)
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def _append_one(self, connection: sqlite3.Connection, write: EventWrite, recorded_at: str) -> str:
+        envelope = write.envelope
+        predecessor_ids = set(write.causal_predecessors)
+        if envelope.causation_id is not None:
+            predecessor_ids.add(envelope.causation_id)
+        occurred_at = self._format_utc(envelope.occurred_at_utc)
+        payload_json = self._payload_json(dict(envelope.payload))
+        media = write.media
+        if envelope.idempotency_key is not None:
+            existing = connection.execute(
+                "SELECT * FROM events WHERE aggregate_id = ? AND idempotency_key = ?",
+                (envelope.aggregate_id, envelope.idempotency_key),
+            ).fetchone()
+            if existing is not None:
+                existing_predecessors = {
+                    UUID(row[0])
+                    for row in connection.execute(
+                        "SELECT predecessor_event_id FROM causal_edges WHERE successor_event_id = ?",
+                        (existing["event_id"],),
+                    )
+                }
+                same = (
+                    existing["event_type"] == envelope.event_type
+                    and int(existing["schema_version"]) == envelope.schema_version
+                    and existing["occurred_at_utc"] == occurred_at
+                    and existing["payload_json"] == payload_json
+                    and existing["causation_id"] == (str(envelope.causation_id) if envelope.causation_id else None)
+                    and existing["correlation_id"] == envelope.correlation_id
+                    and existing_predecessors == predecessor_ids
+                )
+                if not same:
+                    raise IdempotencyConflict("idempotency key reused with different event content")
+                current_media = connection.execute(
+                    "SELECT request_id, attempt_id, path, byte_size, sha256, captured_at_utc "
+                    "FROM media_metadata WHERE event_id = ?", (existing["event_id"],)
+                ).fetchone()
+                requested_media = (
+                    (
+                        media.request_id, media.attempt_id, media.path, media.byte_size,
+                        media.sha256, self._format_utc(media.captured_at_utc),
+                    )
+                    if media is not None else None
+                )
+                stored_media = tuple(current_media) if current_media is not None else None
+                if stored_media != requested_media:
+                    raise IdempotencyConflict("idempotent retry supplied different media metadata")
+                return existing["event_id"]
+
+        if connection.execute(
+            "SELECT 1 FROM events WHERE event_id = ?", (str(envelope.event_id),)
+        ).fetchone():
+            raise DuplicateEvent(f"event ID already exists: {envelope.event_id}")
+
+        for predecessor in predecessor_ids:
+            if connection.execute(
+                "SELECT 1 FROM events WHERE event_id = ?", (str(predecessor),)
+            ).fetchone() is None:
+                raise MissingCausalPredecessor(str(predecessor))
+
+        connection.execute(
+            "INSERT INTO events(event_id, event_type, aggregate_id, schema_version, "
+            "occurred_at_utc, recorded_at_utc, payload_json, causation_id, correlation_id, idempotency_key) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                str(envelope.event_id), envelope.event_type, envelope.aggregate_id,
+                envelope.schema_version, occurred_at, recorded_at, payload_json,
+                str(envelope.causation_id) if envelope.causation_id else None,
+                envelope.correlation_id, envelope.idempotency_key,
+            ),
+        )
+        for predecessor in sorted(predecessor_ids, key=str):
+            connection.execute(
+                "INSERT INTO causal_edges(predecessor_event_id, successor_event_id) VALUES (?, ?)",
+                (str(predecessor), str(envelope.event_id)),
+            )
+        if media is not None:
+            self._insert_media(connection, str(envelope.event_id), media)
+        return str(envelope.event_id)
+
+    @staticmethod
+    def _insert_media(connection: sqlite3.Connection, event_id: str, media: MediaMetadata) -> None:
+        connection.execute(
+            "INSERT INTO media_metadata(event_id, request_id, attempt_id, path, byte_size, sha256, captured_at_utc) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (
+                event_id, media.request_id, media.attempt_id, media.path, media.byte_size,
+                media.sha256, SQLiteEventStore._format_utc(media.captured_at_utc),
+            ),
+        )
+
+    def _row_to_event(self, connection: sqlite3.Connection, event_id: str) -> PersistedEvent:
+        row = connection.execute("SELECT * FROM events WHERE event_id = ?", (event_id,)).fetchone()
+        if row is None:
+            raise KeyError(event_id)
+        predecessor_ids = tuple(
+            UUID(item[0])
+            for item in connection.execute(
+                "SELECT predecessor_event_id FROM causal_edges WHERE successor_event_id = ? "
+                "ORDER BY predecessor_event_id",
+                (event_id,),
+            )
+        )
+        envelope = EventEnvelope(
+            event_id=UUID(row["event_id"]), event_type=row["event_type"],
+            aggregate_id=row["aggregate_id"], schema_version=int(row["schema_version"]),
+            occurred_at_utc=self._parse_utc(row["occurred_at_utc"]),
+            payload=json.loads(row["payload_json"]), correlation_id=row["correlation_id"],
+            causation_id=UUID(row["causation_id"]) if row["causation_id"] else None,
+            idempotency_key=row["idempotency_key"],
+        )
+        return PersistedEvent(
+            int(row["append_sequence"]), envelope,
+            self._parse_utc(row["recorded_at_utc"]), predecessor_ids,
+        )
+
+    def get(self, event_id: UUID) -> PersistedEvent | None:
+        connection = self._connect()
+        try:
+            row = connection.execute("SELECT 1 FROM events WHERE event_id = ?", (str(event_id),)).fetchone()
+            return self._row_to_event(connection, str(event_id)) if row else None
+        finally:
+            connection.close()
+
+    def list_events(self, *, recorded_at_cutoff: datetime | None = None) -> tuple[PersistedEvent, ...]:
+        cutoff = self._format_utc(recorded_at_cutoff) if recorded_at_cutoff is not None else None
+        connection = self._connect()
+        try:
+            if cutoff is None:
+                rows = connection.execute("SELECT event_id FROM events ORDER BY append_sequence").fetchall()
+            else:
+                rows = connection.execute(
+                    "SELECT event_id FROM events WHERE recorded_at_utc <= ? ORDER BY append_sequence",
+                    (cutoff,),
+                ).fetchall()
+            return tuple(self._row_to_event(connection, row[0]) for row in rows)
+        finally:
+            connection.close()
+
+    def rebuild_request_status(self) -> int:
+        """Rebuild a compact status index from immutable event history."""
+        connection = self._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            connection.execute("DELETE FROM request_status")
+            connection.execute(
+                "INSERT INTO request_status(aggregate_id, event_count, last_append_sequence, "
+                "last_event_type, last_recorded_at_utc) "
+                "SELECT aggregate_id, COUNT(*), MAX(append_sequence), "
+                "(SELECT e2.event_type FROM events e2 WHERE e2.aggregate_id = events.aggregate_id "
+                " ORDER BY e2.append_sequence DESC LIMIT 1), "
+                "(SELECT e3.recorded_at_utc FROM events e3 WHERE e3.aggregate_id = events.aggregate_id "
+                " ORDER BY e3.append_sequence DESC LIMIT 1) "
+                "FROM events GROUP BY aggregate_id"
+            )
+            count = int(connection.execute("SELECT COUNT(*) FROM request_status").fetchone()[0])
+            connection.execute("COMMIT")
+            return count
+        except Exception:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    def request_status(self, aggregate_id: str) -> sqlite3.Row | None:
+        connection = self._connect()
+        try:
+            return connection.execute(
+                "SELECT * FROM request_status WHERE aggregate_id = ?", (aggregate_id,)
+            ).fetchone()
+        finally:
+            connection.close()
+
+    def media_for_request(self, request_id: str) -> tuple[sqlite3.Row, ...]:
+        connection = self._connect()
+        try:
+            return tuple(connection.execute(
+                "SELECT * FROM media_metadata WHERE request_id = ? ORDER BY captured_at_utc, event_id",
+                (request_id,),
+            ).fetchall())
+        finally:
+            connection.close()
+
+    def incomplete_attempts(self) -> tuple[IncompleteAttempt, ...]:
+        """Classify interrupted attempts without inventing a terminal event."""
+        events = self.list_events()
+        attempts: dict[tuple[str, str], dict[str, bool]] = {}
+        terminal_types = {"CaptureCompleted", "CaptureFailed", "CaptureWindowMissed"}
+        for event in events:
+            payload = event.envelope.payload
+            attempt_id = payload.get("attempt_id")
+            if not isinstance(attempt_id, str):
+                continue
+            key = (event.envelope.aggregate_id, attempt_id)
+            state = attempts.setdefault(key, {"started": False, "verified": False, "terminal": False})
+            if event.envelope.event_type == "CaptureStarted":
+                state["started"] = True
+            elif event.envelope.event_type == "MediaVerified":
+                state["verified"] = True
+            elif event.envelope.event_type in terminal_types:
+                state["terminal"] = True
+        return tuple(
+            IncompleteAttempt(request_id, attempt_id, "VERIFIED_UNFINALIZED" if state["verified"] else "INTERRUPTED")
+            for (request_id, attempt_id), state in sorted(attempts.items())
+            if state["started"] and not state["terminal"]
+        )
+

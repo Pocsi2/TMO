@@ -12,6 +12,7 @@ dist/
 .pytest_cache/
 .coverage
 htmlcov/
+work/
 
 # Application state and factual media are local user data
 *.sqlite
