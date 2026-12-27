@@ -231,8 +231,9 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             validate_png(submission.png[:-1])
         from dataclasses import replace
+        invalid_request = self.request("/page", Kind.MANUAL_SCREENSHOT)
         with self.assertRaises(PermissionError):
-            await provider.observe(request, replace(submission, declaration=""))
+            await provider.observe(invalid_request, replace(submission, declaration=""))
         with self.assertRaises(ValueError):
             await provider.observe(request, submission)
         path = Path(self.temp.name) / "blobs" / (result.artifact_reference + ".blob")

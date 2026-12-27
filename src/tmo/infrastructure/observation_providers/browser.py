@@ -6,7 +6,7 @@ from uuid import uuid4
 from tmo.application.capture import CaptureWorker, FactualCaptureWorkflow, PlaywrightCapture
 from tmo.domain.provider_contracts import ObservationType as Kind, ProviderCapabilities
 from tmo.infrastructure.egress_proxy import BrowserRequestGuard, PinnedEgressProxy
-from .base import AuthorizedProvider
+from .base import fenced_observation, AuthorizedProvider
 
 
 class ScopedBrowserGuard(BrowserRequestGuard):
@@ -68,6 +68,7 @@ class BrowserObservationProvider(AuthorizedProvider):
         self.workflow = FactualCaptureWorkflow(CaptureWorker(capture), store, self.clock)
         self.store = store
 
+    @fenced_observation
     async def observe(self, request):
         self.require_type(request)
         reference = self.require_authorized(request.requested_url, Kind.BROWSER_SCREENSHOT)

@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -10,8 +10,9 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 3 — Source registry and planning | PASS | User APPROVED checkpoint 9ccbb22; 128/128 regression. |
 | 4 — Observation orchestration | PASS | User APPROVED f8af42c; 135/135 regression. |
 | 5 — Observation type system | PASS | User APPROVED 4b99fa5; 139/139 regression. |
-| 6 — Normalized evidence | PENDING_REVIEW | Typed result metadata and additive SQLite migration; verification below. |
-| 7–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 6 — Normalized evidence | PASS | User APPROVED checkpoint ed613e4; 144/144 regression. |
+| 7 — Capture fence | PENDING_REVIEW | Shared transactional claims and interruption handling; evidence below. |
+| 8–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -25,7 +26,7 @@ The protocol and metadata are declarations. A digest field does not verify artif
 
 ## Review
 
-Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 user APPROVED at f8af42c. Movement 5 user APPROVED at 4b99fa5. Movement 6 requires an independent decision of APPROVED, REJECTED or RETURN_FOR_CORRECTION. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
+Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 user APPROVED at f8af42c. Movement 5 user APPROVED at 4b99fa5. Movement 6 user APPROVED checkpoint ed613e4. Movement 7 awaits review. Separate independent reviewer identity and findings have not been supplied. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
 
 ## Movement 2 — provider adapters
 
@@ -67,4 +68,12 @@ SQLite migration 7 adds a normalized result table without rewriting historical r
 
 Focused verification passed 34/34 after updating the legacy migration test fixture for schema 7. The initial run failed two schema-version assumptions; the corrected fixture and version-6 upgrade test passed. [Full regression](PHASE_6_3_MOVEMENT_6_REGRESSION.json) passed 144/144 with zero failures, errors or skips and records the final working tree and environment. No external requests were made.
 
-Legacy browser records remain in their existing tables. Normalized results do not yet drive reconciliation. Durable staging and crash-boundary recovery remain for later movements. Independent Movement 6 decision is NOT_RECORDED.
+Legacy browser records remain in their existing tables. Normalized results do not yet drive reconciliation. Durable staging and crash-boundary recovery remain for later movements. Movement 6 user APPROVED at ed613e4. Separate independent technical review identity and findings are NOT_RECORDED.
+
+## Movement 7 — capture fence
+
+A SQLite immediate transaction claims each capture before provider execution. The orchestrator, direct adapters and legacy browser workflow share the fence. A completed or uncertain claim cannot be re-executed. A known failure permits a subsequent same-provider attempt only with a linked retry or access authorization and the original window. DNS failure is treated as a known navigation failure for the existing bounded retry policy. Staging records evidence references before completion; interrupted claims remain uncertain and are inspectable after reopening.
+
+The first full run failed 4 assertions and raised 2 errors. [Initial regression](PHASE_6_3_MOVEMENT_7_INITIAL_REGRESSION.json) is preserved. Historical event assertions were adjusted to account for new fence events. The [second run](PHASE_6_3_MOVEMENT_7_SECOND_REGRESSION.json) had one error because the child process lacked the source import path. The test now supplies that path explicitly. Focused tests cover concurrent claims, process exit, staged metadata after reopen, explicit retry and window/provider immutability. [Final regression](PHASE_6_3_MOVEMENT_7_REGRESSION.json) passed 149/149 with zero failures, errors or skips. It records the base commit, working tree, environment and UTC timestamps. The Phase 6.2 harness check also passed.
+
+Staging currently retains references and metadata. Atomic temporary-file promotion, comprehensive artifact manifests and restart hash verification belong to Movement 8. Uncertain execution is never automatically retried or promoted. No external source was contacted. Movement 7 awaits an independent decision. Phase 7 remains BLOCKED.

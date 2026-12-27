@@ -4,7 +4,7 @@ import json
 from urllib.parse import urlsplit
 
 from tmo.domain.provider_contracts import ObservationType as Kind, ProviderCapabilities
-from .base import AuthorizedProvider, validate_endpoint
+from .base import fenced_observation, AuthorizedProvider, validate_endpoint
 
 
 class AuthorizedApiObservationProvider(AuthorizedProvider):
@@ -29,6 +29,7 @@ class AuthorizedApiObservationProvider(AuthorizedProvider):
     def authorization_endpoints(self, request):
         return (request.requested_url, self.endpoint)
 
+    @fenced_observation
     async def observe(self, request):
         self.require_type(request)
         self.require_window(request)
@@ -68,6 +69,7 @@ class SearchDiscoveryProvider(AuthorizedProvider):
     def authorization_endpoints(self, request):
         return (request.requested_url, self.endpoint)
 
+    @fenced_observation
     async def observe(self, request):
         self.require_type(request)
         self.require_window(request)

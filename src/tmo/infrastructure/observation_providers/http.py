@@ -18,7 +18,7 @@ from tmo.infrastructure.access_resilience import (
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.egress_proxy import PinnedEgressProxy
 from tmo.infrastructure.access_forensics import ForensicSession, active_session
-from .base import AuthorizedProvider, validate_endpoint
+from .base import fenced_observation, AuthorizedProvider, validate_endpoint
 
 
 @dataclass(frozen=True)
@@ -179,6 +179,7 @@ class HttpObservationProvider(AuthorizedProvider):
         super().__init__(authorize, artifacts, clock=clock or client.clock)
         self.client = client
 
+    @fenced_observation
     async def observe(self, request):
         self.require_type(request)
         self.require_authorized(request.requested_url, Kind.HTTP_DOCUMENT)

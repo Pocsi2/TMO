@@ -29,3 +29,7 @@ Evidence profiles distinguish screenshots, structured data, discovery and automa
 ## Movement 6
 
 The normalized ObservationResult links provider evidence to the immutable projection. SQLite schema 7 stores result metadata atomically with its event. Discovery uses DISCOVERED; unavailable results carry no observation time or artifact. Unknown fields remain null. Legacy browser observations are preserved.
+
+## Movement 7
+
+The shared SQLite capture fence records a transactional claim, staged evidence references and a terminal state. Direct adapters and the legacy browser path share the same claim. Interrupted claims remain uncertain after restart. Explicit linked recovery is restricted to known failures, the same provider and the original capture window. Full artifact staging and recovery verification follow in Movement 8.

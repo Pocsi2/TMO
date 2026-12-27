@@ -106,3 +106,7 @@ Movement 4 user APPROVED. Type compatibility and evidence validation are ready f
 ## Phase 6.3 — Movement 6
 
 Movement 5 user APPROVED. Normalized result persistence and migration tests are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 7 follows approval.
+
+## Phase 6.3 — Movement 7
+
+Movement 6 user APPROVED at ed613e4. Shared capture fencing is ready for review. Inspect [the gate](phase-gates/PHASE_6_3_GATE.md) and its regression evidence. Movement 8 follows approval. Phase 7 remains blocked.

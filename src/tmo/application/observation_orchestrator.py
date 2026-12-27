@@ -9,7 +9,8 @@ from tmo.domain.clocks import SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.provider_contracts import ObservationType, ProviderEvidence
 from tmo.domain.observation_result import ObservationResult, ResultStatus
-from tmo.domain.temporal import require_aware_utc
+from tmo.domain.temporal import require_aware_utc, CaptureWindow
+from tmo.infrastructure.capture_fence import CaptureFence
 from tmo.infrastructure.access_resilience import AccessFailure
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict
@@ -31,6 +32,7 @@ class ObservationOrchestrator:
     def __init__(self, store, planner, adapters, *, clock=None):
         self.store, self.planner, self.adapters = store, planner, adapters
         self.clock = clock or SystemPhysicalClock()
+        self.fence = CaptureFence(store, self.clock)
 
     def _event(self, capture_id, kind, payload, *, cause=None, key=None):
         return EventEnvelope(uuid4(), kind, capture_id, 1, self.clock.now_utc(), payload,
@@ -94,7 +96,7 @@ class ObservationOrchestrator:
                 failures.append(ProviderFailure("legacy", str(event.payload.get("category", "UNKNOWN")),
                                                 True, event.payload.get("http_status")))
             elif event.event_type in {"CaptureDue", "CaptureStarted", "CaptureCompleted", "ProviderHttpStarted",
-                                      "ManualEvidenceImported"}:
+                                      "ManualEvidenceImported", "FactualCaptureFenceClaimed"}:
                 failures.append(ProviderFailure("legacy", "PREVIOUS_EXECUTION", True))
         return tuple(failures)
 
@@ -152,6 +154,7 @@ class ObservationOrchestrator:
         rate_endpoint = f"source-rate:{plan.source_id}"
         reservation = None
         invoked = False
+        fence_token = None
         try:
             while reservation is None:
                 if self.clock.now_utc() > projection.window_end_utc:
@@ -173,11 +176,14 @@ class ObservationOrchestrator:
                 raise ValueError("manual submission supplied for a non-manual provider")
             if submission is None and request.required_type == ObservationType.MANUAL_SCREENSHOT:
                 raise ValueError("manual evidence requires an explicit submission")
+            fence_token = self.fence.claim(request.capture_id, plan.selected_provider,
+                CaptureWindow(projection.window_start_utc, projection.window_end_utc), cause=claim.event_id)
             invoked = True
-            if request.required_type == ObservationType.MANUAL_SCREENSHOT:
-                evidence = await provider.observe(request, submission)
-            else:
-                evidence = await provider.observe(request)
+            with self.fence.activate(fence_token):
+                if request.required_type == ObservationType.MANUAL_SCREENSHOT:
+                    evidence = await provider.observe(request, submission)
+                else:
+                    evidence = await provider.observe(request)
             if (evidence.capture_id != request.capture_id or evidence.provider_id != plan.selected_provider
                     or evidence.provider_version != provider.provider_version
                     or evidence.observation_type != request.required_type
@@ -209,6 +215,7 @@ class ObservationOrchestrator:
                     "authorization_reference": evidence.authorization_reference,
                     "artifact_reference": evidence.artifact_reference, "artifact_sha256": evidence.artifact_sha256,
                     "provenance_reference": evidence.provenance_reference}
+            self.fence.stage(fence_token, {"normalized_result": normalized.to_payload(), "evidence": data})
         except BaseException as error:
             known = not invoked or (isinstance(error, AccessFailure) and error.status is not None)
             status = "OBSERVATION_UNAVAILABLE" if known else "EXECUTION_UNCERTAIN"
@@ -224,6 +231,8 @@ class ObservationOrchestrator:
                 failure_payload,
                 cause=claim.event_id, key=f"provider-terminal:{request.capture_id}")
             self.store.append_many((EventWrite(event, provider_result=unavailable),))
+            if fence_token is not None:
+                self.fence.finish(fence_token, "FAILED" if known else "UNCERTAIN")
             if not isinstance(error, Exception):
                 raise
             return OrchestrationResult(request.capture_id, status, normalized=unavailable)
@@ -234,4 +243,5 @@ class ObservationOrchestrator:
             {"status": normalized.result_status.value, "evidence": data, "normalized_result": normalized.to_payload()}, cause=claim.event_id,
             key=f"provider-terminal:{request.capture_id}")
         self.store.append_many((EventWrite(completed, provider_result=normalized),))
+        self.fence.finish(fence_token, "COMPLETED")
         return OrchestrationResult(request.capture_id, normalized.result_status.value, evidence, normalized=normalized)

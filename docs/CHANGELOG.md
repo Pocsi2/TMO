@@ -38,3 +38,7 @@ Recorded Movement 4 approval. Added explicit type compatibility and type-specifi
 ## Phase 6.3 — Movement 6
 
 Recorded Movement 5 approval. Added normalized provider results and additive SQLite migration 7, preserving legacy records.
+
+## Phase 6.3 — Movement 7
+
+Recorded Movement 6 approval. Added shared transactional capture fencing, staged evidence references and conservative restart handling.

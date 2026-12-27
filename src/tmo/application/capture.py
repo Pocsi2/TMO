@@ -17,6 +17,7 @@ from tmo.domain.observation import ObservationArtifact
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata
 from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.temporal import CaptureWindow, require_aware_utc
+from tmo.infrastructure.capture_fence import CaptureFence, FenceConflict, active_fence
 from tmo.infrastructure.egress_proxy import BrowserRequestGuard, PinnedEgressProxy
 from tmo.infrastructure.media_store import MediaStore
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
@@ -398,25 +399,67 @@ class FactualCaptureWorkflow:
 
     async def capture_when_due(self, request_id: str, attempt_id: str,
                                *, trigger_event_id: UUID | None = None) -> ObservationArtifact | None:
-        url, window, _ = self._scheduled_request(request_id)
+        url, window, schedule_id = self._scheduled_request(request_id)
+        history = [e.envelope for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
+        completed = next((e for e in reversed(history) if e.event_type == "CaptureCompleted"), None)
+        if completed:
+            observation = self.event_store.get_observation(request_id, str(completed.payload["attempt_id"]))
+            if observation is None:
+                raise CaptureFailed("completed capture has no persisted observation")
+            return observation
         if not window.contains(self.clock.now_utc()):
             return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+        fence = CaptureFence(self.event_store, self.clock)
+        current = active_fence.get()
+        own_token = None
+        if current is not None:
+            if current.capture_id != request_id or current.provider_id != "browser" or not fence.owns(current):
+                raise CaptureFailed("active capture fence does not match browser")
+        else:
+            recovery = trigger_event_id
+            if recovery is None and fence.inspect(request_id)["state"] == "FAILED":
+                authorization = next((e for e in reversed(history) if e.event_type == "AccessRecoveryAuthorized"), None)
+                recovery = authorization.event_id if authorization else None
+            try:
+                own_token = fence.claim(request_id, "browser", window, cause=schedule_id, recovery_event_id=recovery)
+            except FenceConflict as error:
+                raise CaptureFailed(str(error)) from error
         admission = HostAdmission(self.event_store, self.clock, intervals=self.host_intervals)
         endpoint = safe_endpoint(url)
-        while True:
-            try:
-                reservation, delay = admission.reserve(request_id, attempt_id, endpoint, window.end_utc)
-            except PermissionError as error:
-                raise CaptureFailed(str(error)) from error
-            except TimeoutError:
-                return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
-            if reservation:
-                break
-            await asyncio.sleep(min(delay, 1))
+        reservation = None
+        invoked = False
         try:
-            return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+            while reservation is None:
+                try:
+                    reservation, delay = admission.reserve(request_id, attempt_id, endpoint, window.end_utc)
+                except PermissionError as error:
+                    raise CaptureFailed(str(error)) from error
+                except TimeoutError:
+                    result = await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+                    if own_token:
+                        fence.finish(own_token, "FAILED")
+                    return result
+                if reservation is None:
+                    await asyncio.sleep(min(delay, 1))
+            invoked = True
+            result = await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+            if own_token:
+                if result is not None:
+                    fence.stage(own_token, {"observation_id": str(result.observation_id),
+                        "artifact_reference": result.media_path, "artifact_sha256": result.sha256,
+                        "observed_at_utc": result.captured_at_utc.isoformat()})
+                fence.finish(own_token, "COMPLETED" if result is not None else "FAILED")
+            return result
+        except BaseException as error:
+            if own_token and fence.owns(own_token):
+                known = (not invoked or (isinstance(error, AccessFailure) and
+                         (error.status is not None or
+                          isinstance(error, TransportFailure) and error.classification.category == "DNS")))
+                fence.finish(own_token, "FAILED" if known else "UNCERTAIN")
+            raise
         finally:
-            admission.release(request_id, attempt_id, endpoint, reservation)
+            if reservation:
+                admission.release(request_id, attempt_id, endpoint, reservation)
 
     async def _capture_when_due(self, request_id: str, attempt_id: str,
                                 *, trigger_event_id: UUID | None = None) -> ObservationArtifact | None:

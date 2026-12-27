@@ -1,9 +1,13 @@
 """Shared authorization boundary for observation adapters."""
 from datetime import timedelta
+from functools import wraps
 from urllib.parse import urlsplit
 
 from tmo.domain.provider_contracts import AuthorizationState, ProviderEvidence
 from tmo.domain.clocks import SystemPhysicalClock
+from tmo.domain.temporal import CaptureWindow
+from tmo.infrastructure.capture_fence import CaptureFence, active_fence
+from tmo.infrastructure.access_resilience import AccessFailure
 
 
 def validate_endpoint(url):
@@ -13,6 +17,35 @@ def validate_endpoint(url):
         raise ValueError("endpoint must be an HTTP URL without credentials, query or fragment")
     _ = parts.port
     return url
+
+
+def fenced_observation(method):
+    """All adapter entry points share the same durable physical-capture claim."""
+    @wraps(method)
+    async def wrapped(self, request, *args, **kwargs):
+        self.require_type(request)
+        self.require_window(request)
+        store = self.store if hasattr(self, "store") else self.client.store
+        fence = CaptureFence(store, self.clock)
+        current = active_fence.get()
+        if current is not None:
+            if current.capture_id != request.capture_id or current.provider_id != self.provider_id or not fence.owns(current):
+                raise ValueError("active capture fence does not match provider")
+            return await method(self, request, *args, **kwargs)
+        window = CaptureWindow(request.target_utc - timedelta(seconds=10), request.target_utc + timedelta(seconds=30))
+        token = fence.claim(request.capture_id, self.provider_id, window)
+        try:
+            with fence.activate(token):
+                result = await method(self, request, *args, **kwargs)
+            fence.stage(token, {"observation_type": result.observation_type.value,
+                "artifact_reference": result.artifact_reference, "artifact_sha256": result.artifact_sha256,
+                "provenance_reference": result.provenance_reference, "observed_at_utc": result.observed_at_utc.isoformat()})
+        except BaseException as error:
+            fence.finish(token, "FAILED" if isinstance(error, AccessFailure) and error.status is not None else "UNCERTAIN")
+            raise
+        fence.finish(token, "COMPLETED")
+        return result
+    return wrapped
 
 
 class AuthorizedProvider:

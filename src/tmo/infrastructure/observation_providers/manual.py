@@ -8,7 +8,7 @@ from tmo.domain.provider_contracts import ObservationType as Kind, ProviderCapab
 from tmo.domain.temporal import require_aware_utc
 from tmo.domain.png_validation import validate_png
 from tmo.domain.events import EventEnvelope
-from .base import AuthorizedProvider
+from .base import fenced_observation, AuthorizedProvider
 
 
 @dataclass(frozen=True)
@@ -32,6 +32,7 @@ class ManualVisualObservationProvider(AuthorizedProvider):
         super().__init__(authorize, artifacts, clock=clock)
         self.store, self.operator_authorize = store, operator_authorize
 
+    @fenced_observation
     async def observe(self, request, submission):
         self.require_type(request)
         reference = self.require_authorized(request.requested_url, Kind.MANUAL_SCREENSHOT)
