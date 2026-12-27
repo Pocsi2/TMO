@@ -13,6 +13,7 @@ sys.path.insert(0, str(ROOT / "src"))
 
 
 def main():
+    report_path = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "docs/phase-gates/PHASE_06_1_HTTP_TESTS.json"
     started = datetime.now(timezone.utc).isoformat()
     commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     status = subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT, text=True)
@@ -24,7 +25,7 @@ def main():
         "run_id": "PHASE_06_1_HTTP_RESILIENCE", "status": "PASS" if passed else "FAIL",
         "git_head": commit, "working_tree": status, "started_at_utc": started,
         "finished_at_utc": datetime.now(timezone.utc).isoformat(),
-        "command": "python scripts/run_phase06_1_http_tests.py",
+        "command": "python scripts/run_phase06_1_http_tests.py" + (f" {sys.argv[1]}" if len(sys.argv) > 1 else ""),
         "python_version": platform.python_version(), "platform": platform.platform(),
         "sqlite_version": sqlite3.sqlite_version, "tests_run": result.testsRun,
         "failures": len(result.failures), "errors": len(result.errors),
@@ -32,7 +33,7 @@ def main():
         "failure_details": [{"test": t.id(), "detail": d} for t, d in result.failures + result.errors],
         "external_network": "NOT_USED", "evidence_type": "fresh local tests including mocked policy tests",
     }
-    (ROOT / "docs/phase-gates/PHASE_06_1_HTTP_TESTS.json").write_text(
+    report_path.write_text(
         json.dumps(report, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps(report, indent=2))
     return 0 if passed else 1

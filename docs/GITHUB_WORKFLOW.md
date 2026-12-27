@@ -12,6 +12,6 @@
 
 ## Required workflow after Phase 0 blockers are resolved
 
-Preserve existing history. Use `main` for approved stable work, `develop` for integration, and phase feature branches. Commit meaningful checkpoints and verify every push on the remote. Never commit secrets, credentials, personal browsing data, local databases, or temporary files. Add CI for unit and non-live integration tests; keep Time.is live testing explicitly invoked.
+Preserve existing history. Use `main` for approved stable work, `develop` for integration, and phase feature branches. Commit meaningful checkpoints and verify every push on the remote. Never commit secrets, credentials, personal browsing data, local databases, or temporary files. Add CI for unit and non-live integration tests; keep authorized live time-reference testing explicitly invoked.
 
 The existing initial commit was fetched and checked out locally without rewriting it. Phase 0 was approved, merged into `develop`, and preserved on `feature/phase-00-discovery`; `main` remains unchanged. Phase 1 is being prepared on `feature/phase-01-architecture` from `develop`.

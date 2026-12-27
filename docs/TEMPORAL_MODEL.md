@@ -14,7 +14,7 @@ All persisted instants use timezone-aware UTC. Local timezone is retained only a
 
 At request commit, record a single `accepted_at_utc` anchor from `PhysicalClock`. Normalize the target to `target_utc`; calculate and freeze `window_start_utc = target_utc - 10 seconds` and `window_end_utc = target_utc + 30 seconds` under a versioned capture-window policy. Store original input timezone/offset for display. Request ID, target, and window are immutable after commit.
 
-Normal UI policy permits targets from +1 to +7 days from the acceptance anchor. The live Time.is test is a dedicated explicit integration path using a real `T0` and targets `T0+150s`, `T0+210s`; it does not activate a production simulation mode.
+Normal UI policy permits targets from +1 to +7 days from the acceptance anchor. The planned live time-reference test is a dedicated explicit integration path using a real `T0` and targets `T0+150s`, `T0+210s`; it does not activate a production simulation mode.
 
 ## Distinct timestamps
 

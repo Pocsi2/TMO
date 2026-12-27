@@ -35,3 +35,6 @@ HTTP corrective implementation is ready for independent review. Fresh local suit
 
 ## Phase 7 live checkpoint
 Supervisor authorized Phase 7 after Phase 6.1 local verification. Latest live execution 391a9744-4b9b-4fa2-ac6e-599c5bc595fc FAILED with HTTP 403 and host restriction on the second request. Two projections persisted, zero observations. Phase 8 remains gated. See PHASE_07_TIME_IS_GATE.md. Next action is to obtain authorized access before another live run.
+
+## Current corrective checkpoint
+Base 9884b0fd. Phase 6.1 local regression 77/77 PASS; owner authorization recorded historically, independent review outstanding. Phase 7 Timeanddate capture BLOCKED by missing permission for retention. No live capture attempted. See PHASE_07_GATE.md, PHASE_06_1_AUDIT.md and PHASE_07_UNBLOCKING_PLAN.md. Phase 8 remains gated.

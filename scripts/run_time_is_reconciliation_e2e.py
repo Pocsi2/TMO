@@ -64,6 +64,7 @@ def _time_candidates(text: str) -> list[str]:
 
 
 async def _run() -> dict[str, object]:
+    raise RuntimeError("Time.is live integration is retired. See ADR_PHASE_07_TIME_REFERENCE.md.")
     run_id = str(uuid4())
     run_root = ROOT / "work" / f"time-is-live-{run_id}"
     run_root.mkdir(parents=True, exist_ok=False)

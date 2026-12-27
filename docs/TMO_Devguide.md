@@ -41,7 +41,7 @@ The authoritative technical requirements include:
 - Windows desktop GUI using PySide6.
 - Windows executable packaging using PyInstaller.
 - Resource efficiency for a low-resource PC of approximately 4 GB RAM.
-- Live Time.is integration test.
+- Live time-reference integration test.
 - +1 to +7 day scheduling horizon.
 
 The product must preserve the distinction between:
@@ -697,80 +697,13 @@ Update:
 
 Do not advance to Phase 7 until Phase 6.1 receives an approved PASS.
 
-## PHASE 7 — LIVE TIME.IS INTEGRATION
+## PHASE 7 — LIVE TIME REFERENCE
 
-Implement:
+Use TIMEANDDATE_RECONCILIATION_E2E with https://www.timeanddate.com/worldclock/ and its visible UTC clock. The active configuration is blocked pending permission for automated capture and retention. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md).
 
-`TIME_IS_RECONCILIATION_E2E`
+Use one physical T0 for +150 and +210 second targets. Require actual browser instrumentation, readable UTC, factual screenshots, physical timestamps, SHA-256 readback, reconciliation and restart verification. Keep the product horizon unchanged. A page response or screenshot alone cannot pass the gate.
 
-Target:
-
-`https://time.is/es/`
-
-Use one initial physical timestamp:
-
-`T0 = PhysicalClock.now_utc()`
-
-Schedule:
-
-- Capture A: T0 + 150 seconds.
-- Capture B: T0 + 210 seconds.
-
-Both requests must use the same T0.
-
-These short intervals are dedicated integration-test parameters. They must not weaken or replace the production request-validation policy requiring a +1 to +7 day scheduling horizon.
-
-If the test infrastructure needs a short-horizon integration-test interface, isolate it from production request validation and document the distinction.
-
-Verify:
-
-- Immediate projections.
-- No browser during projection generation.
-- Actual browser process launch.
-- Browser context initialization.
-- Actual navigation.
-- DNS and TLS outcomes where observable.
-- HTTP status and redirect chain.
-- Access classification.
-- Actual browser capture when authorized access succeeds.
-- Local physical capture timestamps.
-- Visible external page time where available.
-- Screenshot persistence.
-- SHA-256.
-- Reconciliation.
-- Restart recovery.
-- Access diagnostics and recovery history.
-
-Use the configured execution tolerance.
-
-Run this test as an explicit live integration test, not as part of every fast unit-test execution.
-
-### Time.is access policy
-
-Keep Time.is as the original integration target.
-
-Do not silently replace it with another website, local clock, mock response, or fabricated content.
-
-If Time.is returns HTTP 403:
-
-1. Preserve the actual HTTP response and diagnostics.
-2. Determine whether the failure is attributable to browser initialization, navigation, network, authentication, access policy, or an unknown cause.
-3. Verify whether an authorized access method exists.
-4. Do not attempt to bypass the site's access controls.
-5. Preserve the original projection and capture request.
-6. Record the factual observation as unavailable or access-denied as appropriate.
-7. Keep reconciliation incomplete if the intended page was not observed.
-8. Report the live integration outcome honestly.
-
-A 403 diagnostic PASS means the application correctly identified and handled an access denial. It does not mean the Time.is factual capture passed.
-
-A successful live Time.is integration requires actual authorized access to the intended page, factual media capture, integrity verification, and reconciliation.
-
-A network failure or access denial must be recorded accurately.
-
-Never substitute mock data and report a live PASS.
-
-If Time.is access requires permission, API access, or another authorization that is unavailable, keep the integration test `BLOCKED` or `FAIL`, as supported by the evidence. Do not claim successful factual capture.
+Preserve historical Time.is failures. Do not contact Time.is. Obtain independent review before PASS.
 
 ## PHASE 8 — LONG-HORIZON SCHEDULING
 
@@ -1280,7 +1213,7 @@ If development is already in progress, preserve the existing implementation and 
 
 If Phase 6 has already been completed, do not repeat it unnecessarily. Verify its evidence and proceed to Phase 6.1.
 
-If Phase 7 previously failed because Time.is returned HTTP 403:
+If Phase 7 previously failed because Time.is returned HTTP 403 (historical):
 
 - Preserve the original failure report.
 - Do not erase or rewrite the previous result.
@@ -1288,9 +1221,9 @@ If Phase 7 previously failed because Time.is returned HTTP 403:
 - Implement Phase 6.1 as a corrective engineering phase.
 - Verify that the original request and projection remain intact.
 - Execute fresh regression tests.
-- Re-run the Time.is integration only after Phase 6.1 is approved.
+- Use the authorized timeanddate reference only after Phase 6.1 is approved and capture permission is documented.
 
-Do not declare Time.is successful unless actual authorized access, factual observation, media verification, and reconciliation have succeeded.
+Do not declare Phase 7 successful without authorized factual observation, media verification, visible UTC extraction and reconciliation.
 
 After each approved phase, continue automatically to the next phase.
 

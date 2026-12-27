@@ -67,7 +67,7 @@ Product media states are `PROJECTED`, `OBSERVED`, `REPLAYED` (displayed historic
 - `TestClock` is only constructed in automated tests and cannot be selected from GUI/configuration or packaged production composition.
 - At commit, read a physical UTC acceptance anchor once. Normalize the requested timezone-aware target into UTC, freeze the target and capture window, and persist the anchor. Reject naive/ambiguous local input unless the user resolves the timezone/DST fold.
 - Default capture window: `[target - 10 s, target + 30 s]`. A target past the window emits `CaptureWindowMissed`; it is not backdated. Retries are new attempts with new provenance and do not rewrite the target.
-- GUI scheduling policy supports targets +1 through +7 days. The explicit live Time.is integration test uses one physical `T0` and direct test-only real-clock targets `T0+150s` and `T0+210s`; it does not use `TestClock` or expose a product simulated mode.
+- GUI scheduling policy supports targets +1 through +7 days. The planned authorized live time-reference integration test uses one physical `T0` and direct test-only real-clock targets `T0+150s` and `T0+210s`; it does not use `TestClock` or expose a product simulated mode.
 - Persist separate `accepted_at_utc`, `target_utc`, `scheduled_at_utc`, `attempt_started_at_utc`, `capture_at_utc`, `attempt_finished_at_utc`, and event-recorded UTC. `capture_at_utc` is sampled immediately after Playwright returns screenshot bytes. Website-displayed time, if available, is a separate untrusted page observation, never a replacement for local physical time.
 
 ```mermaid
@@ -147,7 +147,7 @@ PyInstaller build is Windows-only on a Windows host. Store mutable data in the u
 
 ## 11. Test and verification strategy
 
-See [Test Strategy](TEST_STRATEGY.md). Unit tests use `TestClock` only in test modules. Tests verify deterministic projections without browser construction, immutable targets, event/DAG validation, idempotency, SQLite recovery, artifact integrity, replay read-only behavior, and reconciliation rules. Integration tests use temporary SQLite/media roots. Live Time.is is the explicitly invoked `TIME_IS_RECONCILIATION_E2E` and uses one actual `PhysicalClock` anchor. +1 to +7 day logic can be accelerated with `TestClock`; elapsed seven-day operational certification remains distinct.
+See [Test Strategy](TEST_STRATEGY.md). Unit tests use `TestClock` only in test modules. Tests verify deterministic projections without browser construction, immutable targets, event/DAG validation, idempotency, SQLite recovery, artifact integrity, replay read-only behavior, and reconciliation rules. Integration tests use temporary SQLite/media roots. The proposed World Clock integration is `TIMEANDDATE_RECONCILIATION_E2E` and uses one actual `PhysicalClock` anchor. +1 to +7 day logic can be accelerated with `TestClock`; elapsed seven-day operational certification remains distinct.
 
 Phase 1 is verified by traceability and independent review, not by claiming application tests that cannot exist before implementation. No product source was present during this phase.
 
@@ -157,3 +157,6 @@ One browser worker, bounded queue, isolated/closed contexts, lazy screenshot rea
 
 ## HTTP access resilience
 The infrastructure access_resilience package classifies failures and defines bounded retry policies. The capture workflow records access events independently of projection and temporal models. Recovery requires a documented operator reference and preserves the original window. See HTTP_ACCESS_RESILIENCE.md for current limitations.
+
+## Phase 7 time reference
+The proposed World Clock reference is configured separately from production scheduling. Live capture is disabled pending permission. See decisions/ADR_PHASE_07_TIME_REFERENCE.md.

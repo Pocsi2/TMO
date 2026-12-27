@@ -455,69 +455,13 @@ The UI must always distinguish projected material from factual observations.
 
 ---
 
-# 10. LIVE INTEGRATION TEST — TIME.IS
+# 10. PHASE 7 — LIVE TIME REFERENCE
 
-Implement a specific end-to-end integration test against:
+The active candidate is https://www.timeanddate.com/worldclock/ using its visible UTC clock. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) and config/phase07_time_reference.json. Live execution is BLOCKED pending documented permission for automated capture and retention.
 
-`https://time.is/es/`
+After authorization, run TIMEANDDATE_RECONCILIATION_E2E with one physical T0 and targets +150 and +210 seconds. Verify actual browser launch, navigation, visible UTC date/time, screenshot storage and SHA-256, signed time deviation, reconciliation and restart recovery. Keep production +1 to +7 day admission unchanged. Record independent review before PASS.
 
-Test identifier:
-
-`TIME_IS_RECONCILIATION_E2E`
-
-## 10.1 Temporal anchor
-
-At test start:
-
-`T0 = PhysicalClock.now_utc()`
-
-Capture targets:
-
-- Capture A: `T0 + 150 seconds`
-- Capture B: `T0 + 210 seconds`
-
-Both targets must derive from the same immutable T0.
-
-## 10.2 Required execution
-
-1. Submit both requests.
-2. Generate both projections immediately.
-3. Confirm both are persisted as `PROJECTED`.
-4. Confirm no browser was launched during projection.
-5. Wait for the physical capture windows.
-6. Execute factual Playwright captures.
-7. Record actual UTC timestamps.
-8. Separately record the time displayed by Time.is.
-9. Store screenshots.
-10. Calculate and verify SHA-256.
-11. Persist all events.
-12. Reconcile each projection with its corresponding observation.
-13. Verify restart recovery.
-14. Verify no duplicate capture occurred.
-
-Use a default capture window of 10 seconds before and 30 seconds after the target, configurable through documented settings.
-
-## 10.3 Required report
-
-Report:
-
-- T0.
-- Each target timestamp.
-- Actual capture timestamp.
-- Temporal deviation.
-- Browser outcome.
-- Screenshot path.
-- SHA-256.
-- Storage verification.
-- Reconciliation result.
-- Recovery result.
-- Final test status.
-
-A network, DNS, website, browser, timeout or capture-window failure must not be reported as PASS.
-
-The integration test must be explicitly invoked. It is not a substitute for unit tests and must not be silently replaced with mocks.
-
----
+Historical Time.is failures remain in the phase-gates directory. Do not contact Time.is or invoke the retired runner.
 
 # 11. LONG-HORIZON TESTING
 
@@ -689,7 +633,7 @@ Work through the following phases in order.
 | 4 | Deterministic projection engine |
 | 5 | Factual observation engine |
 | 6 | Reconciliation engine |
-| 7 | Time.is live integration |
+| 7 | Live time-reference integration |
 | 8 | Long-horizon scheduling and recovery |
 | 9 | Windows GUI |
 | 10 | Windows packaging and executable |
@@ -899,7 +843,7 @@ phase-03: add SQLite event persistence
 phase-04: implement deterministic projection engine
 phase-05: add factual Playwright capture
 phase-06: implement media reconciliation
-phase-07: add Time.is integration test
+phase-07: add authorized time-reference integration test
 phase-09: implement desktop timeline
 phase-10: package Windows executable
 phase-11: complete release certification
@@ -935,7 +879,7 @@ At minimum:
 - Generate test reports.
 - Preserve relevant artifacts.
 
-The Time.is live test must be an explicit workflow or manual operational test. Do not make ordinary CI depend on an external website being available.
+The authorized live time-reference test must be an explicit workflow or manual operational test. Do not make ordinary CI depend on an external website being available.
 
 ## 17.6 Security and repository hygiene
 
@@ -1091,7 +1035,7 @@ The release cannot be certified until:
 - All required phase gates have PASS.
 - The architecture matches the approved design.
 - Required unit and integration tests pass.
-- Time.is live integration has an honest result.
+- Live time-reference integration has an honest result.
 - Long-horizon limitations are explicitly documented.
 - Recovery and integrity tests pass.
 - GitHub contains the final source checkpoint.

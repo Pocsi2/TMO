@@ -17,3 +17,6 @@ Phase 6.1 HTTP remains IN_PROGRESS. Fresh local regression passed 73 tests. Reso
 
 ## Phase 6.1 review checkpoint
 HTTP implementation verified locally, 77/77 PASS. Status PENDING_REVIEW. Obtain independent review and supervisor decision before Phase 7.
+
+## Corrective Phase 7 checkpoint
+Phase 6.1 awaits independent review. Timeanddate live capture is BLOCKED pending documented permission. See PHASE_07_UNBLOCKING_PLAN.md and the new gate report.

@@ -135,3 +135,6 @@ Implementation classifies HTTP and recognizable transport failures, filters diag
 
 ## Phase 6.1 HTTP boundary
 Keep access classification and retry policy in infrastructure. Persist access decisions alongside capture events. A 403 has unknown cause without additional evidence. No access-control bypass is permitted. Gate approval remains pending.
+
+## Phase 7 replacement reference
+See [ADR](decisions/ADR_PHASE_07_TIME_REFERENCE.md). Time.is is retired and historical failures remain intact.
