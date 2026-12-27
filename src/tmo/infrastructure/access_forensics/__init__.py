@@ -37,6 +37,8 @@ class Diagnostic:
 
 class ForensicSession:
     def __init__(self, capture_id, attempt_id, correlation_id, url, clock, limit=256):
+        if type(limit) is not int or not 1 <= limit <= 256:
+            raise ValueError("diagnostic buffer limit must be between 1 and 256")
         self.capture_id = capture_id
         self.attempt_id = attempt_id
         self.correlation_id = correlation_id
@@ -60,6 +62,13 @@ class ForensicSession:
         confidence = "NOT_OBSERVED" if outcome in {Outcome.NOT_OBSERVED, Outcome.NOT_SUPPORTED} else "OBSERVED"
         self.records.append(Diagnostic(stage, started or now, now, duration_ms, outcome, error_class, clean, confidence))
 
+    def record_safely(self, *args, **kwargs):
+        """Diagnostics must never replace the exception from the observed operation."""
+        try:
+            self.record(*args, **kwargs)
+        except Exception:
+            self.dropped += 1
+
     @contextmanager
     def span(self, stage, **evidence):
         started = self.clock.now_utc()
@@ -68,11 +77,11 @@ class ForensicSession:
             yield
         except Exception as error:
             outcome = Outcome.TIMEOUT if isinstance(error, TimeoutError) or "Timeout" in type(error).__name__ else Outcome.FAILURE
-            self.record(stage, outcome, started=started, duration_ms=(time.monotonic_ns()-tick)/1e6,
+            self.record_safely(stage, outcome, started=started, duration_ms=(time.monotonic_ns()-tick)/1e6,
                         error_class=type(error).__name__, evidence=evidence)
             raise
         else:
-            self.record(stage, Outcome.SUCCESS, started=started, duration_ms=(time.monotonic_ns()-tick)/1e6,
+            self.record_safely(stage, Outcome.SUCCESS, started=started, duration_ms=(time.monotonic_ns()-tick)/1e6,
                         evidence=evidence)
 
     def event(self, kind, payload, cause):

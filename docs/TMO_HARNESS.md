@@ -1157,3 +1157,7 @@ Stages 0–4 have recorded user approval. Stage 5 awaits Team Lead review of the
 ## Phase 6.2 Stage 6 checkpoint
 
 Stages 0–5 have recorded user approval. Stage 6 awaits review of reporting evidence. Consult [the gate](phase-gates/PHASE_6_2_GATE.md) and [Stage 6 evidence](phase-gates/PHASE_6_2_STAGE_6_GATE.md). Stages 7–8 and Phase 7 remain gated.
+
+## Phase 6.2 Stage 7 checkpoint
+
+Stages 0–6 have recorded user approval. Stage 7 awaits review of [performance evidence](phase-gates/PHASE_6_2_STAGE_7_GATE.md). Stage 8 and Phase 7 remain gated.

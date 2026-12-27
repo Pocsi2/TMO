@@ -1,0 +1,139 @@
+{
+  "schema": "tmo.phase6_2.benchmark.v1",
+  "timestamp_utc": "2026-12-27T18:32:43.664488+00:00",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.11",
+  "pairs": 3,
+  "fixture": "loopback HTML with 12 SVG resources",
+  "samples": [
+    {
+      "enabled": false,
+      "elapsed_s": 2.0618038999964483,
+      "python_cpu_s": 0.640625,
+      "python_peak_bytes": 9818585,
+      "sql_dml_statements": 18,
+      "diagnostic_events": 0,
+      "diagnostic_payload_bytes": 0,
+      "resource_record_calls": 0,
+      "resource_record_ms": 0.0,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    },
+    {
+      "enabled": true,
+      "elapsed_s": 1.6572378999990178,
+      "python_cpu_s": 0.390625,
+      "python_peak_bytes": 1793154,
+      "sql_dml_statements": 150,
+      "diagnostic_events": 66,
+      "diagnostic_payload_bytes": 38331,
+      "resource_record_calls": 39,
+      "resource_record_ms": 2.7614,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    },
+    {
+      "enabled": true,
+      "elapsed_s": 1.7984026999984053,
+      "python_cpu_s": 0.53125,
+      "python_peak_bytes": 1663398,
+      "sql_dml_statements": 150,
+      "diagnostic_events": 66,
+      "diagnostic_payload_bytes": 38332,
+      "resource_record_calls": 39,
+      "resource_record_ms": 2.8149,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    },
+    {
+      "enabled": false,
+      "elapsed_s": 1.9374563999954262,
+      "python_cpu_s": 0.359375,
+      "python_peak_bytes": 1738144,
+      "sql_dml_statements": 18,
+      "diagnostic_events": 0,
+      "diagnostic_payload_bytes": 0,
+      "resource_record_calls": 0,
+      "resource_record_ms": 0.0,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    },
+    {
+      "enabled": false,
+      "elapsed_s": 1.489236900000833,
+      "python_cpu_s": 0.296875,
+      "python_peak_bytes": 1857878,
+      "sql_dml_statements": 18,
+      "diagnostic_events": 0,
+      "diagnostic_payload_bytes": 0,
+      "resource_record_calls": 0,
+      "resource_record_ms": 0.0,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    },
+    {
+      "enabled": true,
+      "elapsed_s": 1.5958517999970354,
+      "python_cpu_s": 0.40625,
+      "python_peak_bytes": 1710579,
+      "sql_dml_statements": 150,
+      "diagnostic_events": 66,
+      "diagnostic_payload_bytes": 38329,
+      "resource_record_calls": 39,
+      "resource_record_ms": 3.4988,
+      "pending_tasks_after_cleanup": 0,
+      "observation_created": true
+    }
+  ],
+  "medians": {
+    "false": {
+      "elapsed_s": 1.9374563999954262,
+      "python_cpu_s": 0.359375,
+      "python_peak_bytes": 1857878,
+      "sql_dml_statements": 18,
+      "diagnostic_events": 0,
+      "diagnostic_payload_bytes": 0,
+      "resource_record_calls": 0,
+      "resource_record_ms": 0.0
+    },
+    "true": {
+      "elapsed_s": 1.6572378999990178,
+      "python_cpu_s": 0.40625,
+      "python_peak_bytes": 1710579,
+      "sql_dml_statements": 150,
+      "diagnostic_events": 66,
+      "diagnostic_payload_bytes": 38331,
+      "resource_record_calls": 39,
+      "resource_record_ms": 2.8149
+    }
+  },
+  "budgets": {
+    "elapsed_s_max": 2.437456399995426,
+    "python_cpu_s_max": 0.859375,
+    "python_peak_bytes_max": 18635094,
+    "sql_dml_statements_max": 594,
+    "diagnostic_events_max": 258,
+    "diagnostic_payload_bytes_max": 262144,
+    "resource_record_ms_max": 256
+  },
+  "checks": {
+    "elapsed_s_max": true,
+    "python_cpu_s_max": true,
+    "python_peak_bytes_max": true,
+    "sql_dml_statements_max": true,
+    "diagnostic_events_max": true,
+    "diagnostic_payload_bytes_max": true,
+    "resource_record_ms_max": true,
+    "cleanup": true,
+    "observations": true,
+    "disabled_has_no_diagnostics": true,
+    "enabled_has_diagnostics": true
+  },
+  "status": "PASS",
+  "limitations": [
+    "CPU and traced memory cover Python only, excluding Chromium and Playwright processes",
+    "SQL DML counts statements, not physical disk writes",
+    "Resource timing covers diagnostic record processing only",
+    "Budgets are provisional for this machine and fixture"
+  ]
+}

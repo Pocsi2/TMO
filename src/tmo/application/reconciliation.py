@@ -76,19 +76,25 @@ class ReconciliationService:
         session = ForensicSession(request_id, payload["attempt_id"], payload["correlation_id"],
                                   payload["target_host"], self.clock)
         session.session_id = payload["diagnostic_session_id"]
+        existing = {r.reconciliation_id for r in self.event_store.list_reconciliations(request_id)}
+        publish = True
         try:
             with session.span("reconciliation"):
                 result = self._reconcile(request_id)
-            session.record("reconciliation_result", Outcome.SUCCESS,
+            if result.reconciliation_id in existing:
+                publish = False
+                return result
+            session.record_safely("reconciliation_result", Outcome.SUCCESS,
                            evidence={"outcome": result.outcome, "projection_id": str(result.projection_id)})
             return result
         finally:
-            try:
-                writes = session.writes(session_event.event_id, continuation=True)
-                self.event_store.append_many(writes)
-                publish_session(self.event_store, request_id, session.session_id, self.clock)
-            except Exception:
-                warnings.warn("Reconciliation forensic evidence could not be persisted", RuntimeWarning)
+            if publish:
+                try:
+                    writes = session.writes(session_event.event_id, continuation=True)
+                    self.event_store.append_many(writes)
+                    publish_session(self.event_store, request_id, session.session_id, self.clock)
+                except Exception:
+                    warnings.warn("Reconciliation forensic evidence could not be persisted", RuntimeWarning)
 
     def _reconcile(self, request_id: str) -> ReconciliationRecord:
         events = tuple(event for event in self.event_store.list_events()

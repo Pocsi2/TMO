@@ -102,7 +102,7 @@ class PlaywrightCapture:
                     if self.browser_launched is not None:
                         self.browser_launched(self.clock.now_utc())
                     if active_session.get() is not None:
-                        active_session.get().record("browser_tls_details", Outcome.NOT_SUPPORTED)
+                        active_session.get().record_safely("browser_tls_details", Outcome.NOT_SUPPORTED)
                     options = {"viewport": {"width": self.viewport[0], "height": self.viewport[1]}}
                     if self.authorized_session is not None:
                         options["storage_state"] = self.authorized_session.state_for(url)
@@ -119,7 +119,7 @@ class PlaywrightCapture:
                                                 "main": request.is_navigation_request() and request.frame == page.main_frame}
                                     if status is not None:
                                         evidence["status"] = status
-                                    session.record(kind, Outcome.FAILURE if kind == "resource_failed" else Outcome.SUCCESS,
+                                    session.record_safely(kind, Outcome.FAILURE if kind == "resource_failed" else Outcome.SUCCESS,
                                                    evidence=evidence)
                                 except Exception:
                                     session.dropped += 1
@@ -127,13 +127,13 @@ class PlaywrightCapture:
                             page.on("response", lambda response: resource_event("resource_response", response.request, response.status))
                             page.on("requestfailed", lambda request: resource_event("resource_failed", request))
                             page.on("requestfinished", lambda request: resource_event("resource_finished", request))
-                            page.on("pageerror", lambda _: session.record("page_error", Outcome.FAILURE, error_class="PageError"))
+                            page.on("pageerror", lambda _: session.record_safely("page_error", Outcome.FAILURE, error_class="PageError"))
                         with stage("navigation", origin=url, readiness="domcontentloaded"):
                             response = await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
                         if response is None:
                             raise CaptureFailed("navigation did not return an HTTP response")
                         if session is not None:
-                            session.record("main_http_response", Outcome.SUCCESS, evidence={"status": response.status})
+                            session.record_safely("main_http_response", Outcome.SUCCESS, evidence={"status": response.status})
                         if not response.ok:
                             headers = await response.all_headers()
                             redirects = []
@@ -213,11 +213,13 @@ class FactualCaptureWorkflow:
     """Window-gated capture with append-only attempt and artifact events."""
 
     def __init__(self, worker: CaptureWorker, event_store: SQLiteEventStore,
-                 clock: PhysicalClock | None = None, *, host_intervals: dict[str, float] | None = None) -> None:
+                 clock: PhysicalClock | None = None, *, host_intervals: dict[str, float] | None = None,
+                 diagnostics_enabled: bool = True) -> None:
         self.worker = worker
         self.event_store = event_store
         self.clock = clock or SystemPhysicalClock()
         self.host_intervals = dict(host_intervals or {})
+        self.diagnostics_enabled = diagnostics_enabled
 
     @staticmethod
     def _event(request_id: str, event_type: str, payload: dict[str, object],
@@ -392,14 +394,15 @@ class FactualCaptureWorkflow:
             }, started_at, causation_id=due.event_id)
             self.event_store.append(candidate, causal_predecessors=(due.event_id,))
             started_event = candidate
-        session = ForensicSession(request_id, attempt_id, request_id, url, self.clock)
-        forensic_start = session.event("ForensicSessionStarted", {}, due.event_id)
+        session = ForensicSession(request_id, attempt_id, request_id, url, self.clock) if self.diagnostics_enabled else None
+        forensic_start = session.event("ForensicSessionStarted", {}, due.event_id) if session else None
         forensic_started = False
-        try:
-            await asyncio.to_thread(self.event_store.append, forensic_start)
-            forensic_started = True
-        except Exception:
-            warnings.warn("Forensic session could not be started", RuntimeWarning)
+        if forensic_start:
+            try:
+                await asyncio.to_thread(self.event_store.append, forensic_start)
+                forensic_started = True
+            except Exception:
+                warnings.warn("Forensic session could not be started", RuntimeWarning)
         token = active_session.set(session)
         interrupted = False
         try:
@@ -407,17 +410,20 @@ class FactualCaptureWorkflow:
                 observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
             except asyncio.CancelledError:
                 interrupted = True
-                session.failed = True
-                session.record("capture_failure", Outcome.FAILURE, error_class="CancelledError")
+                if session:
+                    session.failed = True
+                    session.record_safely("capture_failure", Outcome.FAILURE, error_class="CancelledError")
                 raise
             except AccessFailure as error:
-                session.failed = True
-                session.record("access_failure", Outcome.FAILURE, error_class=type(error).__name__,
-                               evidence={"status": error.status, "state": error.classification.state})
+                if session:
+                    session.failed = True
+                    session.record_safely("access_failure", Outcome.FAILURE, error_class=type(error).__name__,
+                                          evidence={"status": error.status, "state": error.classification.state})
                 raise
             except Exception as error:
-                session.failed = True
-                session.record("capture_failure", Outcome.FAILURE, error_class=type(error).__name__)
+                if session:
+                    session.failed = True
+                    session.record_safely("capture_failure", Outcome.FAILURE, error_class=type(error).__name__)
                 raise
             finally:
                 active_session.reset(token)
@@ -439,7 +445,8 @@ class FactualCaptureWorkflow:
                 }, failed_at, causation_id=due.event_id,
                     idempotency_key=f"capture-missed:{attempt_id}")
                 self.event_store.append(missed, causal_predecessors=(due.event_id, due_causation_id, schedule_event_id))
-                await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
+                if session and forensic_started:
+                    await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
                 return None
             failed = self._event(request_id, "CaptureFailed", {
                 "attempt_id": attempt_id, "stage": "BROWSER_CAPTURE" if started_event else "BROWSER_START",
@@ -478,7 +485,8 @@ class FactualCaptureWorkflow:
                         "reason": "persistent_denial" if not classification.transient else "circuit_open",
                     }, failed_at, causation_id=diagnostic.event_id)
                     self.event_store.append(required, causal_predecessors=(diagnostic.event_id,))
-            await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
+            if session and forensic_started:
+                await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
             raise
 
         if started_event is None:
@@ -514,7 +522,8 @@ class FactualCaptureWorkflow:
         }, self.clock.now_utc(), causation_id=completed.event_id,
             idempotency_key=f"access-granted:{attempt_id}")
         self.event_store.append(granted, causal_predecessors=(completed.event_id,))
-        await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
+        if session and forensic_started:
+            await asyncio.to_thread(publish_session, self.event_store, request_id, session.session_id, self.clock)
         return observation
 
     async def capture_with_retries(self, request_id: str,

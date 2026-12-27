@@ -45,3 +45,7 @@ Run the local regression command in the Stage 5 gate report with the forensic-te
 ## Stage 6 reporting
 
 The reporter publishes immutable, sanitized JSON and Markdown revisions from persisted events. Reports reside under the database directory in diagnostics/reports. Reconciliation publishes a new revision. Publication failures emit warnings. Operators control directory permissions and retention. See the Stage 6 gate for limitations.
+
+## Stage 7 performance and reliability
+
+Run scripts/benchmark_phase_6_2.py with an explicit JSON report path for paired local Chromium measurements. Diagnostics default to enabled. The benchmark disables them for its baseline. See the Stage 7 gate for provisional budgets and measurement limitations. Diagnostic record failures preserve the capture exception. Identical reconciliation results do not publish additional forensic revisions.

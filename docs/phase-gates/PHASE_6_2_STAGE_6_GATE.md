@@ -1,6 +1,6 @@
 # Phase 6.2 — Stage 6 forensic reporting
 
-Status `PENDING_REVIEW`. Stage 5 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
+Status `PASS`. Stage 6 user decision `APPROVED` received. Stage 5 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
 
 ## Implementation
 
@@ -18,4 +18,4 @@ Tests verify sanitized output, immutable revisions, rejection of incomplete sess
 
 Publication is best effort and emits a warning on failure. The event store remains authoritative. Report revisions are bounded in timeline size and signal truncation. Directory permissions remain under operator control. Reports do not independently rehash media. Resource and publication overhead remain subject to Stage 7 measurement.
 
-Next permitted action is Team Lead review of Stage 6. Stages 7–8 and Phase 7 remain gated.
+Stage 7 may proceed under the recorded user decision. Phase 7 remains gated.
