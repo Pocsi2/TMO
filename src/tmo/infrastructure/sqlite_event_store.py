@@ -180,10 +180,10 @@ class SQLiteEventStore:
             if write.media is not None and write.envelope.event_type != "MediaVerified":
                 raise ValueError("media metadata must be committed with a MediaVerified event")
 
-        recorded_at = self._format_utc(self._clock.now_utc())
         connection = self._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
+            recorded_at = self._format_utc(self._clock.now_utc())
             committed_ids: list[str] = []
             for write in batch:
                 committed_ids.append(self._append_one(connection, write, recorded_at))
