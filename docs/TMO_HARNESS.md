@@ -1169,3 +1169,7 @@ Stages 0–6 have recorded user approval. Stage 7 awaits review of [performance 
 Phase 6.2 is the required forensic and observability gate for Phase 7. Stage decisions and evidence are recorded in [the gate](phase-gates/PHASE_6_2_GATE.md). Stage 8 awaits review and the final phase gate remains pending. Use `python scripts/check_phase_6_2_harness.py` to validate the phase sequence and required records.
 
 Phase 7 requires documented permission for automated access and evidence retention, actual external observation, UTC timestamps, verified media, reconciliation, restart recovery and independent review. Local fixtures cannot establish external connectivity or permission. Preserve historical Time.is failures. Timeanddate remains BLOCKED until permission is documented. Phase 8 requires Phase 7 PASS and APPROVED. Do not execute external Phase 7 tests during Phase 6.2.
+
+## Phase 6.2 final gate
+
+Stages 0–8 have user-supplied approvals. Stage 9 assessment is BLOCKED on documented coverage gaps and pending independent review. Follow [the final assessment](phase-gates/PHASE_6_2_FINAL_REVIEW.md). Phase 7 execution remains prohibited until Phase 6.2 PASS and APPROVED and external access and retention permission are documented.

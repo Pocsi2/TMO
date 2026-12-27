@@ -1,6 +1,6 @@
 # Phase 6.2 — Stage 8 harness integration
 
-Status `PENDING_REVIEW`. Stage 7 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
+Status `PASS`. Stage 8 user decision `APPROVED` received. Stage 7 user decision `APPROVED` recorded. Reviewer identity and independent findings have not been separately verified.
 
 ## Changes
 
@@ -14,4 +14,4 @@ The authoritative `docs/TMO_HARNESS.md` now includes Phase 6.1 and 6.2 in the fo
 
 No external capture or authorization was obtained in this stage. The documentation check verifies structure and record presence, with human review required for the substantive policy and historical evidence. The local commit is recorded in Git. No push was performed.
 
-Next permitted action is Team Lead review of Stage 8. Stage 9 final gate assessment follows approval. Phase 7 remains blocked.
+Stage 9 final gate assessment may proceed under the recorded user decision. Phase 7 remains blocked.
