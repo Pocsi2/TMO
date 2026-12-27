@@ -13,4 +13,4 @@
 - Blockers: none currently identified for Phase 6. The live external website test remains Phase 7.
 - Phase 6 implementation: reconciliation outcomes and schema migration 6 are in place. Full regression is 65/65 PASS, including real local Chromium capture, redirect difference, clean reconciliation, tamper detection, and capture finishing beyond its frozen window with signed temporal deviation.
 - Blockers: independent review and human Team Lead decision remain.
-- Exact next action: commit/push the Phase 6 correction checkpoint, verify its remote SHA, then request a fresh independent review.
+- Exact next action: complete a fresh independent review of the pushed Phase 6 checkpoint, then present the verified gate report for Team Lead decision.
