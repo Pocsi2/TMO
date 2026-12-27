@@ -281,4 +281,3 @@ class BrowserRequestGuard:
             await route.abort("blockedbyclient")
             return
         await route.continue_()
-
