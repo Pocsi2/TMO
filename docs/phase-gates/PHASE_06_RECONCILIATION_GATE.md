@@ -15,7 +15,7 @@ Link persisted projection and observation artifacts, compare capture time to the
 
 ## Mandatory verification
 
-Evidence: [Phase 6 test run](PHASE_06_RECONCILIATION_TESTS.json), command `python scripts/run_phase06_tests.py`: 65/65 PASS on Windows 10, Python 3.14.11, SQLite 3.50.4, with external network not used. It includes actual local Chromium reconciliation of clean, redirected, integrity-tampered screenshots, a capture finishing outside its frozen window with signed deviation, bounded integrity verification, and all earlier regressions. Checkpoint `1c3e4d2edf4f414f432e2b64add823e035a34a33` is pushed and verified at `origin/feature/phase-06-reconciliation`. Fresh independent review and Team Lead decision remain pending.
+Evidence: [Phase 6 test run](PHASE_06_RECONCILIATION_TESTS.json), command `python scripts/run_phase06_tests.py`: 65/65 PASS on Windows 10, Python 3.14.11, SQLite 3.50.4, with external network not used. It includes actual local Chromium reconciliation of clean, redirected, integrity-tampered screenshots, a capture finishing outside its frozen window with signed deviation, bounded integrity verification, and all earlier regressions. Implementation checkpoint `1c3e4d2edf4f414f432e2b64add823e035a34a33` is pushed and verified at `origin/feature/phase-06-reconciliation`. Independent review APPROVED the implementation and exact report checkpoint `03c7eedffb6f1ff70a6a63931c9f999e0e3989bc`; Team Lead decision remains pending.
 
 ## Known boundary
 
@@ -23,4 +23,4 @@ Reconciliation reports factual metadata and file-integrity comparisons. It does 
 
 ## Gate outcome
 
-Pending fresh independent review and human Team Lead decision.
+Pending human Team Lead decision.
