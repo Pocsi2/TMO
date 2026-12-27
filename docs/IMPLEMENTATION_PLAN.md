@@ -1,6 +1,6 @@
 # TMO Implementation Plan
 
-Phase 6.1 corrective audit is `PENDING_REVIEW` after 67/67 local tests. Obtain supervisor approval before resuming Phase 7. Preserve the earlier live failure evidence.
+Phase 6.1 corrective audit is `PASS` after 67/67 local tests and supervisor authorization. Resume Phase 7 with the earlier live failure evidence preserved.
 
 Current checkpoint: Phase 7 `FAIL` following two HTTP 403 responses during the live Time.is test. Phases 0–6 are approved. Phase 8 remains gated. See [Phase 7 evidence](phase-gates/PHASE_07_TIME_IS_GATE.md).
 

@@ -2,7 +2,7 @@
 
 ## Phase 6.1 corrective checkpoint
 
-67/67 local tests pass. Concurrent identical reconciliations now share a persisted record. Phase 6.1 is `PENDING_REVIEW`; the supervisor must review the [corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md). Keep Phase 7 on hold until approval. The earlier Time.is HTTP 403 evidence remains in the repository.
+67/67 local tests pass. Concurrent identical reconciliations now share a persisted record. Phase 6.1 is `PASS` following the Project Owner’s “proceed with Phase 7” decision. See the [corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md). Earlier Time.is HTTP 403 evidence is preserved.
 
 ## Phase 7 checkpoint
 
