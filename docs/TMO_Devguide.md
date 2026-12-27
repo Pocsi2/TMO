@@ -699,7 +699,7 @@ Do not advance to Phase 7 until Phase 6.1 receives an approved PASS.
 
 ## PHASE 7 — DUAL-TIME WEB CAPTURE
 
-Use https://httpbin.org/html as the candidate for the corrective specification below. Verify capture and retention permission before external execution. Preserve historical Time.is and Timeanddate records.
+Use https://httpbin.org/html as the candidate for the corrective specification below. Review applicable source policies before external execution. Preserve historical Time.is and Timeanddate records.
 
 Use one physical T0 for +150 and +210 second targets. Require actual browser instrumentation, factual PNGs, physical timestamps, SHA-256 readback, reconciliation and restart verification. Keep production horizon validation unchanged. Obtain independent review before PASS.
 
@@ -1237,7 +1237,7 @@ Project immediately, schedule two physical observations, verify and preserve act
 
 ### Entry and source policy
 
-Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Verify DNS, TLS, HTTP, robots rules for /html, applicable terms and explicit scope for automated screenshot capture and retention in the actual TMO environment. Public access, source licensing and robots permission alone do not establish capture permission. If permission cannot be verified, stop external capture and report BLOCKED. No alternative external sites or bypass techniques.
+Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Review applicable terms and robots directives for /html. Ordinary low-volume screenshots and local retention are permitted by this project when applicable policies contain no relevant restriction. A separate express grant is unnecessary in that case. Record the policy findings and retention plan. If restrictions prohibit the intended use or applicability remains uncertain, stop external capture and report BLOCKED. No alternative sites or bypass techniques.
 
 ### Execution contract
 
@@ -1255,4 +1255,4 @@ Audit reusable components, validate source policy, implement minimal integration
 
 Report URL policy, connectivity, browser navigation, projection, both offsets, both observations, persistence, SHA-256, duplicate protection, restart recovery, reconciliation, replay, regression and Team Lead review separately. Use PASS, FAIL, BLOCKED, NOT_RUN or PENDING_REVIEW. Local fixtures cannot prove external capture. Phase 7 requires both authorized factual observations and independent approval. Phase 8 remains gated.
 
-Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and verified source permission.
+Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and source policy assessment under the revised rule.

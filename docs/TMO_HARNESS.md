@@ -457,7 +457,7 @@ The UI must always distinguish projected material from factual observations.
 
 # 10. PHASE 7 — DUAL-TIME WEB CAPTURE
 
-Use https://httpbin.org/html under the corrective specification at the end of this Harness. Phase 6.3 independent approval and verified source capture and retention permission are required before live execution. Historical Time.is and Timeanddate records remain unchanged.
+Use https://httpbin.org/html under the corrective specification at the end of this Harness. Phase 6.3 independent approval is required before live execution. Review applicable source policies before capture. Historical Time.is and Timeanddate records remain unchanged.
 
 # 11. LONG-HORIZON TESTING
 
@@ -1211,7 +1211,7 @@ Movement 12 user APPROVED at 0654f60. Movement 13 external source policy matrix 
 
 Movement 13 user APPROVED at 6c8cc7d. Movement 14 documentation integration awaits review. Earlier movement status entries describe their historical checkpoints. The [Phase 6.3 gate](phase-gates/PHASE_6_3_GATE.md) and [register](PHASE_GATE_REGISTER.md) contain current decisions.
 
-Run `python scripts/check_phase_6_3_docs.py` and `python scripts/check_phase_6_3_source_matrix.py` for offline checks. Use the shared capture fence, typed evidence, verified manifests and read-only history. Time.is automation remains prohibited and Calendarr authorization remains unknown. Phase 7 uses the separately gated httpbin candidate only after Phase 6.3 PASS, independent APPROVED and documented external permission. Phase 8 remains gated.
+Run `python scripts/check_phase_6_3_docs.py` and `python scripts/check_phase_6_3_source_matrix.py` for offline checks. Use the shared capture fence, typed evidence, verified manifests and read-only history. Time.is automation remains prohibited and Calendarr authorization remains unknown. Phase 7 uses the separately gated httpbin candidate after Phase 6.3 PASS, independent APPROVED and source policy review. Phase 8 remains gated.
 
 ## Phase 6.3 final assessment
 
@@ -1226,7 +1226,7 @@ Project immediately, schedule two physical observations, verify and preserve act
 
 ### Entry and source policy
 
-Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Verify DNS, TLS, HTTP, robots rules for /html, applicable terms and explicit scope for automated screenshot capture and retention in the actual TMO environment. Public access, source licensing and robots permission alone do not establish capture permission. If permission cannot be verified, stop external capture and report BLOCKED. No alternative external sites or bypass techniques.
+Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Review applicable terms and robots directives for /html. Ordinary low-volume screenshots and local retention are permitted by this project when applicable policies contain no relevant restriction. A separate express grant is unnecessary in that case. Record the policy findings and retention plan. If restrictions prohibit the intended use or applicability remains uncertain, stop external capture and report BLOCKED. No alternative sites or bypass techniques.
 
 ### Execution contract
 
@@ -1244,4 +1244,4 @@ Audit reusable components, validate source policy, implement minimal integration
 
 Report URL policy, connectivity, browser navigation, projection, both offsets, both observations, persistence, SHA-256, duplicate protection, restart recovery, reconciliation, replay, regression and Team Lead review separately. Use PASS, FAIL, BLOCKED, NOT_RUN or PENDING_REVIEW. Local fixtures cannot prove external capture. Phase 7 requires both authorized factual observations and independent approval. Phase 8 remains gated.
 
-Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and verified source permission.
+Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and source policy assessment under the revised rule.
