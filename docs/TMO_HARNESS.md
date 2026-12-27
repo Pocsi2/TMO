@@ -1304,3 +1304,26 @@ Verify at 100%, 125%, 150% and 200% display scaling where available. Check resiz
 ### Gate and handoff
 
 Run the complete regression suite and preserve evidence. Record scope, commit, test commands, results, limitations and reviewer decision in the Phase 9 gate. Request independent technical re-review after corrections. Project Owner approval and reviewer approval remain separate. Phase 10 starts only after Phase 9 PASS and recorded approval.
+
+
+## Phase 9 corrective re-review — accessibility and live state
+
+Independent AI review of 477d1a3 returned RETURN_FOR_CORRECTION. Regression passed 177/177. Phase 9 remains IN_PROGRESS and Phase 10 stays gated.
+
+### 1. Refresh and reconciliation outcomes
+
+Refresh the current view when persisted events change, preserving selection and keyboard focus. Surface unsuccessful reconciliation results from dispatcher jobs in durable, sanitized diagnostics. Test updates without navigating away and verify failures after restart.
+
+### 2. Qt accessibility
+
+Set accessible names and descriptions on navigation, inputs, preview, tables and recovery controls. Use label buddies and explicit tab order where needed. Ensure visible focus, keyboard activation and focus restoration after dialogs. Use text for status and errors alongside color.
+
+### 3. Native Windows acceptance
+
+Navigate all pages with Tab, Shift+Tab, arrows, Enter, Space and Escape. Check for keyboard traps and logical focus order. With Windows Narrator, verify meaningful announcements of page names, field labels, checkbox states, selected rows, recovery confirmations and errors. Verify focus returns after dialogs.
+
+Test actual Windows display settings at 100%, 125%, 150% and 200% where available. Check resizing, clipping and legibility. Record unavailable configurations as NOT_RUN. Windows Accessibility Insights may supplement UI Automation inspection. Qt scale-factor smoke probes alone do not verify Narrator or native display settings.
+
+### 4. Close the gate
+
+Run automated accessibility and live-refresh tests, full regression and documented native checks. Record environment, reviewed commit, commands, results, limitations and reviewer decision in the Phase 9 gate. Request independent technical re-review after corrections. Keep owner approval separate. Start Phase 10 only after Phase 9 PASS and recorded approval.

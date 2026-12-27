@@ -33,3 +33,7 @@ Dispatcher failures, missed windows and unstarted shutdown outcomes now persist 
 The dispatcher uses one worker and bounded polling. [Regression](PHASE_09_EXPERT_REGRESSION.json) passed 177/177. [Native Qt smoke](PHASE_09_NATIVE_SMOKE.json) ran the Windows platform at Qt scale factors 1, 1.25, 1.5 and 2, checking page navigation, focus and resizing. The native overview was visually inspected.
 
 Qt scale-factor probes do not certify Windows display settings or screen-reader operation. Manual keyboard-only and assistive-technology verification, live desktop recovery and independent re-review remain pending. Phase 9 stays IN_PROGRESS and Phase 10 remains gated.
+
+## Latest independent review
+
+Reviewer /root/phase9_corrective_review returned RETURN_FOR_CORRECTION at 477d1a3. Independent regression passed 177/177. Live refresh, reconciliation failure reporting, explicit Qt accessibility metadata and native keyboard/Narrator validation remain outstanding. The Harness and DevGuide contain the corrective acceptance checklist. Phase 9 remains IN_PROGRESS.
