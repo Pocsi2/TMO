@@ -10,6 +10,7 @@ requires-python = ">=3.14"
 dependencies = []
 
 [project.optional-dependencies]
+desktop = ["PySide6>=6.8,<7"]
 forensic-tests = ["cryptography==50.0.0"]
 
 [tool.setuptools]

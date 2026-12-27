@@ -166,3 +166,7 @@ Physical +10 and +15 minute captures reconciled and verified. Regression 172/172
 ## Phase 8 final approval
 
 Phase 8 PASS. Project Owner and separate AI Team Lead approved the revised scope at 88bd7c1. Independent regression 172/172 PASS. Phase 9 may start. Seven-day physical operation remains outside the revised validation scope. See the Phase 8 gate.
+
+## Phase 9 desktop checkpoint
+
+Phase 9 IN_PROGRESS. PySide6 workspace and local projection submission are available through scripts/run_tmo_desktop.py after installing the desktop extra. Regression 173/173 PASS. Operational dispatch, recovery controls, native Windows verification and review remain pending. See the Phase 9 gate.
