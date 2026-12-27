@@ -54,3 +54,7 @@ Recorded Movement 8 approval. Integrated typed provider reconciliation with veri
 ## Phase 6.3 - Movement 10
 
 Recorded Movement 9 approval. Added scoped access diagnostics and auditable provider failure evaluation.
+
+## Phase 6.3 - Movement 11
+
+Recorded Movement 10 approval. Added scenario matrix runner, transport and provider failure cases, and read-only history views.

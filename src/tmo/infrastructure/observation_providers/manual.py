@@ -41,6 +41,8 @@ class ManualVisualObservationProvider(AuthorizedProvider):
                 or not submission.declaration.strip() or len(submission.declaration) > 1024
                 or not self.operator_authorize(submission.operator_id, reference)):
             raise PermissionError("operator identity, matching permission and provenance are required")
+        if not isinstance(submission.observed_at_utc, datetime):
+            raise ValueError("manual observation timestamp is required")
         observed = require_aware_utc(submission.observed_at_utc, "observed_at_utc")
         if (observed > self.clock.now_utc() or not request.target_utc - timedelta(seconds=10)
                 <= observed <= request.target_utc + timedelta(seconds=30)):

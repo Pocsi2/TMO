@@ -1204,3 +1204,5 @@ Movement 7 user APPROVED at afbd925. Movement 8 media staging and restart integr
 Movement 8 user APPROVED at 07322b3. Movement 9 typed reconciliation awaits independent review. Require verified matching evidence and preserve provider provenance. Discovery cannot satisfy factual capture. Phase 7 remains blocked.
 
 Movement 9 user APPROVED at 7c06ece. Movement 10 failure classification and alternative evaluation await independent review. Preserve main-document and subresource distinctions. Denial never authorizes automatic provider switching. Phase 7 remains blocked.
+
+Movement 10 user APPROVED at c462aa8. Movement 11 controlled scenario matrix awaits independent review. Run python scripts/run_phase_6_3_matrix.py for scenario evidence. Local fixtures do not authorize external access. Phase 7 remains blocked.

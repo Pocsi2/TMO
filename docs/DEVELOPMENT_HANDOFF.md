@@ -122,3 +122,7 @@ Movement 8 user APPROVED at 07322b3. Typed reconciliation awaits review. See [ga
 ## Phase 6.3 - Movement 10
 
 Movement 9 user APPROVED at 7c06ece. Access failure strategy awaits review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 11 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 - Movement 11
+
+Movement 10 user APPROVED at c462aa8. Controlled matrix and regression await review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 12 follows approval. Phase 7 remains blocked.

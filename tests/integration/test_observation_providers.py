@@ -37,6 +37,11 @@ def png_fixture():
 class Handler(BaseHTTPRequestHandler):
     def do_GET(self):
         path = urlsplit(self.path).path
+        if path in {"/301", "/302"}:
+            self.send_response(int(path[1:]))
+            self.send_header("Location", "/ok")
+            self.end_headers()
+            return
         if path == "/redirect":
             self.send_response(302)
             self.send_header("Location", "/ok")
@@ -49,7 +54,7 @@ class Handler(BaseHTTPRequestHandler):
             return
         status = int(path[1:]) if path[1:].isdigit() else 200
         body = {"/api": b'{"value": 12}', "/search": b'{"results":[{"url":"https://example.org/"}]}',
-                "/invalid": b'{"value":"bad"}'}.get(path, b"<!doctype html><h1>Local provider fixture</h1>")
+                "/invalid": b'{"value":"bad"}', "/malformed": b'not-json'}.get(path, b"<!doctype html><h1>Local provider fixture</h1>")
         self.send_response(status)
         self.send_header("Content-Type", "application/json" if path in {"/api", "/search", "/invalid"} else "text/html")
         if status == 429:
@@ -201,6 +206,61 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(any(e.event_type == "DiagnosticEvidenceRecorded" and
                             e.payload["stage"] == "http_retrieval" for e in events))
 
+    async def test_redirect_codes_and_transport_failure_matrix(self):
+        import socket
+        import ssl
+        from tmo.infrastructure.access_resilience import TransportFailure
+        provider = HttpObservationProvider(self.client, self.authorize, self.artifacts)
+        for status in (301, 302):
+            with self.subTest(status=status):
+                evidence = await provider.observe(self.request(f"/{status}", Kind.HTTP_DOCUMENT))
+                self.assertEqual(provider.get_provenance(evidence)["final_url"], self.origin + "/ok")
+        for error, category in ((socket.gaierror("fixture DNS"), "DNS"),
+                                (ssl.SSLError("fixture TLS"), "TLS"),
+                                (ConnectionResetError("fixture reset"), "CONNECTION_RESET")):
+            with self.subTest(category=category):
+                store = SQLiteEventStore(Path(self.temp.name) / (category + ".sqlite3"))
+                client = PinnedHttpClient(store, self.authorize, self.clock, proxy_factory=self.proxy,
+                    policy=RetryPolicy(max_attempts=1, base_seconds=0.01, max_seconds=0.1,
+                                       max_duration_seconds=2, min_host_interval_seconds=0.001))
+                provider = HttpObservationProvider(client, self.authorize, self.artifacts)
+                with patch.object(client, "_exchange", side_effect=error):
+                    with self.assertRaises(TransportFailure) as failure:
+                        await provider.observe(self.request("/ok", Kind.HTTP_DOCUMENT))
+                self.assertEqual(failure.exception.classification.category, category)
+
+    async def test_api_failure_matrix(self):
+        for route, expected in (("/401", 401), ("/429", 429)):
+            with self.subTest(route=route):
+                store = SQLiteEventStore(Path(self.temp.name) / ("api" + route[1:] + ".sqlite3"))
+                client = PinnedHttpClient(store, self.authorize, self.clock, proxy_factory=self.proxy,
+                    policy=RetryPolicy(max_attempts=1, base_seconds=0.01, max_seconds=0.1,
+                                       max_duration_seconds=2, min_host_interval_seconds=0.001))
+                provider = AuthorizedApiObservationProvider(client, self.authorize, self.artifacts,
+                    endpoint=self.origin + route, api_identity="fixture", api_version="1",
+                    validate_schema=lambda value: value)
+                with self.assertRaises(AccessFailure) as failure:
+                    await provider.observe(self.request("/page", Kind.STRUCTURED_API_OBSERVATION))
+                self.assertEqual(failure.exception.status, expected)
+        import json
+        provider = AuthorizedApiObservationProvider(self.client, self.authorize, self.artifacts,
+            endpoint=self.origin + "/malformed", api_identity="fixture", api_version="1", validate_schema=lambda v: v)
+        with self.assertRaises(json.JSONDecodeError):
+            await provider.observe(self.request("/page", Kind.STRUCTURED_API_OBSERVATION))
+
+    async def test_manual_invalid_submission_matrix(self):
+        from dataclasses import replace
+        provider = ManualVisualObservationProvider(self.authorize, self.artifacts, self.store,
+                                                   lambda operator, ref: operator == "operator-1")
+        for invalid in ({"declaration": ""}, {"png": b"invalid"}, {"operator_id": "unknown"},
+                        {"observed_at_utc": None}):
+            with self.subTest(fields=tuple(invalid)):
+                request = self.request("/page", Kind.MANUAL_SCREENSHOT)
+                submission = ManualSubmission("operator-1", "fixture-permit", request.requested_url,
+                    request.target_utc, png_fixture(), "Operator declaration")
+                with self.assertRaises((PermissionError, ValueError)):
+                    await provider.observe(request, replace(submission, **invalid))
+
     async def test_api_schema_and_discovery_are_distinct(self):
         def validate(data):
             if type(data.get("value")) is not int:
@@ -240,6 +300,8 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
             await provider.observe(invalid_request, replace(submission, declaration=""))
         with self.assertRaises(ValueError):
             await provider.observe(request, submission)
+        with self.assertRaises(ValueError):
+            await provider.observe(self.request("/page", Kind.MANUAL_SCREENSHOT), submission)
         path = Path(self.temp.name) / "blobs" / (result.artifact_reference + ".blob")
         path.write_bytes(b"tampered")
         with self.assertRaises(IOError):
@@ -261,6 +323,12 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
                                                             request.target_utc, Kind.BROWSER_SCREENSHOT))
         self.assertTrue(provider.retrieve_artifact(result.artifact_reference).startswith(b"\x89PNG"))
         self.assertEqual(provider.get_provenance(result)["format"], "PNG")
+        reopened = BrowserObservationProvider(SQLiteEventStore(self.store.database_path),
+            MediaStore(Path(self.temp.name) / "media"), self.authorize, self.artifacts)
+        with patch("playwright.async_api.BrowserType.launch", side_effect=AssertionError("duplicate launch")):
+            with self.assertRaises(ValueError):
+                await reopened.observe(ProviderRequest(str(request.request_id), request.original_url,
+                                                       request.target_utc, Kind.BROWSER_SCREENSHOT))
         self.assertEqual(provider.get_provenance(result)["final_url"], request.original_url)
         self.assertEqual(provider.get_provenance(result)["main_document_status"], 200)
         self.assertTrue(provider.get_provenance(result)["browser_observation_id"])

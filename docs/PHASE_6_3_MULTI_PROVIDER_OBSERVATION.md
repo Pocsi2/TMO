@@ -45,3 +45,7 @@ Reconciliation verifies normalized evidence against the immutable projection and
 ## Movement 10
 
 Access failure diagnostics distinguish main documents from subresources. Source planning evaluates compatible authorized alternatives and records review requirements. A 403 never triggers automatic switching. Existing capture fences prohibit unapproved repeated execution.
+
+## Movement 11
+
+The controlled matrix records actual test results for each required scenario. Browser tests use local Chromium, HTTP tests use local fixtures or injected transport failures, and history seek and replay are read-only. External validation remains separately gated.
