@@ -1,0 +1,68 @@
+{
+  "schema_version": 1,
+  "reviewed_at_utc": "2026-12-27T21:57:58.140537+00:00",
+  "review_scope": "Published policy review only; no automated factual capture or retention",
+  "sources": [
+    {
+      "source_id": "calendarr",
+      "url": "https://www.calendarr.com/",
+      "status": "BLOCKED",
+      "authorization": "AUTHORIZATION_UNKNOWN",
+      "policy_evidence": [
+        {
+          "url": "https://www.calendarr.com/robots.txt",
+          "finding": "User-agent * allows / and disallows /backoffice/. Robots directives do not grant permission."
+        },
+        {
+          "url": "https://www.calendarr.com/united-states/privacy/",
+          "finding": "Privacy policy describes logging, advertising and account data. It does not establish screenshot or retention permission."
+        },
+        {
+          "url": "https://www.calendarr.com/united-states/about-us/",
+          "finding": "Identifies 7Graus as owner of the site and content."
+        },
+        {
+          "url": "https://www.calendarr.com/",
+          "finding": "Footer links privacy and contact. No general terms or automated capture permission identified in the reviewed pages."
+        }
+      ],
+      "methods": {
+        "HTTP_DOCUMENT": "AUTHORIZATION_UNKNOWN",
+        "BROWSER_SCREENSHOT": "AUTHORIZATION_UNKNOWN",
+        "MANUAL_SCREENSHOT": "AUTHORIZATION_UNKNOWN"
+      },
+      "authorization_reference": null,
+      "retention_seconds": null,
+      "rate_limit_seconds": null,
+      "expected_evidence": "If explicitly authorized, record requested URL, actual timestamp, rendered screenshot, SHA-256, provenance and reconciliation for a defined calendar observation.",
+      "next_action": "Obtain documented scope for the exact page, access method, screenshot retention and rate limits from the owner before execution."
+    },
+    {
+      "source_id": "time-is",
+      "url": "https://time.is/",
+      "status": "BLOCKED",
+      "authorization": "AUTHORIZATION_REQUIRED",
+      "policy_evidence": [
+        {
+          "url": "https://time.is/terms%20of%20use",
+          "finding": "Indexed official terms prohibit automatic refresh and use from scripts and apps. Reviewed via search index; no direct request or capture was made."
+        }
+      ],
+      "methods": {
+        "HTTP_DOCUMENT": "AUTHORIZATION_REQUIRED",
+        "BROWSER_SCREENSHOT": "AUTHORIZATION_REQUIRED",
+        "MANUAL_SCREENSHOT": "AUTHORIZATION_UNKNOWN"
+      },
+      "authorization_reference": null,
+      "retention_seconds": null,
+      "rate_limit_seconds": null,
+      "expected_evidence": "No automated evidence permitted under the published terms. Any manual observation requires separate scope and retention confirmation.",
+      "next_action": "Keep automated access disabled. Do not contact Time.is or make API authorization a dependency of Phase 7.",
+      "policy_prohibits_automation": true
+    }
+  ],
+  "execution": "NOT_RUN",
+  "external_capture": "NOT_USED",
+  "phase_7_active_candidate": "https://www.timeanddate.com/worldclock/",
+  "phase_7_authorization": "NOT_ESTABLISHED"
+}

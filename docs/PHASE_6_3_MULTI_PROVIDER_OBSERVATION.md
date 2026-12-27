@@ -53,3 +53,7 @@ The controlled matrix records actual test results for each required scenario. Br
 ## Movement 12
 
 The loopback benchmark measures sequential provider latency, Python allocations, sampled Windows process-tree working sets, browser stages, SQLite appends, staging and recovery. Keep one browser worker by default. External latency and sustained load remain unmeasured.
+
+## Movement 13
+
+The external validation matrix records policy evidence, missing permission, expected artifacts and next actions. Calendarr and Time.is remain blocked for automation. No external capture was executed.

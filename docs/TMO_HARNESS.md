@@ -1208,3 +1208,5 @@ Movement 9 user APPROVED at 7c06ece. Movement 10 failure classification and alte
 Movement 10 user APPROVED at c462aa8. Movement 11 controlled scenario matrix awaits independent review. Run python scripts/run_phase_6_3_matrix.py for scenario evidence. Local fixtures do not authorize external access. Phase 7 remains blocked.
 
 Movement 11 user APPROVED at 92e688f. Movement 12 Windows benchmark awaits independent review. Default to one browser worker and sequential providers. Phase 7 remains blocked.
+
+Movement 12 user APPROVED at 0654f60. Movement 13 external source policy matrix awaits review. Calendarr permission is unknown and Time.is prohibits automation. Keep both blocked. Timeanddate remains the separately gated Phase 7 candidate.

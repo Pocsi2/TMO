@@ -130,3 +130,7 @@ Movement 10 user APPROVED at c462aa8. Controlled matrix and regression await rev
 ## Phase 6.3 - Movement 12
 
 Movement 11 user APPROVED at 92e688f. Windows resource measurements await review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 13 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 - Movement 13
+
+Movement 12 user APPROVED at 0654f60. External validation planning awaits review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 14 follows approval. Phase 7 remains blocked.

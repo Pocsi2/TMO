@@ -62,3 +62,7 @@ Recorded Movement 10 approval. Added scenario matrix runner, transport and provi
 ## Phase 6.3 - Movement 12
 
 Recorded Movement 11 approval. Added the sequential Windows resource benchmark and local measurements.
+
+## Phase 6.3 - Movement 13
+
+Recorded Movement 12 approval. Added offline source policy review and fail-closed matrix validation.
