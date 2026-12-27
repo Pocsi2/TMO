@@ -25,3 +25,7 @@ ObservationOrchestrator persists the selection decision and a one-shot execution
 ## Movement 5
 
 Evidence profiles distinguish screenshots, structured data, discovery and automated browser provenance. Exact type matching is enforced in planning and evidence validation. PNG validation is shared by browser and manual evidence. The orchestrator rejects mismatched bytes, dimensions, navigation timing and provenance.
+
+## Movement 6
+
+The normalized ObservationResult links provider evidence to the immutable projection. SQLite schema 7 stores result metadata atomically with its event. Discovery uses DISCOVERED; unavailable results carry no observation time or artifact. Unknown fields remain null. Legacy browser observations are preserved.

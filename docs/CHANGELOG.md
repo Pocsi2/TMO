@@ -34,3 +34,7 @@ Recorded Movement 3 approval. Added durable provider selection, execution claims
 ## Phase 6.3 — Movement 5
 
 Recorded Movement 4 approval. Added explicit type compatibility and type-specific validation of evidence bytes and provenance.
+
+## Phase 6.3 — Movement 6
+
+Recorded Movement 5 approval. Added normalized provider results and additive SQLite migration 7, preserving legacy records.

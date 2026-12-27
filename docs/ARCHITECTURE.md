@@ -186,3 +186,7 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 ## Typed evidence validation
 
 `domain/evidence_types.py` defines exact compatibility. `application/evidence_validation.py` checks type-specific provenance and stored bytes before the orchestrator records evidence. PNG validation is bounded and shared with manual import. Historical browser records remain unchanged.
+
+## Normalized observation persistence
+
+SQLite migration 7 adds provider_observation_results with a unique capture ID and projection foreign key. The event and metadata are committed together. Artifact bytes remain outside SQLite. Typed result reads do not perform fresh capture or integrity verification.

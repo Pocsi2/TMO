@@ -123,6 +123,35 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status, "OBSERVED")
         self.assertTrue((await orchestrator.observe(request)).reused)
         self.assertTrue(any(e.envelope.event_type == "ProviderObservationRecorded" for e in self.store.list_events()))
+        self.assertEqual(self.store.get_provider_result(request.capture_id), result.normalized)
+        self.assertEqual(result.normalized.response_status, 200)
+        self.assertEqual(result.normalized.content_type, "text/html")
+
+    async def test_discovery_persists_as_discovered(self):
+        from tmo.application.observation_orchestrator import ObservationOrchestrator
+        from tmo.application.source_planning import SourceAdapterRegistry, SourceCapabilityRegistry, SourcePlanner
+        from tmo.domain.source_policy import SourceAuthorization, SourceCapability, TechnicalCapability
+        from tmo.domain.observation_result import ResultStatus
+        now = datetime.now(timezone.utc)
+        capture = CaptureRequest.create(self.origin + "/page", now - timedelta(days=1), now)
+        ProjectionService(self.store).commit_request(capture)
+        kind = Kind.SEARCH_DISCOVERY
+        sources = SourceCapabilityRegistry(
+            [SourceCapability("fixture", self.origin, "search-discovery", "1", kind,
+                              TechnicalCapability.SOURCE_ADDRESSABLE, 1, 0, 60)],
+            [SourceAuthorization("fixture", "search-discovery", kind, self.origin + "/", True,
+                                 AuthorizationState.VERIFIED, "fixture-permit", retention_seconds=60)])
+        authorize = sources.authorizer("search-discovery")
+        self.client.authorize = authorize
+        provider = SearchDiscoveryProvider(self.client, authorize, self.artifacts, endpoint=self.origin + "/search",
+            service_name="fixture", query="clock", parse_results=lambda data: data["results"])
+        adapters = SourceAdapterRegistry([provider])
+        orchestrator = ObservationOrchestrator(self.store, SourcePlanner(sources, adapters), adapters)
+        request = ProviderRequest(str(capture.request_id), capture.original_url, capture.target_utc, kind)
+        result = await orchestrator.observe(request)
+        self.assertEqual(result.status, "DISCOVERED")
+        self.assertEqual(result.normalized.result_status, ResultStatus.DISCOVERED)
+        self.assertEqual((await orchestrator.observe(request)).status, "DISCOVERED")
 
     async def test_http_redirect_hash_and_denial(self):
         provider = HttpObservationProvider(self.client, self.authorize, self.artifacts)
@@ -229,6 +258,7 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(provider.get_provenance(result)["format"], "PNG")
         self.assertEqual(provider.get_provenance(result)["final_url"], request.original_url)
         self.assertEqual(provider.get_provenance(result)["main_document_status"], 200)
+        self.assertTrue(provider.get_provenance(result)["browser_observation_id"])
         from tmo.application.evidence_validation import validate_evidence
         validate_evidence(Kind.BROWSER_SCREENSHOT, result, provider.get_provenance(result),
                           provider.retrieve_artifact(result.artifact_reference))

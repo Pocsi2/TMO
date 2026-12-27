@@ -94,4 +94,4 @@ class BrowserObservationProvider(AuthorizedProvider):
             {"requested_url": result.original_url, "final_url": sanitized_final, **navigation,
              "browser_version": result.browser_version, "viewport": [result.viewport_width, result.viewport_height],
              "image_dimensions": [result.image_width, result.image_height], "format": result.image_format,
-             "attempt_id": attempt_id})
+             "attempt_id": attempt_id, "browser_observation_id": str(result.observation_id)})

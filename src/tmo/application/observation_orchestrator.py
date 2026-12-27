@@ -8,6 +8,7 @@ from uuid import uuid4
 from tmo.domain.clocks import SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.provider_contracts import ObservationType, ProviderEvidence
+from tmo.domain.observation_result import ObservationResult, ResultStatus
 from tmo.domain.temporal import require_aware_utc
 from tmo.infrastructure.access_resilience import AccessFailure
 from tmo.infrastructure.access_resilience.admission import HostAdmission
@@ -22,6 +23,7 @@ class OrchestrationResult:
     status: str
     evidence: ProviderEvidence | None = None
     reused: bool = False
+    normalized: ObservationResult | None = None
 
 
 class ObservationOrchestrator:
@@ -49,13 +51,34 @@ class ObservationOrchestrator:
         }), None)
         if terminal is None:
             status = "OBSERVATION_UNAVAILABLE" if decision.payload["selected_provider"] is None else "EXECUTION_UNCERTAIN"
-            return OrchestrationResult(capture_id, status, reused=True)
+            return OrchestrationResult(capture_id, status, reused=True, normalized=self.store.get_provider_result(capture_id))
         if terminal.event_type != "ProviderObservationRecorded":
-            return OrchestrationResult(capture_id, terminal.payload["status"], reused=True)
+            return OrchestrationResult(capture_id, terminal.payload["status"], reused=True,
+                                       normalized=self.store.get_provider_result(capture_id))
         data = dict(terminal.payload["evidence"])
         data["observation_type"] = ObservationType(data["observation_type"])
         data["observed_at_utc"] = datetime.fromisoformat(data["observed_at_utc"])
-        return OrchestrationResult(capture_id, "OBSERVED", ProviderEvidence(**data), True)
+        return OrchestrationResult(capture_id, terminal.payload["status"], ProviderEvidence(**data), True,
+                                   self.store.get_provider_result(capture_id))
+
+    def _unavailable(self, request, projection, reason, *, provider_id=None, version=None, status=None):
+        return ObservationResult(uuid4(), request.capture_id, projection.projection_id, request.target_utc,
+            ObservationType.UNAVAILABLE, ResultStatus.UNAVAILABLE, request.requested_url,
+            provider_id=provider_id, provider_version=version, response_status=status, failure_reason=reason)
+
+    def _normalized(self, request, projection, evidence, provenance, size):
+        kind = evidence.observation_type
+        status = ResultStatus.DISCOVERED if kind == ObservationType.SEARCH_DISCOVERY else ResultStatus.OBSERVED
+        final_url = (provenance.get("final_url") or provenance.get("api_endpoint")
+                     or provenance.get("search_endpoint"))
+        response_status = provenance.get("main_document_status", provenance.get("status"))
+        content_type = ("image/png" if kind in {ObservationType.BROWSER_SCREENSHOT, ObservationType.MANUAL_SCREENSHOT}
+                        else "application/json" if kind in {ObservationType.STRUCTURED_API_OBSERVATION,
+                             ObservationType.SEARCH_DISCOVERY} else provenance.get("headers", {}).get("content-type"))
+        return ObservationResult(uuid4(), request.capture_id, projection.projection_id, request.target_utc,
+            kind, status, request.requested_url, evidence.provider_id, evidence.provider_version, final_url,
+            evidence.observed_at_utc, response_status, content_type, evidence.artifact_reference,
+            evidence.artifact_sha256, size, evidence.provenance_reference, evidence.authorization_reference)
 
     def _validate_projection(self, request):
         projection = self.store.get_projection_for_request(request.capture_id)
@@ -95,6 +118,10 @@ class ObservationOrchestrator:
                    "min_interval_seconds": plan.min_interval_seconds, "retention_seconds": plan.retention_seconds,
                    "prior_failure_categories": [f.category for f in failures],
                    "status": plan.status}
+        unavailable = None
+        if not plan.selected_provider:
+            unavailable = self._unavailable(request, projection, "NO_AUTHORIZED_COMPATIBLE_PROVIDER")
+            payload["normalized_result"] = unavailable.to_payload()
         projection_event = next((e for e in self._history(request.capture_id)
                                  if e.event_type == "ProjectionGenerated"
                                  and e.payload.get("projection_id") == str(projection.projection_id)), None)
@@ -102,7 +129,7 @@ class ObservationOrchestrator:
             raise ValueError("persisted projection has no causal event")
         decision = self._event(request.capture_id, "ProviderSelectionDecided", payload, cause=projection_event.event_id,
                                key=f"provider-selection:{request.capture_id}")
-        writes = [EventWrite(decision)]
+        writes = [EventWrite(decision, provider_result=unavailable)]
         claim = None
         if plan.selected_provider:
             claim = self._event(request.capture_id, "ProviderExecutionClaimed",
@@ -119,7 +146,7 @@ class ObservationOrchestrator:
         if saved[0].envelope.event_id != decision.event_id:
             return self._existing(request.capture_id, request.required_type)
         if claim is None:
-            return OrchestrationResult(request.capture_id, "OBSERVATION_UNAVAILABLE")
+            return OrchestrationResult(request.capture_id, "OBSERVATION_UNAVAILABLE", normalized=unavailable)
         provider = self.adapters.get(plan.selected_provider)
         admission = HostAdmission(self.store, self.clock, default_interval=plan.min_interval_seconds)
         rate_endpoint = f"source-rate:{plan.source_id}"
@@ -175,6 +202,7 @@ class ObservationOrchestrator:
                     or provenance.get("artifact_sha256") != evidence.artifact_sha256):
                 raise ValueError("provider provenance does not match evidence")
             validate_evidence(request.required_type, evidence, provenance, content)
+            normalized = self._normalized(request, projection, evidence, provenance, len(content))
             data = {"capture_id": evidence.capture_id, "provider_id": evidence.provider_id,
                     "provider_version": evidence.provider_version, "observation_type": evidence.observation_type.value,
                     "observed_at_utc": evidence.observed_at_utc.isoformat(),
@@ -184,20 +212,26 @@ class ObservationOrchestrator:
         except BaseException as error:
             known = not invoked or (isinstance(error, AccessFailure) and error.status is not None)
             status = "OBSERVATION_UNAVAILABLE" if known else "EXECUTION_UNCERTAIN"
+            unavailable = self._unavailable(request, projection, type(error).__name__,
+                provider_id=plan.selected_provider, version=provider.provider_version,
+                status=getattr(error, "status", None)) if known else None
+            failure_payload = {"status": status, "provider_id": plan.selected_provider,
+                               "error_class": type(error).__name__, "http_status": getattr(error, "status", None)}
+            if unavailable:
+                failure_payload["normalized_result"] = unavailable.to_payload()
             event = self._event(request.capture_id,
                 "ProviderExecutionFailed" if known else "ProviderExecutionUncertain",
-                {"status": status, "provider_id": plan.selected_provider,
-                 "error_class": type(error).__name__, "http_status": getattr(error, "status", None)},
+                failure_payload,
                 cause=claim.event_id, key=f"provider-terminal:{request.capture_id}")
-            self.store.append(event)
+            self.store.append_many((EventWrite(event, provider_result=unavailable),))
             if not isinstance(error, Exception):
                 raise
-            return OrchestrationResult(request.capture_id, status)
+            return OrchestrationResult(request.capture_id, status, normalized=unavailable)
         finally:
             if reservation is not None:
                 admission.release(request.capture_id, str(claim.event_id), rate_endpoint, reservation)
         completed = self._event(request.capture_id, "ProviderObservationRecorded",
-            {"status": "OBSERVED", "evidence": data}, cause=claim.event_id,
+            {"status": normalized.result_status.value, "evidence": data, "normalized_result": normalized.to_payload()}, cause=claim.event_id,
             key=f"provider-terminal:{request.capture_id}")
-        self.store.append(completed)
-        return OrchestrationResult(request.capture_id, "OBSERVED", evidence)
+        self.store.append_many((EventWrite(completed, provider_result=normalized),))
+        return OrchestrationResult(request.capture_id, normalized.result_status.value, evidence, normalized=normalized)

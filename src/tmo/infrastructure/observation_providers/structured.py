@@ -44,7 +44,7 @@ class AuthorizedApiObservationProvider(AuthorizedProvider):
         return self.record(request, Kind.STRUCTURED_API_OBSERVATION, stamp, authorization, content,
             {"requested_url": request.requested_url, "api_endpoint": final, "api_identity": self.api_identity,
              "api_version": self.api_version, "authentication": "configured" if self.headers_factory else "none",
-             "representation": "validated_and_sanitized"})
+             "representation": "validated_and_sanitized", "status": response.status})
 
 
 class SearchDiscoveryProvider(AuthorizedProvider):
@@ -82,4 +82,4 @@ class SearchDiscoveryProvider(AuthorizedProvider):
         content = json.dumps(results, sort_keys=True, allow_nan=False).encode()
         return self.record(request, Kind.SEARCH_DISCOVERY, stamp, authorization, content,
             {"requested_url": request.requested_url, "search_endpoint": final, "search_provider": self.service_name,
-             "query": self.query, "results": results, "discovery_only": True})
+             "query": self.query, "results": results, "discovery_only": True, "status": response.status})

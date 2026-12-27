@@ -102,3 +102,7 @@ Movement 3 user APPROVED. The orchestrator and local tests are ready for indepen
 ## Phase 6.3 — Movement 5
 
 Movement 4 user APPROVED. Type compatibility and evidence validation are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 6 follows approval.
+
+## Phase 6.3 — Movement 6
+
+Movement 5 user APPROVED. Normalized result persistence and migration tests are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 7 follows approval.

@@ -15,6 +15,7 @@ from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata, Persiste
 from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.observation import ObservationArtifact
 from tmo.domain.reconciliation import ReconciliationRecord
+from tmo.domain.observation_result import ObservationResult, ResultStatus
 
 
 class IdempotencyConflict(ValueError):
@@ -41,7 +42,7 @@ class IncompleteAttempt:
 
 
 class SQLiteEventStore:
-    CURRENT_SCHEMA_VERSION = 6
+    CURRENT_SCHEMA_VERSION = 7
 
     def __init__(
         self,
@@ -155,6 +156,17 @@ class SQLiteEventStore:
                     "findings_json TEXT NOT NULL, failure_reason TEXT NULL, rules_version TEXT NOT NULL)",
                     "CREATE INDEX reconciliation_records_request ON reconciliation_records(request_id, event_id)",
                 ),
+                7: (
+                    "CREATE TABLE provider_observation_results ("
+                    "event_id TEXT PRIMARY KEY REFERENCES events(event_id), "
+                    "observation_id TEXT NOT NULL UNIQUE, capture_id TEXT NOT NULL UNIQUE, "
+                    "projection_id TEXT NOT NULL REFERENCES projection_artifacts(projection_id), "
+                    "observation_type TEXT NOT NULL CHECK(observation_type IN "
+                    "('HTTP_DOCUMENT','BROWSER_SCREENSHOT','STRUCTURED_API_OBSERVATION','MANUAL_SCREENSHOT','SEARCH_DISCOVERY','UNAVAILABLE')), "
+                    "result_status TEXT NOT NULL CHECK(result_status IN ('OBSERVED','DISCOVERED','UNAVAILABLE')), "
+                    "result_json TEXT NOT NULL)",
+                    "CREATE INDEX provider_results_projection ON provider_observation_results(projection_id)",
+                ),
             }
             for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):
                 if version in applied:
@@ -220,6 +232,19 @@ class SQLiteEventStore:
             raise IdempotencyConflict("idempotency keys must be unique within a batch")
         for write in batch:
             envelope = write.envelope
+            result = write.provider_result
+            if result is not None:
+                if (envelope.event_type not in {"ProviderObservationRecorded", "ProviderExecutionFailed",
+                        "ProviderSelectionDecided"} or result.capture_id != envelope.aggregate_id
+                        or envelope.payload.get("normalized_result") != result.to_payload()):
+                    raise ValueError("provider result must match its event and capture")
+                if envelope.event_type == "ProviderSelectionDecided" and envelope.payload.get("selected_provider") is not None:
+                    raise ValueError("a selected provider cannot record an unavailable result at selection")
+                if ((envelope.event_type == "ProviderObservationRecorded") ==
+                        (result.result_status == ResultStatus.UNAVAILABLE)):
+                    raise ValueError("provider result status does not match event type")
+            if envelope.event_type == "ProviderObservationRecorded" and result is None:
+                raise ValueError("ProviderObservationRecorded requires normalized metadata")
             if write.media is not None and write.media.request_id != write.envelope.aggregate_id:
                 raise ValueError("media request_id must match event aggregate_id")
             if write.media is not None and write.envelope.event_type != "MediaVerified":
@@ -305,6 +330,7 @@ class SQLiteEventStore:
         projection = write.projection
         observation = write.observation
         reconciliation = write.reconciliation
+        provider_result = write.provider_result
         if envelope.idempotency_key is not None:
             existing = connection.execute(
                 "SELECT * FROM events WHERE aggregate_id = ? AND idempotency_key = ?",
@@ -350,6 +376,8 @@ class SQLiteEventStore:
                     raise IdempotencyConflict("idempotent retry supplied different observation artifact")
                 if self._reconciliation_for_event(connection, existing["event_id"]) != reconciliation:
                     raise IdempotencyConflict("idempotent retry supplied different reconciliation record")
+                if self._provider_result_for_event(connection, existing["event_id"]) != provider_result:
+                    raise IdempotencyConflict("idempotent retry supplied different provider result")
                 return existing["event_id"]
 
         if connection.execute(
@@ -387,6 +415,30 @@ class SQLiteEventStore:
                 if observed is None or UUID(observed["event_id"]) not in predecessor_ids:
                     raise ValueError("ProjectionReconciled must causally depend on its observation artifact")
 
+        if provider_result is not None:
+            row = connection.execute(
+                "SELECT event_id, request_id, original_url, target_utc, window_start_utc, window_end_utc "
+                "FROM projection_artifacts WHERE projection_id = ?",
+                (str(provider_result.projection_id),)).fetchone()
+            if (row is None or row["request_id"] != provider_result.capture_id
+                    or row["original_url"] != provider_result.requested_url
+                    or row["target_utc"] != self._format_utc(provider_result.target_utc)):
+                raise ValueError("provider result must reference the original projection and target")
+            if provider_result.observed_at_utc is not None and not (
+                self._parse_utc(row["window_start_utc"]) <= provider_result.observed_at_utc
+                <= self._parse_utc(row["window_end_utc"])
+            ):
+                raise ValueError("provider observation is outside the original capture window")
+            if envelope.event_type == "ProviderSelectionDecided":
+                if UUID(row["event_id"]) not in predecessor_ids:
+                    raise ValueError("unavailable selection must depend on the projection")
+            else:
+                parent = connection.execute(
+                    "SELECT event_type, aggregate_id FROM events WHERE event_id = ?",
+                    (str(envelope.causation_id),)).fetchone() if envelope.causation_id else None
+                if parent is None or parent["event_type"] != "ProviderExecutionClaimed" or parent["aggregate_id"] != provider_result.capture_id:
+                    raise ValueError("provider result must depend on its execution claim")
+
         for predecessor in predecessor_ids:
             if connection.execute(
                 "SELECT 1 FROM events WHERE event_id = ?", (str(predecessor),)
@@ -417,7 +469,29 @@ class SQLiteEventStore:
             self._insert_observation(connection, str(envelope.event_id), observation)
         if reconciliation is not None:
             self._insert_reconciliation(connection, str(envelope.event_id), reconciliation)
+        if provider_result is not None:
+            connection.execute(
+                "INSERT INTO provider_observation_results(event_id, observation_id, capture_id, projection_id, "
+                "observation_type, result_status, result_json) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (str(envelope.event_id), str(provider_result.observation_id), provider_result.capture_id,
+                 str(provider_result.projection_id), provider_result.observation_type.value,
+                 provider_result.result_status.value, self._payload_json(provider_result.to_payload())))
         return str(envelope.event_id)
+
+    @staticmethod
+    def _provider_result_for_event(connection, event_id):
+        row = connection.execute("SELECT result_json FROM provider_observation_results WHERE event_id = ?",
+                                 (event_id,)).fetchone()
+        return ObservationResult.from_payload(json.loads(row["result_json"])) if row else None
+
+    def get_provider_result(self, capture_id):
+        connection = self._connect()
+        try:
+            row = connection.execute("SELECT event_id FROM provider_observation_results WHERE capture_id = ?",
+                                     (capture_id,)).fetchone()
+            return self._provider_result_for_event(connection, row["event_id"]) if row else None
+        finally:
+            connection.close()
 
     @staticmethod
     def _insert_media(connection: sqlite3.Connection, event_id: str, media: MediaMetadata) -> None:

@@ -78,13 +78,14 @@ class SQLiteEventStoreTests(unittest.TestCase):
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5, 6])
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7])
         self.assertEqual(journal_mode.lower(), "wal")
 
     def test_store_upgrades_a_version_one_database(self) -> None:
         connection = sqlite3.connect(self.database_path)
         try:
             connection.execute("DELETE FROM schema_migrations WHERE version > 1")
+            connection.execute("DROP TABLE provider_observation_results")
             connection.execute("DROP INDEX reconciliation_records_request")
             connection.execute("DROP TABLE reconciliation_records")
             connection.execute("DROP INDEX observation_attempt")
@@ -101,8 +102,8 @@ class SQLiteEventStoreTests(unittest.TestCase):
             versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY version")]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5, 6])
-        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 6)
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7])
+        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 7)
 
     def test_store_refuses_unknown_future_schema(self) -> None:
         connection = sqlite3.connect(self.database_path)
@@ -116,6 +117,20 @@ class SQLiteEventStoreTests(unittest.TestCase):
             connection.close()
         with self.assertRaises(UnsupportedSchemaVersion):
             SQLiteEventStore(self.database_path, self.clock)
+
+    def test_version_six_upgrade_preserves_historical_events(self):
+        event = self.make_event("HistoricalEvent", aggregate_id="legacy")
+        self.store.append(event)
+        connection = sqlite3.connect(self.database_path)
+        try:
+            connection.execute("DROP TABLE provider_observation_results")
+            connection.execute("DELETE FROM schema_migrations WHERE version = 7")
+            connection.commit()
+        finally:
+            connection.close()
+        reopened = SQLiteEventStore(self.database_path, self.clock)
+        self.assertEqual(reopened.get(event.event_id).envelope, event)
+        self.assertIsNone(reopened.get_provider_result("legacy"))
 
     def test_append_survives_close_and_reopen_with_recording_time_and_sequence(self) -> None:
         event = self.make_event(payload={"target": "2026-03-03T12:00:00+00:00"})

@@ -69,10 +69,12 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
     async def test_success_reopen_and_replay_without_execution(self):
         result = await self.orchestrator.observe(self.request)
         self.assertEqual(result.status, "OBSERVED")
+        self.assertEqual(result.normalized.result_status.value, "OBSERVED")
         reopened = ObservationOrchestrator(SQLiteEventStore(self.path), self.planner, self.adapters)
         repeated = await reopened.observe(self.request)
         self.assertTrue(repeated.reused)
         self.assertEqual(repeated.evidence, result.evidence)
+        self.assertEqual(reopened.store.get_provider_result(self.request.capture_id), result.normalized)
         self.assertEqual(self.provider.calls, 1)
         with self.assertRaises(ValueError):
             await reopened.observe(replace(self.request, required_type=Kind.BROWSER_SCREENSHOT))
@@ -98,6 +100,7 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
     async def test_denial_and_unknown_failure_never_retry(self):
         self.provider.failure = AccessFailure(403, self.url)
         self.assertEqual((await self.orchestrator.observe(self.request)).status, "OBSERVATION_UNAVAILABLE")
+        self.assertEqual(self.store.get_provider_result(self.request.capture_id).response_status, 403)
         self.assertTrue((await self.orchestrator.observe(self.request)).reused)
         self.assertEqual(self.provider.calls, 1)
 
@@ -116,6 +119,7 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
         self.sources._authorizations.clear()
         result = await self.orchestrator.observe(self.request)
         self.assertEqual(result.status, "OBSERVATION_UNAVAILABLE")
+        self.assertEqual(result.normalized.observation_type, Kind.UNAVAILABLE)
         self.assertEqual(self.provider.calls, 0)
         self.assertTrue((await self.orchestrator.observe(self.request)).reused)
 
