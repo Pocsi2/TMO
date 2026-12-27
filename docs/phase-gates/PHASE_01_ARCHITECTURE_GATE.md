@@ -1,9 +1,9 @@
 # Phase 1 — Architecture Gate (In Progress)
 
 **Scope:** Freeze the domain model, service boundaries, temporal/event/causal/persistence design, projection/observation/reconciliation/provenance, UI and test strategy.
-**Status:** `IN_PROGRESS`
+**Status:** `IN_PROGRESS` — awaiting human Team Lead decision after independent review approval.
 **Entry authorization:** Phase 0 PASS, human Team Lead APPROVED on 2026-12-27 03:57:43 UTC.
-**Branch:** `feature/phase-01-architecture` (remote checkpoint verified; substantive review corrections in progress).
+**Branch:** `feature/phase-01-architecture` (reviewed checkpoint `435e9a7b40e10400554607cb3aae43811962b6b9`, remote verified).
 
 ## Acceptance criteria
 
@@ -18,8 +18,9 @@
 | Factual observation and reconciliation | PASS (design evidence) | `docs/ARCHITECTURE.md` sections 3, 5, 8–9 |
 | GUI, release, and resource boundaries | PASS (design evidence) | `docs/ARCHITECTURE.md` sections 10–12 |
 | Layered tests and honest operational limits | PASS (design evidence) | `docs/TEST_STRATEGY.md` |
-| Architecture and security review by independent Team Lead | IN_PROGRESS | Initial review returned for correction; approval evidence for Phase 0 confirmed; four substantive design findings addressed in this revision |
-| Phase report and verified GitHub checkpoint | IN_PROGRESS | Corrected checkpoint and independent re-review pending |
+| Architecture and security review by independent reviewer | PASS | Fresh independent review APPROVED at `435e9a7b40e10400554607cb3aae43811962b6b9`; four corrections verified |
+| Phase report and verified GitHub checkpoint | PASS | Local and `origin/feature/phase-01-architecture` both verified at `435e9a7b40e10400554607cb3aae43811962b6b9` |
+| Human Team Lead gate decision | PENDING | Awaiting explicit human decision on this final report |
 
 ## Current verification
 
@@ -27,15 +28,14 @@
 - Architecture-document verification executed: `PHASE_01_ARCHITECTURE_DOC_CHECK`, **PASS**, 38/38 checks, Python 3.14.11, Windows 10, recorded in `PHASE_01_ARCHITECTURE_DOC_CHECK.json`.
 - Runtime application tests are `NOT_RUN` because no application exists. The architecture gate uses requirement-to-design traceability and static documentation checks; it does not claim implementation test PASS.
 - Dependency research: PySide6 release notes document Python 3.14 support and PyInstaller's changelog records Python 3.14 support. Actual installation/build remains for later gates.
-- No Team Lead decision is recorded.
+- No Phase 1 human Team Lead decision is recorded yet.
 - Initial independent review returned this phase for correction: atomic request/projection commit, replay cutoff/order, retry/window classification, and browser network boundary. This revision addresses each in `ARCHITECTURE.md`, `EVENT_CATALOG.md`, `TEMPORAL_MODEL.md`, and `DECISIONS.md`; a fresh independent review is pending.
 - The reviewer withdrew its separate objection to the Phase 0 approval record after the exact async user replies were provided. Phase 0 remains `PASS` with the user's explicit human Team Lead decision, as recorded in the Phase 0 report.
 
 ## Remaining actions
 
-1. Re-run the architecture-document checker and inspect design consistency.
-2. Push corrected checkpoint and obtain independent review.
-3. Produce final report and obtain the required Team Lead decision.
+1. Record the human Team Lead decision against this final evidence packet.
+2. If APPROVED, mark Phase 1 PASS and automatically begin Phase 2; if returned, address findings.
 
 ## Overall Phase Status (current)
 
@@ -48,23 +48,23 @@ OBJECTIVE: Freeze the domain, temporal, event, persistence, service, provenance,
 REPORT DATE: 2026-12-27 UTC
 IMPLEMENTATION: COMPLETE (architecture design artifacts); application features not in Phase 1 scope
 OVERALL STATUS: IN_PROGRESS
-ACCEPTANCE CRITERIA: Total 11; Passed 9; Failed 0; Blocked 0; Not tested 0; Review/checkpoint 2
+ACCEPTANCE CRITERIA: Total 12; Passed 11; Failed 0; Blocked 0; Not tested 0; Human Team Lead decision 1
 TEST RESULTS: Architecture doc check PASS (38/38); application unit/integration/temporal/projection/
 observation/reconciliation/recovery/E2E/resource/GUI tests NOT_RUN (no application implementation)
-ARCHITECTURAL REVIEW: Pending independent reviewer
+ARCHITECTURAL REVIEW: Independent reviewer APPROVED at 435e9a7b40e10400554607cb3aae43811962b6b9
 TEMPORAL CONSISTENCY: Design evidence complete; no implementation claim
 CAUSAL CONSISTENCY: Design evidence complete; no implementation claim
 DATA INTEGRITY: Design evidence complete; no artifact implementation claim
 PERSISTENCE: SQLite/CQRS design complete; no schema implementation claim
 RESOURCE COMPLIANCE: Target constraints documented; host RAM/measurement unavailable
 DOCUMENTATION: Design, decisions, event catalog, temporal model, provenance, traceability, test strategy complete
-CRITICAL ISSUES: Independent review and verified feature-branch checkpoint remain
+CRITICAL ISSUES: Human Team Lead decision pending
 KNOWN LIMITATIONS: No application source; PySide6, pytest, and PyInstaller absent; live and elapsed-time evidence not run
 REMAINING RISKS: Pin/install and validate dependencies; verify SSRF restrictions; measure packaged memory
-TEAM LEAD: Independent reviewer pending
-REVIEW DECISION: PENDING_REVIEW
+TEAM LEAD: Human decision pending
+REVIEW DECISION: PENDING_HUMAN_TEAM_LEAD
 REVIEW EVIDENCE: Architecture documentation check report; reviewer decision not yet available
 NEXT PHASE: 2 — Temporal Core (not authorized)
-ADVANCEMENT STATUS: BLOCKED pending approved independent review and checkpoint
+ADVANCEMENT STATUS: BLOCKED pending human Team Lead decision
 ==================================================
 ```
