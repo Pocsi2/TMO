@@ -47,7 +47,9 @@ class PlaywrightCapture:
                  clock: PhysicalClock | None = None, max_screenshot_bytes: int = 32 * 1024 * 1024,
                  visible_page_observer: Callable[[str, str, datetime], None] | None = None,
                  browser_launched: Callable[[datetime], None] | None = None,
-                 authorized_session: AuthorizedSession | None = None) -> None:
+                 authorized_session: AuthorizedSession | None = None,
+                 block_service_workers: bool = False,
+                 navigation_observer: Callable[[str, str, dict], None] | None = None) -> None:
         if not 1 <= timeout_ms <= 120_000 or min(viewport) <= 0 or viewport[0] > 3840 or viewport[1] > 2160:
             raise ValueError("capture timeout or viewport is outside its supported bound")
         if not 1 <= max_screenshot_bytes <= 32 * 1024 * 1024:
@@ -60,6 +62,8 @@ class PlaywrightCapture:
         self.visible_page_observer = visible_page_observer
         self.browser_launched = browser_launched
         self.authorized_session = authorized_session
+        self.block_service_workers = block_service_workers
+        self.navigation_observer = navigation_observer
 
     def _proxy(self) -> PinnedEgressProxy:
         return PinnedEgressProxy()
@@ -104,6 +108,8 @@ class PlaywrightCapture:
                     if active_session.get() is not None:
                         active_session.get().record_safely("browser_tls_details", Outcome.NOT_SUPPORTED)
                     options = {"viewport": {"width": self.viewport[0], "height": self.viewport[1]}}
+                    if self.block_service_workers:
+                        options["service_workers"] = "block"
                     if self.authorized_session is not None:
                         options["storage_state"] = self.authorized_session.state_for(url)
                     with stage("browser_context"):
@@ -111,6 +117,18 @@ class PlaywrightCapture:
                     try:
                         await context.route("**/*", self._request_guard().handle)
                         page = await context.new_page()
+                        counts = {"page_errors": 0, "console_errors": 0, "failed_resources": 0,
+                                  "failed_subresources": 0}
+                        if self.navigation_observer is not None:
+                            def count_error(key):
+                                counts[key] += 1
+                            page.on("pageerror", lambda _: count_error("page_errors"))
+                            page.on("console", lambda message: count_error("console_errors") if message.type == "error" else None)
+                            def count_failure(request):
+                                counts["failed_resources"] += 1
+                                if not request.is_navigation_request() or request.frame != page.main_frame:
+                                    counts["failed_subresources"] += 1
+                            page.on("requestfailed", count_failure)
                         session = active_session.get()
                         if session is not None:
                             def resource_event(kind, request, status=None):
@@ -128,10 +146,22 @@ class PlaywrightCapture:
                             page.on("requestfailed", lambda request: resource_event("resource_failed", request))
                             page.on("requestfinished", lambda request: resource_event("resource_finished", request))
                             page.on("pageerror", lambda _: session.record_safely("page_error", Outcome.FAILURE, error_class="PageError"))
+                        navigation_started = self.clock.now_utc()
                         with stage("navigation", origin=url, readiness="domcontentloaded"):
                             response = await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+                        navigation_finished = self.clock.now_utc()
                         if response is None:
                             raise CaptureFailed("navigation did not return an HTTP response")
+                        if self.navigation_observer is not None:
+                            redirects, previous = [], response.request.redirected_from
+                            while previous is not None and len(redirects) < 20:
+                                redirects.append(safe_endpoint(previous.url))
+                                previous = previous.redirected_from
+                            self.navigation_observer(request_id, attempt_id, {
+                                "navigation_started_at_utc": navigation_started.isoformat(),
+                                "navigation_finished_at_utc": navigation_finished.isoformat(),
+                                "main_document_status": response.status, "redirect_origins": list(reversed(redirects)),
+                            })
                         if session is not None:
                             session.record_safely("main_http_response", Outcome.SUCCESS, evidence={"status": response.status})
                         if not response.ok:
@@ -155,6 +185,8 @@ class PlaywrightCapture:
                             self.visible_page_observer(page.url, visible_text[:32_768], self.clock.now_utc())
                         with stage("screenshot"):
                             screenshot = await page.screenshot(type="png", full_page=False, timeout=self.timeout_ms)
+                        if self.navigation_observer is not None:
+                            self.navigation_observer(request_id, attempt_id, dict(counts))
                         if len(screenshot) > self.max_screenshot_bytes:
                             raise CaptureFailed("screenshot exceeds the configured byte limit")
                         image_width, image_height = self._png_dimensions(screenshot)

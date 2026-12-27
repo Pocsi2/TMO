@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_3_MOVEMENT_2_VERIFIED_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T20:22:04.261725+00:00",
+  "git_head": "31657dad8671dca202c394956a837a7bd59704bc",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T20:19:57.218078+00:00",
+  "status": "PASS",
+  "tests_run": 117,
+  "working_tree": " M docs/CHANGELOG.md\n M docs/DEVELOPMENT_HANDOFF.md\n M docs/PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md\n M docs/TMO_HARNESS.md\n M docs/phase-gates/PHASE_6_3_GATE.md\n M src/tmo/application/capture.py\n M src/tmo/domain/provider_contracts.py\n M src/tmo/infrastructure/access_forensics/privacy.py\n?? docs/phase-gates/PHASE_6_3_MOVEMENT_2_INTERIM_REGRESSION.json\n?? docs/phase-gates/PHASE_6_3_MOVEMENT_2_PRE_FINAL_REGRESSION.json\n?? src/tmo/infrastructure/observation_providers/\n?? tests/integration/test_observation_providers.py\n"
+}

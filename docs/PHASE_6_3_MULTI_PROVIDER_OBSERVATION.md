@@ -9,3 +9,7 @@ The contract distinguishes HTTP documents, browser screenshots, structured API o
 ## Status
 
 Movement 1 awaits independent review. No provider adapter, registry, orchestrator or new persistence workflow is active yet. See the [gate](phase-gates/PHASE_6_3_GATE.md) and [baseline](audits/PHASE_6_3_BASELINE_AUDIT.md).
+
+## Movement 2
+
+Adapters are implemented under `infrastructure/observation_providers`. HTTP and browser reuse existing access and forensic controls. Browser authorization must explicitly cover the entire origin and resources. The API and discovery adapters require configured services and schema parsers. Manual import requires an operator authorization callback and explicit submission. Stored artifacts use content-addressed references. Cross-provider selection and capture fencing remain pending.

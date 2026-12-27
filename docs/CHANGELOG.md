@@ -18,3 +18,7 @@ Recorded supervisor authorization and fresh live test. First navigation returned
 ## Phase 6.3 — Movement 1
 
 Added provider contracts and evidence type declarations. Recorded baseline approval and Phase 7 dependency. Local regression 110/110 passed; independent review pending.
+
+## Phase 6.3 — Movement 2
+
+Recorded Movement 1 approval. Added HTTP, browser, API, manual and discovery adapters with local fixture tests and artifact integrity checks. Movement 2 review pending.

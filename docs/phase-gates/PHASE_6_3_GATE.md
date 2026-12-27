@@ -1,12 +1,13 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 is implemented locally and awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
 | 0 — Baseline | PASS | User APPROVED [audit](../audits/PHASE_6_3_BASELINE_AUDIT.md) at checkpoint 52b42c0. |
-| 1 — Provider contract | PENDING_REVIEW | `domain/provider_contracts.py`; five focused tests and 110/110 regression. Independent decision pending. |
-| 2–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 1 — Provider contract | PASS | User APPROVED checkpoint 31657da; five focused tests and 110/110 regression. |
+| 2 — Providers | PENDING_REVIEW | HTTP, browser, API, manual and search adapters; local verification below. |
+| 3–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -21,3 +22,11 @@ The protocol and metadata are declarations. A digest field does not verify artif
 ## Review
 
 Team Lead decision NOT_RECORDED. An independent reviewer must inspect the contract and tests and record APPROVED, REJECTED or RETURN_FOR_CORRECTION. Next movement is 2 after approval. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
+
+## Movement 2 — provider adapters
+
+HTTP uses pinned egress, host admission, bounded retry and forensic sessions. Browser uses the existing capture workflow and scoped origin authorization, blocks service workers and records navigation metadata. API and search require configured endpoints, authorization and schema parsers. Manual import requires an authorized operator, timestamp, declaration and validated PNG. Content-addressed storage verifies read-back hashes and rejects duplicate manual bytes.
+
+The focused command `python -m unittest integration.test_observation_providers -v` with `PYTHONPATH=src;tests` passed 7/7. Tests use local HTTP and real Chromium, controlled authorization and an injected TLS failure. No external provider was contacted. Interim regression was run while changes were in progress; use the verified regression below for final evidence.
+
+Provider selection, durable cross-provider fencing, normalized persistence and reconciliation are still pending. API and search require real service configuration; the manual declaration depends on operator attestation. No external permission is established.

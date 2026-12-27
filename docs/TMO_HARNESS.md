@@ -1186,3 +1186,5 @@ User-supplied final APPROVED records Phase 6.2 PASS at corrective checkpoint c9a
 ## Phase 6.3 — Multi-provider gate
 
 Phase 7 requires Phase 6.3 PASS and independent Team Lead APPROVED in [the gate](phase-gates/PHASE_6_3_GATE.md). Phase 6.3 does not grant external authorization. Movement 0 is approved by the user. Movement 1 awaits review. Use the existing browser, access policy, forensic and persistence paths. Keep discovery, structured data and screenshots distinct.
+
+Movement 1 user APPROVED. Movement 2 adapters await independent review. The Phase 6.3 gate tracks decisions and limitations. Provider authorization callbacks require documented scope. No external source is authorized by these adapters.

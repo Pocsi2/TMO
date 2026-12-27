@@ -95,6 +95,7 @@ class ProviderEvidence:
     authorization_reference: str
     artifact_reference: str | None = None
     artifact_sha256: str | None = None
+    provenance_reference: str | None = None
 
     def __post_init__(self):
         if not all((self.capture_id, self.provider_id, self.provider_version, self.authorization_reference)):

@@ -86,3 +86,7 @@ Phase 6.2 final user approval recorded. Phase 7 projection-only planning is avai
 ## Phase 6.3 — Movement 1
 
 Movement 0 user approval recorded. Contract implementation is ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Phase 7 stays blocked.
+
+## Phase 6.3 — Movement 2
+
+User APPROVED Movement 1 at 31657da. Provider adapters and local tests are ready for independent Movement 2 review. See [gate](phase-gates/PHASE_6_3_GATE.md). Phase 7 remains blocked.
