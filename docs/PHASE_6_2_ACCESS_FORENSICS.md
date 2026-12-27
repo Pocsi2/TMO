@@ -31,3 +31,9 @@ Allowlist bounded header values and strip URL credentials, query and fragment. P
 ## Verification
 
 Use controlled local fixtures for the 30 scenarios in the master prompt, separating real transport failures from simulated classification tests. Measure enabled/disabled capture latency, memory, event count and SQLite writes before setting performance budgets. Run fresh regression and document omissions. No external captures or access-control bypasses are authorized in this phase.
+
+## Stage 4 implementation
+
+Collection and export apply a centralized allowlist. Origins omit credentials, paths, queries and fragments. Unknown fields and unrecognized values are discarded. Capture failures retain a bounded message. Exports require a dedicated operator-controlled local directory with appropriate OS permissions. JSON and Markdown are created without overwriting existing files. Explicit pruning recognizes derived export pairs only, with defaults of 30 days and 100 exports. Immutable events and factual media are outside this pruning interface. OS access control remains the operator's responsibility.
+
+The export timeline is capped at 1024 entries and signals truncation. Stage 5 fixture coverage, Stage 6 reporting, Stage 7 performance and Stage 8 harness integration remain pending.

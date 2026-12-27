@@ -10,6 +10,7 @@ from uuid import uuid4
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.infrastructure.access_resilience import safe_endpoint
 from .assessment import assess_failure
+from .privacy import STAGES, ERRORS, origin_only, clean_evidence, clean_duration
 
 
 class Outcome(StrEnum):
@@ -40,7 +41,7 @@ class ForensicSession:
         self.attempt_id = attempt_id
         self.correlation_id = correlation_id
         self.session_id = str(uuid4())
-        self.origin = safe_endpoint(url)
+        self.origin = origin_only(url)
         self.clock = clock
         self.limit = limit
         self.records: list[Diagnostic] = []
@@ -52,13 +53,10 @@ class ForensicSession:
             self.dropped += 1
             return
         now = self.clock.now_utc()
-        # Only structured, bounded fields are accepted. Origins are supplied by callers.
-        allowed = {"origin", "status", "resource_type", "main", "method", "version", "width", "height",
-                   "bytes", "sha256", "readiness", "observation_id", "projection_id", "outcome", "state"}
-        clean = {k: v[:128] if isinstance(v, str) else v for k, v in (evidence or {}).items()
-                 if k in allowed and isinstance(v, (str, int, float, bool))}
-        if "origin" in clean:
-            clean["origin"] = safe_endpoint(clean["origin"])
+        clean = clean_evidence(evidence)
+        stage = stage if stage in STAGES else "unknown"
+        error_class = error_class if error_class in ERRORS else ("UnknownError" if error_class else None)
+        duration_ms = clean_duration(duration_ms)
         confidence = "NOT_OBSERVED" if outcome in {Outcome.NOT_OBSERVED, Outcome.NOT_SUPPORTED} else "OBSERVED"
         self.records.append(Diagnostic(stage, started or now, now, duration_ms, outcome, error_class, clean, confidence))
 

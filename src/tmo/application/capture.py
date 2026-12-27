@@ -433,7 +433,9 @@ class FactualCaptureWorkflow:
                 return None
             failed = self._event(request_id, "CaptureFailed", {
                 "attempt_id": attempt_id, "stage": "BROWSER_CAPTURE" if started_event else "BROWSER_START",
-                "error_type": type(error).__name__, "error_message": str(error),
+                "error_type": type(error).__name__,
+                "error_message": (f"HTTP {error.status} at {error.endpoint}" if isinstance(error, AccessFailure)
+                                  and error.status is not None else "Capture failed; consult structured diagnostics"),
                 "attempt_started_at_utc": started_event.occurred_at_utc.isoformat() if started_event else None,
                 "attempt_finished_at_utc": failed_at.isoformat(),
             }, failed_at, causation_id=started_event.event_id if started_event else due.event_id)
