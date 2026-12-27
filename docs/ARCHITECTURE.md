@@ -81,10 +81,10 @@ sequenceDiagram
   participant Browser as Playwright worker
   UI->>Request: commit_capture(URL, target)
   Request->>Clock: now_utc() once for anchor
-  Request->>DB: append request and schedule events
   Request->>Projection: project(frozen request, rules version)
   Projection-->>Request: deterministic projection artifact
-  Request->>DB: append ProjectionGenerated and artifact
+  Request->>DB: one transaction: request, schedule, projection event and artifact
+  DB-->>Request: commit acknowledged
   Request-->>UI: PROJECTED immediately
   Scheduler->>DB: due request inside physical window
   Scheduler->>Browser: capture attempt
@@ -94,12 +94,12 @@ sequenceDiagram
 
 ## 5. Application services
 
-- `CaptureRequestService.commit_capture(url, target)` validates input, anchors/fixes temporal coordinates, persists request events, calls the pure projection engine synchronously, persists the projection and returns without opening a browser.
+- `CaptureRequestService.commit_capture(url, target)` validates input, obtains the one physical anchor, freezes request coordinates, and computes the pure projection before opening a SQLite transaction. One transaction appends `CaptureRequested`, `CaptureScheduled`, `ProjectionGenerated`, and the projection artifact. The service returns `PROJECTED` only after commit acknowledgement. A failed transaction leaves no committed request; retry uses the same request/idempotency key and deterministic projection. A crash after commit is recovered by rebuilding read models from the complete event/artifact transaction; there is no committed request missing its mandatory projection.
 - `ProjectionService.project(request, rule_version)` is deterministic and side-effect-free. It accepts explicit inputs and no clock, database, or browser dependency.
 - `Scheduler` recovers pending request projections from read models, uses physical UTC to decide due windows, and submits to a bounded queue with one worker by default. It records due, missed, retry, and failure transitions.
 - `ObservationService` owns one attempt lifecycle, calls `PlaywrightEdge`, commits media atomically, verifies SHA-256 from disk, and records every outcome. Browser contexts are isolated per capture and closed in `finally` cleanup.
 - `ReconciliationService` validates artifact references, integrity, timestamps, and URL metadata, then appends a versioned result.
-- `ReplayService.seek(time)` folds events into a historical read state through the requested event time. It receives read-only store access and has no scheduler/browser/media-write dependency.
+- `ReplayService.seek(recorded_at_cutoff)` reconstructs what the application had durably recorded by that knowledge-time cutoff. It folds eligible events in append sequence, never by occurrence timestamp. Late recovery events with an earlier `occurred_at_utc` do not appear in an earlier knowledge-time replay. Timeline presentation may order already-known events by occurrence time with stable ID tie-break and shows both occurrence and recording time. Causal predecessors must exist in the same recorded-at snapshot before a dependent event is applied; occurrence time never creates or breaks causal edges. The API requires an explicit cutoff and read-only store access.
 - `SystemMonitorQuery` reads bounded aggregates for queue, browser worker, database health, media usage, memory, and recovery state.
 
 ## 6. Event Store, CQRS, and causal DAG
@@ -110,7 +110,7 @@ Event envelope fields: `event_id` (UUID), `event_type`, `aggregate_id`/request I
 
 The event journal includes at least `CaptureRequested`, `CaptureScheduled`, `ProjectionGenerated`, `CaptureDue`, `CaptureStarted`, `MediaCaptured`, `MediaStored`, `MediaVerified`, `CaptureCompleted`, `ProjectionReconciled`, `CaptureWindowMissed`, `CaptureFailed`, `CaptureRetryScheduled`, `CaptureRecoveryStarted`, `CaptureRecoveryCompleted`, and `ReconciliationFailed`.
 
-The causal DAG is an explicit edge table over event/operation IDs. Inserting an edge checks that the predecessor exists and adding it cannot create a path back to itself. Causal edges are distinct from chronological ordering; event timestamps alone never infer causation. Topological order is used only for causal processing, while timeline views sort by occurrence time plus stable ID.
+The causal DAG is an explicit edge table over event/operation IDs. Inserting an edge checks that the predecessor exists and adding it cannot create a path back to itself. Causal edges are distinct from chronological ordering; event timestamps alone never infer causation. Replay snapshots are selected by `recorded_at_utc` and folded in durable append sequence; a late event is only visible at cutoffs at or after its recording time. Its original `occurred_at_utc` remains available for factual timeline display. Topological order is used only for causal processing, while timeline views sort eligible events by occurrence time plus stable ID.
 
 Rebuildable read models: request status, pending schedule, projection catalog, observation/media catalog, reconciliation list, and system metrics. Rebuild commands are idempotent. Replay and read-model rebuild never invoke a side-effect adapter.
 
@@ -133,11 +133,11 @@ Outcome rules:
 - `INTEGRITY_FAILURE`: persisted screenshot hash cannot be verified.
 - `RECONCILIATION_FAILED`: association/processing failed; original projection and attempt remain available for recovery.
 
-An observation outside the capture window is never called on-time. A redirect is metadata, not proof that the expected page content existed.
+An observation outside the capture window is never called on-time. An attempt started within the window may finish afterward; retain that factual observation and classify it as a timing difference. A redirect is metadata, not proof that the expected page content existed.
 
 ## 9. Network and browser safety
 
-Accept only `http`/`https` URLs with no embedded credentials. The browser adapter is the only outbound network boundary. Resolve and reject loopback, private, link-local, multicast, and reserved destinations; re-check redirects and subresource requests to reduce SSRF exposure. Block local file access and restrict browser permissions. No user session/cookie import or authenticated capture is included in MVP. A blocked request is an honest failed attempt. Browser and context are bounded by monotonic timeouts; one worker and bounded queue limit memory/process pressure.
+Accept only `http`/`https` URLs with no embedded credentials and ports 80/443. Chromium must use an application-owned local egress proxy; direct browser egress, QUIC, and WebRTC are disabled in the managed context. The proxy resolves each hostname once for each outbound connection, normalizes IPv4-mapped IPv6 addresses, rejects the entire resolution if any result is loopback, private, link-local, multicast, unspecified, or reserved, and connects the socket to one of the validated numeric addresses from that same resolution. HTTPS CONNECT preserves the original hostname for TLS SNI and certificate validation while the proxy pins the socket destination to the validated IP, closing the DNS check/connect gap. IP literal destinations receive the same classification. The proxy enforces this on every navigation, redirect, and subresource request; unsupported schemes and ports fail closed. Browser request interception additionally blocks `file:`, local browser resources, and credential-bearing URLs. Tests must exercise rebinding between separate connections, mixed public/private DNS answers, IPv4-mapped IPv6, redirect chains, and subresource attempts. The restriction and test evidence must not be described as effective until this proxy is implemented and verified. No user session/cookie import or authenticated capture is included in MVP. A blocked request is an honest failed attempt.
 
 ## 10. GUI and release boundary
 

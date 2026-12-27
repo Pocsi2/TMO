@@ -2,11 +2,11 @@
 
 - Current phase: Phase 1 — Architecture, `IN_PROGRESS`.
 - Last approved phase: Phase 0 — Repository Discovery.
-- Active branch: `feature/phase-01-architecture` (first architecture checkpoint pending).
+- Active branch: `feature/phase-01-architecture` (corrected architecture checkpoint pending).
 - Last completed Phase 0 checkpoint: `0c0badd` on `feature/phase-00-discovery`.
-- Latest remote commit observed: `7c3e940e2dec997b19fe9ae0597aba180b5848bc` (`main`).
-- Last successful verification: Phase 1 architecture-document check, 33/33, Python 3.14.11, recorded in `docs/phase-gates/PHASE_01_ARCHITECTURE_DOC_CHECK.json`.
-- Pending: complete Phase 1 architecture, decisions, tests/evidence plan, and independent review.
+- Latest remote commit observed at handoff revision: `20ebedce8c144ac6b7fecf45f4d3db255717851d` (`feature/phase-01-architecture`); corrected checkpoint pending.
+- Last successful verification: Phase 1 architecture-document check, 38/38, Python 3.14.11, recorded in `docs/phase-gates/PHASE_01_ARCHITECTURE_DOC_CHECK.json`.
+- Pending: independent re-review of corrected atomicity, replay, retry, and network-boundary design; Team Lead gate decision.
 - Known defects: none assessed; application does not exist in inspected workspace or remote root.
 - Blockers: none currently identified for Phase 1.
-- Exact next action: inspect Phase 1 requirements and create the approved architecture and decision records; do not start Phase 2 before the Phase 1 gate passes.
+- Exact next action: commit and push this corrected Phase 1 checkpoint, verify its remote SHA, then obtain independent re-review; do not start Phase 2 before the Phase 1 gate passes.

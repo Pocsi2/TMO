@@ -1,12 +1,12 @@
 # TMO Event Catalog
 
-Events are append-only and have unique IDs. Event schema version starts at 1. `occurred_at_utc` is when the domain event took place; `recorded_at_utc` is when it was appended. The envelope carries request/aggregate ID, correlation ID, optional causation ID, JSON payload, and idempotency key where a retry/delivery may repeat.
+Events are append-only and have unique IDs. Event schema version starts at 1. `occurred_at_utc` is when the domain event took place; `recorded_at_utc` is when it was appended; `append_sequence` is a monotonic durable store sequence assigned in the same transaction. The envelope carries request/aggregate ID, correlation ID, optional causation ID, JSON payload, and idempotency key where a retry/delivery may repeat.
 
 | Event | Required payload | Causal predecessor | Invariant / effect |
 |---|---|---|---|
-| `CaptureRequested` | Original URL, normalized URL, target UTC, acceptance anchor, input timezone/offset, policy version | None | Request ID and target become immutable |
-| `CaptureScheduled` | Target, frozen window start/end, schedule policy version | `CaptureRequested` | Exactly one initial schedule per request |
-| `ProjectionGenerated` | Projection ID, algorithm/renderer versions, logical digest, provenance refs | `CaptureRequested` and `CaptureScheduled` | Immediate; no browser/network operation |
+| `CaptureRequested` | Original URL, normalized URL, target UTC, acceptance anchor, input timezone/offset, policy version | None | Inserted in same SQLite transaction as schedule and immediate projection; visible as committed only with all three |
+| `CaptureScheduled` | Target, frozen window start/end, schedule policy version | `CaptureRequested` | Exactly one initial schedule per request; same atomic transaction as request/projection |
+| `ProjectionGenerated` | Projection ID, algorithm/renderer versions, logical digest, provenance refs | `CaptureRequested` and `CaptureScheduled` | Immediate; no browser/network operation; artifact and event committed atomically with request and schedule |
 | `CaptureDue` | Attempt ID, due/window check timestamp | `CaptureScheduled` | Only inside window |
 | `CaptureStarted` | Attempt ID, browser/Playwright version, viewport, start UTC | `CaptureDue` or retry schedule | One attempt start per attempt ID |
 | `MediaCaptured` | Attempt ID, capture UTC, final URL, format/dimensions, temporary artifact ref | `CaptureStarted` | Actual Playwright screenshot bytes required |
@@ -22,3 +22,9 @@ Events are append-only and have unique IDs. Event schema version starts at 1. `o
 | `ReconciliationFailed` | Reconciliation ID, referenced artifacts, failure category | `CaptureCompleted` | Original artifacts remain queryable |
 
 Events are not updated to reflect later state. Derived status is a read-model projection of the event stream. For events that involve a filesystem artifact and SQLite event, recovery tests define the atomic boundary and incomplete-write classification.
+
+## Atomic request acceptance and replay
+
+The pure projection is calculated before the write transaction. A single SQLite transaction inserts `CaptureRequested`, `CaptureScheduled`, `ProjectionGenerated`, the immutable projection artifact, and their causal edges. `commit_capture` reports success only after SQLite acknowledges that transaction. A rollback or process failure before commit leaves no accepted request; an uncertain client retry with the same idempotency key returns the already committed result or safely retries the full transaction. Read-model recovery cannot expose a partial request because the transaction is indivisible.
+
+Every event has a monotonically increasing durable append sequence in addition to occurrence and recording timestamps. Replay takes a required `recorded_at_cutoff` and reconstructs the state known at that time, folding by append sequence. A late recovery event may have an old occurrence time but is excluded from cutoffs before it was recorded. For each dependent event, replay verifies its causal predecessors are included in the snapshot. Timeline views can sort the included events by occurrence time but show recorded time as well; this display order does not change replay semantics.

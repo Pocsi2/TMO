@@ -62,7 +62,25 @@ Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records a
 
 ## D-009 — Browser network boundary rejects local destinations
 
-- **Decision:** Only the Playwright adapter accesses the network. Validate HTTP(S), reject credentials in URLs, and block loopback/private/link-local/reserved destinations and unsafe redirects/subresources.
+- **Decision:** Playwright uses an application-owned local egress proxy with direct browser egress disabled. The proxy resolves each hostname once per connection, normalizes IPv4-mapped IPv6, rejects unsafe or mixed public/private results, and connects to a validated numeric IP from that resolution. It applies policy to each redirect and subresource and permits only HTTP(S) ports 80/443. TLS SNI remains the original hostname while the socket destination is pinned.
 - **Reason:** User-provided URLs must not turn the desktop app into an unrestricted local-network fetcher.
-- **Consequence:** Some URLs can be refused and reported as unavailable; no capture may bypass the guard silently.
+- **Consequence:** Some URLs can be refused and reported as unavailable; no capture may bypass the guard silently. The protection is a design requirement only until the proxy and its DNS-rebinding, mapped-address, redirect, and subresource tests are implemented and pass. Browser interception alone is not claimed to close DNS TOCTOU.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-010 — Request, schedule, and immediate projection commit atomically
+
+- **Decision:** Compute the pure projection before persistence, then append request, schedule, projection event, artifact, and causal edges in one SQLite transaction. Report request acceptance only after commit acknowledgement.
+- **Consequence:** A committed request always has its mandatory projection. Client retries reuse an idempotency key; rollback leaves no partially accepted request.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-011 — Replay uses a recording-time knowledge cutoff
+
+- **Decision:** `ReplayService.seek` requires a `recorded_at_utc` cutoff and folds eligible events by durable append sequence. Occurrence time is a separate timeline coordinate; late-recorded recovery facts do not appear in earlier knowledge snapshots.
+- **Consequence:** Historical system knowledge is reproducible, while factual event occurrence remains visible in the timeline. Causal predecessors must be present before dependents are applied.
+- **Status:** Proposed for independent Phase 1 review.
+
+## D-012 — Retry stays inside the original capture window
+
+- **Decision:** Retries create linked attempt IDs only while the immutable original window remains open. Once it closes, the request becomes missed/unavailable; a desired later capture requires a new linked request and new window.
+- **Consequence:** No late observation can be labeled on-time for an earlier request.
 - **Status:** Proposed for independent Phase 1 review.

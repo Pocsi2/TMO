@@ -37,6 +37,11 @@ REQUIRED_TERMS = {
         "PySide6",
         "PyInstaller",
         "TIME_IS_RECONCILIATION_E2E",
+        "One transaction appends",
+        "recorded_at_cutoff",
+        "application-owned local egress proxy",
+        "IPv4-mapped IPv6",
+        "subresource",
     ),
     "docs/TEST_STRATEGY.md": (
         "PASS",
