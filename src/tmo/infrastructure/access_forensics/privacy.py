@@ -12,7 +12,8 @@ STAGES = frozenset({"http_retrieval", "browser_launch", "browser_context", "brow
 ERRORS = frozenset({"CancelledError", "TimeoutError", "Error", "OSError", "PermissionError", "ConnectionRefusedError", "ConnectionResetError",
     "gaierror", "SSLError", "SSLCertVerificationError", "MediaIntegrityError", "CaptureFailed", "AccessFailure",
     "TransportFailure", "ValueError", "FileNotFoundError", "PageError", "RuntimeError", "Exception"})
-ENUMS = {"resource_type": {"document", "stylesheet", "image", "media", "font", "script", "texttrack", "xhr", "fetch", "eventsource", "websocket", "manifest", "other"},
+ENUMS = {"scope": {"MAIN_DOCUMENT", "SUBRESOURCE", "REQUESTED_RESOURCE"},
+         "disposition": {"ACCESS_DENIED", "ACCESS_FAILURE", "TRANSPORT_FAILURE"}, "resource_type": {"document", "stylesheet", "image", "media", "font", "script", "texttrack", "xhr", "fetch", "eventsource", "websocket", "manifest", "other"},
          "method": {"GET", "HEAD", "POST"}, "readiness": {"load", "domcontentloaded"},
          "state": {"ACCESS_GRANTED", "ACCESS_PENDING", "ACCESS_DENIED", "ACCESS_RESTRICTED", "ACCESS_RETRY_SCHEDULED", "ACCESS_RECOVERY_REQUIRED", "ACCESS_AUTHENTICATION_REQUIRED", "ACCESS_UNAVAILABLE"},
          "outcome": {"RECONCILED", "RECONCILED_WITH_DIFFERENCES", "PENDING_OBSERVATION", "OBSERVATION_UNAVAILABLE", "INTEGRITY_FAILURE", "RECONCILIATION_FAILED"}}

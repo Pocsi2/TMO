@@ -41,3 +41,7 @@ Provider media uses durable staging, immutable publication and hash-verified man
 ## Movement 9
 
 Reconciliation verifies normalized evidence against the immutable projection and stored media. Exact type matching prevents discovery, API or HTTP data from satisfying a screenshot requirement. SQLite migration 8 preserves provider associations alongside legacy records. Supply the artifact store to ReconciliationService for verification.
+
+## Movement 10
+
+Access failure diagnostics distinguish main documents from subresources. Source planning evaluates compatible authorized alternatives and records review requirements. A 403 never triggers automatic switching. Existing capture fences prohibit unapproved repeated execution.

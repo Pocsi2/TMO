@@ -1202,3 +1202,5 @@ Movement 6 user APPROVED at ed613e4. Movement 7 shared capture fencing awaits in
 Movement 7 user APPROVED at afbd925. Movement 8 media staging and restart integrity verification await independent review. Verify stored bytes before using evidence. Phase 7 remains blocked.
 
 Movement 8 user APPROVED at 07322b3. Movement 9 typed reconciliation awaits independent review. Require verified matching evidence and preserve provider provenance. Discovery cannot satisfy factual capture. Phase 7 remains blocked.
+
+Movement 9 user APPROVED at 7c06ece. Movement 10 failure classification and alternative evaluation await independent review. Preserve main-document and subresource distinctions. Denial never authorizes automatic provider switching. Phase 7 remains blocked.

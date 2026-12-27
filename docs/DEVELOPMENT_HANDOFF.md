@@ -118,3 +118,7 @@ Movement 7 user APPROVED at afbd925. Durable media staging and restart verificat
 ## Phase 6.3 - Movement 9
 
 Movement 8 user APPROVED at 07322b3. Typed reconciliation awaits review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 10 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 - Movement 10
+
+Movement 9 user APPROVED at 7c06ece. Access failure strategy awaits review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 11 follows approval. Phase 7 remains blocked.

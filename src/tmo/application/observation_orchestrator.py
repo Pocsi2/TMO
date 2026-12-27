@@ -93,6 +93,8 @@ class ObservationOrchestrator:
         failures = []
         for event in self._history(capture_id):
             if event.event_type == "AccessFailureClassified":
+                if event.payload.get("scope") == "SUBRESOURCE":
+                    continue
                 failures.append(ProviderFailure("legacy", str(event.payload.get("category", "UNKNOWN")),
                                                 True, event.payload.get("http_status")))
             elif event.event_type in {"CaptureDue", "CaptureStarted", "CaptureCompleted", "ProviderHttpStarted",
@@ -132,6 +134,21 @@ class ObservationOrchestrator:
         decision = self._event(request.capture_id, "ProviderSelectionDecided", payload, cause=projection_event.event_id,
                                key=f"provider-selection:{request.capture_id}")
         writes = [EventWrite(decision, provider_result=unavailable)]
+        if not plan.selected_provider:
+            prior_denial = next((e for e in reversed(self._history(request.capture_id))
+                if e.event_type == "AccessFailureClassified" and e.payload.get("http_status") in {401, 403}
+                and e.payload.get("scope") != "SUBRESOURCE"), None)
+            if prior_denial:
+                info = prior_denial.payload
+                failure = AccessFailure(info["http_status"], info.get("endpoint") or request.requested_url,
+                    redirects=tuple(info.get("redirect_origins", ())), headers=info.get("response_headers", {}),
+                    scope=info.get("scope", "REQUESTED_RESOURCE"))
+                strategy = self.planner.evaluate_failure(request, resources, "legacy", failure)
+                strategy["decision_timestamp_utc"] = self.clock.now_utc().isoformat()
+                strategy["prior_failure_event_id"] = str(prior_denial.event_id)
+                evaluated = self._event(request.capture_id, "ProviderFailureStrategyEvaluated", strategy,
+                    cause=decision.event_id, key=f"provider-failure-strategy:{request.capture_id}")
+                writes.append(EventWrite(evaluated, (decision.event_id, prior_denial.event_id)))
         claim = None
         if plan.selected_provider:
             claim = self._event(request.capture_id, "ProviderExecutionClaimed",
@@ -232,7 +249,14 @@ class ObservationOrchestrator:
                 "ProviderExecutionFailed" if known else "ProviderExecutionUncertain",
                 failure_payload,
                 cause=claim.event_id, key=f"provider-terminal:{request.capture_id}")
-            self.store.append_many((EventWrite(event, provider_result=unavailable),))
+            writes = [EventWrite(event, provider_result=unavailable)]
+            if isinstance(error, AccessFailure):
+                strategy = self.planner.evaluate_failure(request, resources, plan.selected_provider, error)
+                strategy["decision_timestamp_utc"] = self.clock.now_utc().isoformat()
+                evaluated = self._event(request.capture_id, "ProviderFailureStrategyEvaluated", strategy,
+                    cause=event.event_id, key=f"provider-failure-strategy:{request.capture_id}")
+                writes.append(EventWrite(evaluated, (event.event_id,)))
+            self.store.append_many(tuple(writes))
             if fence_token is not None:
                 self.fence.finish(fence_token, "FAILED" if known else "UNCERTAIN")
             if not isinstance(error, Exception):

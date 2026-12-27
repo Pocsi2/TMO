@@ -128,6 +128,27 @@ class SourcePlanningTests(unittest.TestCase):
         self.assertEqual(self.planner.plan(manual_request, PlanningResources(manual_operator_available=True)).selected_provider,
                          "manual")
 
+    def test_denial_evaluation_never_grants_automatic_switch(self):
+        from tmo.infrastructure.access_resilience import AccessFailure
+        for name, authorized in (("alternative", True), ("unknown", False)):
+            self.sources.register_capability(replace(self.cap, adapter_id=name, priority=2))
+            if authorized:
+                self.sources.set_authorization(replace(self.grant, adapter_id=name))
+            self.adapters.register(Adapter(name, Kind.BROWSER_SCREENSHOT))
+        failure = AccessFailure(403, self.url, scope="MAIN_DOCUMENT",
+                                headers={"x-request-id": "request-123", "set-cookie": "secret"})
+        decision = self.planner.evaluate_failure(self.request, PlanningResources(), "browser", failure)
+        alternatives = {item["provider_id"]: item for item in decision["alternatives"]}
+        self.assertFalse(decision["automatic_switch"])
+        self.assertEqual(decision["disposition"], "ACCESS_DENIED")
+        self.assertEqual(alternatives["alternative"]["status"], "REVIEW_REQUIRED")
+        self.assertEqual(alternatives["unknown"]["status"], "INELIGIBLE")
+        self.assertNotIn("secret", str(decision))
+        sub = self.planner.evaluate_failure(self.request, PlanningResources(), "browser",
+                                           AccessFailure(403, self.url, scope="SUBRESOURCE"))
+        self.assertEqual(sub["decision"], "PRIMARY_UNAFFECTED")
+        self.assertTrue(all(a["status"] == "NOT_APPLICABLE" for a in sub["alternatives"]))
+
     def test_pre_execution_failure_can_select_an_authorized_alternative(self):
         self.sources.register_capability(replace(self.cap, adapter_id="alternative", priority=2))
         self.sources.set_authorization(replace(self.grant, adapter_id="alternative"))

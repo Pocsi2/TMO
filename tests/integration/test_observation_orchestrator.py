@@ -132,11 +132,26 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.provider.calls, 1)
 
     async def test_denial_and_unknown_failure_never_retry(self):
+        cap = next(iter(self.sources._capabilities.values()))
+        grant = next(iter(self.sources._authorizations.values()))
+        self.sources.register_capability(replace(cap, adapter_id="alternative", priority=2))
+        self.sources.set_authorization(replace(grant, adapter_id="alternative"))
+        alternative = FixtureProvider(self.sources.authorizer("alternative"), self.provider.artifacts)
+        alternative.provider_id = "alternative"
+        self.adapters.register(alternative)
         self.provider.failure = AccessFailure(403, self.url)
         self.assertEqual((await self.orchestrator.observe(self.request)).status, "OBSERVATION_UNAVAILABLE")
         self.assertEqual(self.store.get_provider_result(self.request.capture_id).response_status, 403)
         self.assertTrue((await self.orchestrator.observe(self.request)).reused)
         self.assertEqual(self.provider.calls, 1)
+        strategies = [e.envelope for e in self.store.list_events()
+                      if e.envelope.aggregate_id == self.request.capture_id
+                      and e.envelope.event_type == "ProviderFailureStrategyEvaluated"]
+        self.assertEqual(len(strategies), 1)
+        self.assertEqual(strategies[0].payload["disposition"], "ACCESS_DENIED")
+        self.assertFalse(strategies[0].payload["automatic_switch"])
+        self.assertEqual(strategies[0].payload["alternatives"][0]["status"], "REVIEW_REQUIRED")
+        self.assertEqual(alternative.calls, 0)
 
     async def test_bad_evidence_is_uncertain(self):
         original = self.provider.observe

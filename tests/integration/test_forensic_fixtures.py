@@ -41,7 +41,7 @@ class FixtureHandler(BaseHTTPRequestHandler):
         self.send_header("Content-Type", "text/html")
         self.end_headers()
         body = (b'<html><img src="/slow"></html>') if route == "/render" else (b'<html><script>throw new Error("fixture")</script>'
-                b'<img src="/404"></html>') if route == "/script" else b"<html><body>Local fixture</body></html>"
+                b'<img src="/404"><img src="/403"></html>') if route == "/script" else b"<html><body>Local fixture</body></html>"
         try:
             self.wfile.write(body)
         except OSError:
@@ -258,6 +258,11 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                 self.assertTrue(any(e.payload.get("evidence", {}).get("status") == 403 for e in diagnostics))
             else:
                 self.assertTrue(any(e.payload.get("stage") == "page_error" for e in diagnostics))
+                self.assertTrue(any(e.payload.get("evidence", {}).get("scope") == "SUBRESOURCE"
+                                    and e.payload.get("evidence", {}).get("status") == 403
+                                    and e.payload.get("evidence", {}).get("disposition") == "ACCESS_DENIED"
+                                    for e in diagnostics))
+                self.assertNotIn("AccessRecoveryRequired", [e.event_type for e in events])
                 self.assertTrue(any(e.payload.get("evidence", {}).get("status") == 404 for e in diagnostics))
 
     async def test_browser_http_matrix_preserves_requests_and_classifications(self):

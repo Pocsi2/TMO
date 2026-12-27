@@ -150,7 +150,8 @@ class PinnedHttpClient:
                                      int(retry) if retry else None)
             self._event(request.capture_id, "AccessFailureClassified", {
                 "endpoint": endpoint, "category": classification.category, "http_status": failure.status,
-                "retry_allowed": delay is not None})
+                "scope": failure.scope, "disposition": failure.disposition, "headers": failure.headers,
+                "redirect_origins": list(failure.redirects), "retry_allowed": delay is not None})
             if delay is None:
                 history = self.store.list_events()
                 failures = 0

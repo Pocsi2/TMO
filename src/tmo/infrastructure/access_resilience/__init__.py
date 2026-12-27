@@ -79,8 +79,13 @@ def safe_endpoint(url: str) -> str:
 
 class AccessFailure(RuntimeError):
     def __init__(self, status: int, url: str, *, retry_after: str | None = None,
-                 redirects: tuple[str, ...] = (), browser_version: str = "unknown", headers=None):
+                 redirects: tuple[str, ...] = (), browser_version: str = "unknown", headers=None,
+                 scope: str = "REQUESTED_RESOURCE"):
+        if scope not in {"REQUESTED_RESOURCE", "MAIN_DOCUMENT", "SUBRESOURCE"}:
+            raise ValueError("invalid access failure scope")
+        self.scope = scope
         self.status = status
+        self.disposition = "ACCESS_DENIED" if status in {401, 403} else "ACCESS_FAILURE"
         self.endpoint = safe_endpoint(url)
         self.retry_after = retry_after[:64] if retry_after and retry_after.isdigit() else None
         self.classification = classify(status)
@@ -104,6 +109,8 @@ def transport_category(message: str) -> str:
 
 class TransportFailure(AccessFailure):
     def __init__(self, category: str, url: str):
+        self.scope = "REQUESTED_RESOURCE"
+        self.disposition = "TRANSPORT_FAILURE"
         self.status = None
         self.endpoint = safe_endpoint(url)
         self.retry_after = None

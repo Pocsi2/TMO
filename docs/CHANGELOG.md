@@ -50,3 +50,7 @@ Recorded Movement 7 approval. Added durable media staging, verified publication 
 ## Phase 6.3 - Movement 9
 
 Recorded Movement 8 approval. Integrated typed provider reconciliation with verified media and additive SQLite migration 8.
+
+## Phase 6.3 - Movement 10
+
+Recorded Movement 9 approval. Added scoped access diagnostics and auditable provider failure evaluation.

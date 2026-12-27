@@ -1,6 +1,6 @@
 """Deterministic, local source planning. Planning never executes an observation."""
 from dataclasses import dataclass
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from datetime import datetime
 import json
 import os
@@ -201,6 +201,35 @@ class SourcePlanner:
     def __init__(self, sources, adapters, *, clock=None):
         self.sources, self.adapters = sources, adapters
         self.clock = clock or SystemPhysicalClock()
+
+    def evaluate_failure(self, request, resources, failed_provider, failure):
+        """Assess alternatives without granting permission to execute after a failure."""
+        scope = getattr(failure, "scope", "REQUESTED_RESOURCE")
+        candidates = []
+        for adapter_id in self.adapters.identities():
+            if adapter_id == failed_provider:
+                continue
+            if scope == "SUBRESOURCE":
+                candidates.append({"provider_id": adapter_id, "status": "NOT_APPLICABLE",
+                                   "reason": "SUBRESOURCE_FAILURE", "authorization_references": []})
+                continue
+            isolated = replace(resources, allowed_adapters=frozenset({adapter_id})
+                if resources.allowed_adapters is None or adapter_id in resources.allowed_adapters else frozenset())
+            plan = self.plan(request, isolated)
+            reason = dict(plan.rejected_providers).get(adapter_id, "NO_SOURCE_CAPABILITY")
+            candidates.append({"provider_id": adapter_id,
+                "status": "REVIEW_REQUIRED" if plan.selected_provider == adapter_id else "INELIGIBLE",
+                "reason": "SCOPED_AUTHORIZATION_VERIFIED" if plan.selected_provider == adapter_id else reason,
+                "authorization_references": list(plan.authorization_references)
+                    if plan.selected_provider == adapter_id else []})
+        return {"policy_version": "access-failure-strategy-v1", "failed_provider": failed_provider,
+                "scope": scope, "disposition": getattr(failure, "disposition", "TRANSPORT_FAILURE"),
+                "category": failure.classification.category, "http_status": failure.status,
+                "endpoint": failure.endpoint, "redirect_origins": list(failure.redirects),
+                "headers": failure.headers, "retry_after_seconds": failure.retry_after,
+                "automatic_switch": False,
+                "decision": "PRIMARY_UNAFFECTED" if scope == "SUBRESOURCE" else "RECOVERY_REVIEW_REQUIRED",
+                "alternatives": candidates}
 
     def plan(self, request, resources=PlanningResources(), failures=()):
         now = require_aware_utc(self.clock.now_utc(), "decision_timestamp")

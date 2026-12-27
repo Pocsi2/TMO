@@ -119,7 +119,8 @@ class PlaywrightCapture:
                         await context.route("**/*", self._request_guard().handle)
                         page = await context.new_page()
                         counts = {"page_errors": 0, "console_errors": 0, "failed_resources": 0,
-                                  "failed_subresources": 0}
+                                  "failed_subresources": 0, "subresource_http_errors": 0,
+                                  "subresource_access_denials": []}
                         if self.navigation_observer is not None:
                             def count_error(key):
                                 counts[key] += 1
@@ -130,6 +131,17 @@ class PlaywrightCapture:
                                 if not request.is_navigation_request() or request.frame != page.main_frame:
                                     counts["failed_subresources"] += 1
                             page.on("requestfailed", count_failure)
+                            def count_response(response):
+                                request = response.request
+                                main = request.is_navigation_request() and request.frame == page.main_frame
+                                if not main and response.status >= 400:
+                                    counts["subresource_http_errors"] += 1
+                                    if response.status in {401, 403} and len(counts["subresource_access_denials"]) < 32:
+                                        counts["subresource_access_denials"].append({
+                                            "origin": safe_endpoint(request.url), "status": response.status,
+                                            "scope": "SUBRESOURCE", "disposition": "ACCESS_DENIED",
+                                            "resource_type": request.resource_type})
+                            page.on("response", count_response)
                         session = active_session.get()
                         if session is not None:
                             def resource_event(kind, request, status=None):
@@ -138,8 +150,12 @@ class PlaywrightCapture:
                                                 "main": request.is_navigation_request() and request.frame == page.main_frame}
                                     if status is not None:
                                         evidence["status"] = status
-                                    session.record_safely(kind, Outcome.FAILURE if kind == "resource_failed" else Outcome.SUCCESS,
-                                                   evidence=evidence)
+                                        evidence["scope"] = "MAIN_DOCUMENT" if evidence["main"] else "SUBRESOURCE"
+                                        if status in {401, 403}:
+                                            evidence["disposition"] = "ACCESS_DENIED"
+                                    failed = kind == "resource_failed" or (status is not None and status >= 400)
+                                    session.record_safely(kind, Outcome.FAILURE if failed else Outcome.SUCCESS,
+                                                          evidence=evidence)
                                 except Exception:
                                     session.dropped += 1
                             page.on("request", lambda request: resource_event("resource_requested", request))
@@ -175,7 +191,7 @@ class PlaywrightCapture:
                             raise AccessFailure(response.status, response.url,
                                                 retry_after=retry_after_seconds(headers.get("retry-after"), self.clock.now_utc()),
                                                 redirects=tuple(reversed(redirects)), browser_version=browser.version,
-                                                headers=headers)
+                                                headers=headers, scope="MAIN_DOCUMENT")
                         with stage("rendering", readiness="load"):
                             await page.wait_for_load_state("load", timeout=self.timeout_ms)
                         if self.visible_page_observer is not None:
@@ -607,6 +623,7 @@ class FactualCaptureWorkflow:
                 diagnostic = self._event(request_id, "AccessFailureClassified", {
                     "attempt_id": attempt_id, "endpoint": error.endpoint, "method": "GET",
                     "http_status": error.status, "category": classification.category,
+                    "scope": error.scope, "disposition": error.disposition,
                     "access_state": classification.state, "transient": classification.transient,
                     "retry_after_seconds": error.retry_after,
                     "redirect_origins": list(error.redirects), "browser_version": error.browser_version,

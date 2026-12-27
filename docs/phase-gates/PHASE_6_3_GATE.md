@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -13,8 +13,9 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 6 — Normalized evidence | PASS | User APPROVED checkpoint ed613e4; 144/144 regression. |
 | 7 — Capture fence | PASS | User APPROVED checkpoint afbd925; 149/149 regression. |
 | 8 — Media staging | PASS | User APPROVED checkpoint 07322b3; 154/154 regression. |
-| 9 — Reconciliation integration | PENDING_REVIEW | Typed evidence association and integrity verification; evidence below. |
-| 10–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 9 — Reconciliation integration | PASS | User APPROVED checkpoint 7c06ece; 156/156 regression. |
+| 10 — Failure strategy | PENDING_REVIEW | Scoped diagnostics and policy evaluation; evidence below. |
+| 11–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -86,7 +87,7 @@ Provider evidence is staged with an immutable identity, content hash, byte size,
 
 The focused command `python -m unittest unit.test_media_staging integration.test_observation_orchestrator -q` with `PYTHONPATH=src;tests` passed 11/11. Tests cover interrupted publication, tampering, mismatched provenance, immutable media, reopen verification and idempotent recovery. [Initial regression](PHASE_6_3_MOVEMENT_8_INITIAL_REGRESSION.json) passed 154/154. After strengthening rejection of conflicting published identities, the [final regression](PHASE_6_3_MOVEMENT_8_REGRESSION.json) passed 154/154 with zero failures, errors or skips. Reports record the base commit, working tree, environment and timestamps.
 
-Publication relies on filesystem hard-link support on the target volume. File contents are flushed before publication. Directory metadata durability across sudden power loss depends on the operating system and filesystem. Recovery preserves uncertain execution status and requires explicit review before any further action. No external source was contacted. Movement 8 user APPROVED at 07322b3. Movement 9 awaits independent review. Phase 7 remains BLOCKED.
+Publication relies on filesystem hard-link support on the target volume. File contents are flushed before publication. Directory metadata durability across sudden power loss depends on the operating system and filesystem. Recovery preserves uncertain execution status and requires explicit review before any further action. No external source was contacted. Movement 8 user APPROVED at 07322b3. Movement 9 user APPROVED at 7c06ece. Movement 10 awaits independent review. Phase 7 remains BLOCKED.
 
 ## Movement 9 - reconciliation integration
 
@@ -96,4 +97,14 @@ SQLite migration 8 adds an association between reconciliation records and normal
 
 Focused verification covered typed compatibility, discovery, tampering, restart, migration and historical replay. The first focused run exposed a missing association insert; it was corrected and the focused suite passed. [Initial regression](PHASE_6_3_MOVEMENT_9_INITIAL_REGRESSION.json) passed 156/156. A subsequent change suppresses temporal comparisons for mismatched projections. The [final regression](PHASE_6_3_MOVEMENT_9_REGRESSION.json) records the base commit, working tree, environment and UTC timestamps.
 
-The artifact verifier must be supplied to ReconciliationService for normalized results. No external source was contacted. Movement 9 awaits independent review. Phase 7 remains BLOCKED.
+The artifact verifier must be supplied to ReconciliationService for normalized results. No external source was contacted. Movement 9 user APPROVED at 7c06ece. Movement 10 awaits independent review. Phase 7 remains BLOCKED.
+
+## Movement 10 - access denial and provider failure strategy
+
+HTTP 401 and 403 are recorded as ACCESS_DENIED with scoped diagnostics, filtered response headers and redirect origins. Browser subresource denials are recorded separately and do not invalidate a successfully rendered main document. Forensic assessment excludes incidental subresource errors from primary failure decisions.
+
+The planner evaluates each alternative against exact evidence type, source authorization, endpoint scope, resources and health. A compatible authorized alternative receives REVIEW_REQUIRED. The decision never grants an automatic switch after denial. The orchestrator persists the evaluation with causal linkage, including for historical denial evidence. Existing one-shot capture fences remain in force.
+
+Focused tests cover a real local Chromium page with a denied image, a denied main document, authorized and unauthorized alternatives, redaction and no second provider invocation. An initial focused browser test exposed missing allowlist fields; the allowlist now preserves only fixed scope and disposition values. [Initial regression](PHASE_6_3_MOVEMENT_10_INITIAL_REGRESSION.json) passed 157/157. After refining the subresource decision, the [final regression](PHASE_6_3_MOVEMENT_10_REGRESSION.json) passed 157/157 with zero failures, errors or skips. Reports record the base commit, working tree, environment and UTC timestamps.
+
+Automatic fallback after denial remains prohibited. A reviewed alternative is a candidate for an explicit recovery policy, and the current fence does not authorize cross-provider recapture. No external source was contacted. Movement 10 awaits independent review. Phase 7 remains BLOCKED.

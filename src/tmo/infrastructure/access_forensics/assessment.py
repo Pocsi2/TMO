@@ -23,7 +23,7 @@ def assess_failure(origin, records):
                     and isinstance(r.evidence.get("status"), int) and r.evidence["status"] >= 400), None)
     if failure is None:
         failure = next((r for r in records if r.outcome.value in {"FAILURE", "TIMEOUT"}
-                        and (r.stage != "resource_failed" or r.evidence.get("main") is True)), None)
+                        and (r.stage not in {"resource_failed", "resource_response"} or r.evidence.get("main") is True)), None)
     if failure is None:
         return None
     stage = failure.stage if re.fullmatch(r"[a-z_]{1,64}", failure.stage) else "unknown"
