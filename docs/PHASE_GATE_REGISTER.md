@@ -2,8 +2,8 @@
 
 | Phase | Name | Status | Review decision | Evidence |
 |---:|---|---|---|---|
-| 0 | Repository discovery | `PENDING_REVIEW` | `PENDING` | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md); checkpoint `6b1e6e6b1405d2c12590b6124f6f91784f29a33b` |
-| 1 | Architecture | `NOT_STARTED` | `NOT_RECORDED` | Not authorized; Phase 0 has no approved PASS. |
+| 0 | Repository discovery | `PASS` | `APPROVED` — human Project Owner as Team Lead, 2026-12-27 03:57 UTC | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md); branch `feature/phase-00-discovery`; initial checkpoint `6b1e6e6b1405d2c12590b6124f6f91784f29a33b` |
+| 1 | Architecture | `IN_PROGRESS` | `NOT_RECORDED` | Phase 0 PASS authorized automatic advancement; Phase 1 backlog in progress. |
 | 2 | Temporal core | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 3 | Persistence and recovery | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 4 | Deterministic projection | `NOT_STARTED` | `NOT_RECORDED` | — |
