@@ -15,7 +15,7 @@ Link persisted projection and observation artifacts, compare capture time to the
 
 ## Mandatory verification
 
-Evidence: [Phase 6 test run](PHASE_06_RECONCILIATION_TESTS.json), command `python scripts/run_phase06_tests.py`: 63/63 PASS on Windows 10, Python 3.14.11, SQLite 3.50.4, with external network not used. It includes actual local Chromium reconciliation of clean, redirected, and integrity-tampered screenshots plus all earlier regressions. Independent review, remote SHA, and Team Lead decision remain pending.
+Evidence: [Phase 6 test run](PHASE_06_RECONCILIATION_TESTS.json), command `python scripts/run_phase06_tests.py`: 65/65 PASS on Windows 10, Python 3.14.11, SQLite 3.50.4, with external network not used. It includes actual local Chromium reconciliation of clean, redirected, integrity-tampered screenshots, a capture finishing outside its frozen window with signed deviation, bounded integrity verification, and all earlier regressions. The correction checkpoint, fresh independent review, remote SHA, and Team Lead decision remain pending.
 
 ## Known boundary
 

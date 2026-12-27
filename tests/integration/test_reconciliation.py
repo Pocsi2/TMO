@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import threading
+import time
 import unittest
 from datetime import datetime, timedelta, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -40,6 +41,13 @@ class _RedirectFixture(BaseHTTPRequestHandler):
         return
 
 
+class _SlowFixture(_RedirectFixture):
+    def do_GET(self) -> None:
+        if self.path == "/slow":
+            time.sleep(12)
+        super().do_GET()
+
+
 class ReconciliationTests(unittest.TestCase):
     def make_store(self) -> SQLiteEventStore:
         return SQLiteEventStore(ROOT / "work" / f"phase06-reconciliation-{uuid4()}.sqlite")
@@ -74,6 +82,36 @@ class ReconciliationTests(unittest.TestCase):
         events = [item.envelope for item in store.list_events()]
         self.assertEqual([item.event_type for item in events], ["ReconciliationFailed"])
         self.assertEqual(store.get_reconciliation(result.reconciliation_id), result)
+
+    def test_capture_finishing_after_window_reports_signed_temporal_deviation(self) -> None:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), _SlowFixture)
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        try:
+            store = self.make_store()
+            url = f"http://127.0.0.1:{server.server_port}/slow"
+            now = datetime.now(UTC)
+            target = now - timedelta(seconds=20)
+            request = CaptureRequest.create(url, target - timedelta(days=1), target)
+            projected = ProjectionService(store).commit_request(request)
+            capture = _LocalFixtureCapture(MediaStore(ROOT / "work" / f"phase06-late-media-{uuid4()}"),
+                                           server.server_port)
+            capture.timeout_ms = 20_000
+            workflow = FactualCaptureWorkflow(CaptureWorker(capture), store)
+            observation = asyncio.run(workflow.capture_when_due(str(request.request_id), str(uuid4())))
+            self.assertIsNotNone(observation)
+            self.assertTrue(projected.projection.window_end_utc < observation.captured_at_utc)
+            record = ReconciliationService(store).reconcile(str(request.request_id))
+            self.assertEqual(record.outcome, "RECONCILED_WITH_DIFFERENCES")
+            self.assertIn("actual capture timestamp is outside the frozen capture window", record.findings)
+            expected = (observation.captured_at_utc - projected.projection.target_utc).total_seconds()
+            self.assertAlmostEqual(record.temporal_deviation_seconds, expected)
+            self.assertGreater(record.temporal_deviation_seconds, 30)
+            self.assertEqual(store.get_observation(str(request.request_id), observation.attempt_id), observation)
+        finally:
+            server.shutdown()
+            server.server_close()
+            thread.join(timeout=2)
 
     def test_real_capture_redirect_and_integrity_findings_preserve_source_artifacts(self) -> None:
         server = ThreadingHTTPServer(("127.0.0.1", 0), _RedirectFixture)

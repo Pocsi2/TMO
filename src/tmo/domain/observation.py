@@ -36,6 +36,8 @@ class ObservationArtifact:
         for field in ("viewport_width", "viewport_height", "image_width", "image_height", "byte_size"):
             if getattr(self, field) <= 0:
                 raise ValueError(f"{field} must be positive")
+        if self.byte_size > 32 * 1024 * 1024:
+            raise ValueError("observation screenshot must not exceed 32 MiB")
         if self.image_format.upper() != "PNG":
             raise ValueError("factual observations must use PNG screenshots")
         if re.fullmatch(r"[0-9a-f]{64}", self.sha256) is None:

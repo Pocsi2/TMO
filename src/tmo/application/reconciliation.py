@@ -34,13 +34,31 @@ class ReconciliationService:
     @staticmethod
     def _integrity(path: str, expected_size: int, expected_hash: str) -> tuple[bool, tuple[str, ...]]:
         try:
-            content = Path(path).read_bytes()
+            media_path = Path(path)
+            stat = media_path.stat()
         except OSError:
             return False, ("stored screenshot is missing or unreadable",)
         findings = []
-        if len(content) != expected_size:
+        if not media_path.is_file():
+            return False, ("stored screenshot is not a regular file",)
+        if stat.st_size > 32 * 1024 * 1024:
+            return False, ("stored screenshot exceeds the supported 32 MiB integrity-check limit",)
+        if stat.st_size != expected_size:
             findings.append("stored screenshot byte size differs from verified metadata")
-        if hashlib.sha256(content).hexdigest() != expected_hash:
+        digest = hashlib.sha256()
+        total_size = 0
+        try:
+            with media_path.open("rb") as stream:
+                while chunk := stream.read(1024 * 1024):
+                    total_size += len(chunk)
+                    if total_size > 32 * 1024 * 1024:
+                        return False, tuple(findings + ["stored screenshot exceeds the supported 32 MiB integrity-check limit"])
+                    digest.update(chunk)
+        except OSError:
+            return False, tuple(findings + ["stored screenshot became unreadable during verification"])
+        if total_size != expected_size and not findings:
+            findings.append("stored screenshot byte size differs from verified metadata")
+        if digest.hexdigest() != expected_hash:
             findings.append("stored screenshot SHA-256 differs from verified metadata")
         return not findings, tuple(findings)
 
