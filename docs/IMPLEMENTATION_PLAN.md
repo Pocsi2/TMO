@@ -7,3 +7,13 @@ Current checkpoint: Phase 7 `FAIL` following two HTTP 403 responses during the l
 The lifecycle follows the supplied 12-phase sequence: 0 discovery, 1 architecture, 2 temporal core, 3 persistence and recovery, 4 projection, 5 observation, 6 reconciliation, 7 live Time.is integration, 8 long-horizon scheduling, 9 GUI, 10 executable packaging, and 11 release certification.
 
 Current checkpoint: Phases 0–3 are `PASS` with recorded human Team Lead decisions and independent reviews. Phase 4 deterministic projection is `IN_PROGRESS`. See [Phase Gate Register](PHASE_GATE_REGISTER.md) and [Phase 4 backlog](PHASE_04_BACKLOG.md).
+
+## HTTP corrective checkpoint
+
+Complete the Phase 6.1 HTTP resilience review before invoking Phase 7. The previous reconciliation correction and failed live evidence remain preserved.
+
+## HTTP corrective checkpoint
+Phase 6.1 HTTP remains IN_PROGRESS. Fresh local regression passed 73 tests. Resolve the gaps in the HTTP gate report, then obtain independent review and supervisor approval before live Phase 7.
+
+## Phase 6.1 review checkpoint
+HTTP implementation verified locally, 77/77 PASS. Status PENDING_REVIEW. Obtain independent review and supervisor decision before Phase 7.

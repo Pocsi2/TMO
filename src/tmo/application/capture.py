@@ -7,6 +7,8 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from importlib.metadata import version as package_version
 import struct
+import platform
+import time
 from typing import Awaitable, Callable
 from uuid import UUID, uuid4
 
@@ -16,7 +18,10 @@ from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.temporal import CaptureWindow, require_aware_utc
 from tmo.infrastructure.egress_proxy import BrowserRequestGuard, PinnedEgressProxy
 from tmo.infrastructure.media_store import MediaStore
-from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
+from tmo.infrastructure.access_resilience import AccessFailure, RetryPolicy, TransportFailure, transport_category, safe_endpoint, retry_after_seconds
+from tmo.infrastructure.access_resilience.admission import HostAdmission
+from tmo.infrastructure.access_resilience.authorized import AuthorizedSession, AuthorizedAPI
 
 
 class CaptureFailed(RuntimeError):
@@ -37,7 +42,9 @@ class PlaywrightCapture:
     def __init__(self, media_store: MediaStore, *, timeout_ms: int = 15_000,
                  viewport: tuple[int, int] = (1280, 800),
                  clock: PhysicalClock | None = None, max_screenshot_bytes: int = 32 * 1024 * 1024,
-                 visible_page_observer: Callable[[str, str, datetime], None] | None = None) -> None:
+                 visible_page_observer: Callable[[str, str, datetime], None] | None = None,
+                 browser_launched: Callable[[datetime], None] | None = None,
+                 authorized_session: AuthorizedSession | None = None) -> None:
         if not 1 <= timeout_ms <= 120_000 or min(viewport) <= 0 or viewport[0] > 3840 or viewport[1] > 2160:
             raise ValueError("capture timeout or viewport is outside its supported bound")
         if not 1 <= max_screenshot_bytes <= 32 * 1024 * 1024:
@@ -48,6 +55,8 @@ class PlaywrightCapture:
         self.clock = clock or SystemPhysicalClock()
         self.max_screenshot_bytes = max_screenshot_bytes
         self.visible_page_observer = visible_page_observer
+        self.browser_launched = browser_launched
+        self.authorized_session = authorized_session
 
     def _proxy(self) -> PinnedEgressProxy:
         return PinnedEgressProxy()
@@ -77,13 +86,21 @@ class PlaywrightCapture:
                 if not window.contains(started):
                     raise CaptureFailed("capture attempt did not start inside the physical capture window")
                 await on_started(started)
-                browser = await playwright.chromium.launch(
-                    headless=True, proxy={"server": proxy.address},
-                    args=["--disable-quic", "--disable-webrtc", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
-                )
+                try:
+                    browser = await playwright.chromium.launch(
+                        headless=True, proxy={"server": proxy.address},
+                        args=["--disable-quic", "--disable-webrtc", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+                    )
+                except Exception as error:
+                    raise TransportFailure("BROWSER_INITIALIZATION", url) from error
                 result = None
                 try:
-                    context = await browser.new_context(viewport={"width": self.viewport[0], "height": self.viewport[1]})
+                    if self.browser_launched is not None:
+                        self.browser_launched(self.clock.now_utc())
+                    options = {"viewport": {"width": self.viewport[0], "height": self.viewport[1]}}
+                    if self.authorized_session is not None:
+                        options["storage_state"] = self.authorized_session.state_for(url)
+                    context = await browser.new_context(**options)
                     try:
                         await context.route("**/*", self._request_guard().handle)
                         page = await context.new_page()
@@ -91,7 +108,16 @@ class PlaywrightCapture:
                         if response is None:
                             raise CaptureFailed("navigation did not return an HTTP response")
                         if not response.ok:
-                            raise CaptureFailed(f"navigation returned HTTP {response.status} at {response.url}")
+                            headers = await response.all_headers()
+                            redirects = []
+                            previous = response.request.redirected_from
+                            while previous is not None and len(redirects) < 20:
+                                redirects.append(previous.url)
+                                previous = previous.redirected_from
+                            raise AccessFailure(response.status, response.url,
+                                                retry_after=retry_after_seconds(headers.get("retry-after"), self.clock.now_utc()),
+                                                redirects=tuple(reversed(redirects)), browser_version=browser.version,
+                                                headers=headers)
                         await page.wait_for_load_state("load", timeout=self.timeout_ms)
                         if self.visible_page_observer is not None:
                             try:
@@ -142,9 +168,11 @@ class CaptureWorker:
             async with self._lock:
                 return await self.capture_service.capture(request_id, attempt_id, url, window, on_started)
         except Exception as error:
-            if isinstance(error, CaptureFailed):
+            if isinstance(error, (CaptureFailed, AccessFailure)):
                 raise
-            raise CaptureFailed(f"capture attempt {attempt_id} failed: {error}") from error
+            if type(error).__module__.startswith("playwright"):
+                raise TransportFailure(transport_category(str(error)), url) from error
+            raise CaptureFailed(f"capture attempt {attempt_id} failed: {type(error).__name__}") from error
         finally:
             self._pending -= 1
 
@@ -153,10 +181,11 @@ class FactualCaptureWorkflow:
     """Window-gated capture with append-only attempt and artifact events."""
 
     def __init__(self, worker: CaptureWorker, event_store: SQLiteEventStore,
-                 clock: PhysicalClock | None = None) -> None:
+                 clock: PhysicalClock | None = None, *, host_intervals: dict[str, float] | None = None) -> None:
         self.worker = worker
         self.event_store = event_store
         self.clock = clock or SystemPhysicalClock()
+        self.host_intervals = dict(host_intervals or {})
 
     @staticmethod
     def _event(request_id: str, event_type: str, payload: dict[str, object],
@@ -196,9 +225,102 @@ class FactualCaptureWorkflow:
             raise CaptureFailed("persisted schedule does not match the frozen capture-window policy")
         return url, window, schedule_event.envelope.event_id
 
+    def authorize_access_recovery(self, request_id: str, authorization_reference: str) -> None:
+        # References are opaque identifiers supplied by the authorized operator.
+        import re
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", authorization_reference):
+            raise ValueError("a non-secret authorization reference is required")
+        history = [e for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
+        required = next((e for e in reversed(history) if e.envelope.event_type in
+                         {"AccessRecoveryRequired", "AccessRecoveryAuthorized"}), None)
+        if required is None or required.envelope.event_type != "AccessRecoveryRequired":
+            raise CaptureFailed("no access recovery is pending")
+        event = self._event(request_id, "AccessRecoveryAuthorized", {
+            "authorization_reference": authorization_reference, "method": "manual_authorized_retry",
+            "endpoint": required.envelope.payload.get("endpoint"),
+        }, self.clock.now_utc(), causation_id=required.envelope.event_id,
+            idempotency_key=f"access-authorization:{required.envelope.event_id}")
+        self.event_store.append(event, causal_predecessors=(required.envelope.event_id,))
+
+    def run_authorized_api_recovery(self, request_id: str, provider: AuthorizedAPI) -> object:
+        """Retrieve authorized API data separately from factual page capture."""
+        url, _, _ = self._scheduled_request(request_id)
+        provider.validate(url)
+        self.authorize_access_recovery(request_id, provider.authorization_reference)
+        history = [e for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
+        authorization = next(e.envelope for e in reversed(history) if e.envelope.event_type == "AccessRecoveryAuthorized")
+        payload = {"method": "authorized_api", "authorization_reference": provider.authorization_reference,
+                   "endpoint": safe_endpoint(url)}
+        started = self._event(request_id, "AccessRecoveryStarted", payload, self.clock.now_utc(),
+                              causation_id=authorization.event_id)
+        self.event_store.append(started)
+        try:
+            result = provider.execute(url)
+        except Exception:
+            failed = self._event(request_id, "AccessRecoveryFailed", payload, self.clock.now_utc(),
+                                 causation_id=started.event_id)
+            self.event_store.append(failed)
+            raise
+        completed = self._event(request_id, "AccessRecoveryCompleted", payload, self.clock.now_utc(),
+                                causation_id=started.event_id)
+        self.event_store.append(completed)
+        return result
+
     async def capture_when_due(self, request_id: str, attempt_id: str,
                                *, trigger_event_id: UUID | None = None) -> ObservationArtifact | None:
+        url, window, _ = self._scheduled_request(request_id)
+        if not window.contains(self.clock.now_utc()):
+            return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+        admission = HostAdmission(self.event_store, self.clock, intervals=self.host_intervals)
+        endpoint = safe_endpoint(url)
+        while True:
+            try:
+                reservation, delay = admission.reserve(request_id, attempt_id, endpoint, window.end_utc)
+            except PermissionError as error:
+                raise CaptureFailed(str(error)) from error
+            except TimeoutError:
+                return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+            if reservation:
+                break
+            await asyncio.sleep(min(delay, 1))
+        try:
+            return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
+        finally:
+            admission.release(request_id, attempt_id, endpoint, reservation)
+
+    async def _capture_when_due(self, request_id: str, attempt_id: str,
+                                *, trigger_event_id: UUID | None = None) -> ObservationArtifact | None:
         url, window, schedule_event_id = self._scheduled_request(request_id)
+        all_events = self.event_store.list_events()
+        endpoint = safe_endpoint(url)
+        host_decision = next((e for e in reversed(all_events)
+                              if e.envelope.event_type in {"AccessRecoveryRequired", "AccessRecoveryAuthorized"}
+                              and e.envelope.payload.get("endpoint") == endpoint), None)
+        if host_decision and host_decision.envelope.event_type == "AccessRecoveryRequired":
+            raise CaptureFailed("host access recovery requires documented authorization")
+        history = [event for event in all_events
+                   if event.envelope.aggregate_id == request_id]
+        last_denial = next((event for event in reversed(history)
+                            if event.envelope.event_type in {"AccessRecoveryRequired", "AccessRecoveryAuthorized"}), None)
+        if last_denial and last_denial.envelope.event_type == "AccessRecoveryRequired":
+            raise CaptureFailed("access recovery requires documented authorization")
+        completed = next((event for event in reversed(history)
+                          if event.envelope.event_type == "CaptureCompleted"), None)
+        if completed is not None:
+            saved_attempt = completed.envelope.payload.get("attempt_id")
+            observation = self.event_store.get_observation(request_id, str(saved_attempt))
+            if observation is None:
+                raise CaptureFailed("completed capture has no persisted observation")
+            return observation
+        dues = [event for event in history if event.envelope.event_type == "CaptureDue"]
+        if dues:
+            previous_attempt = dues[-1].envelope.payload.get("attempt_id")
+            terminal = any(event.envelope.event_type in {"CaptureFailed", "CaptureWindowMissed"}
+                           and event.envelope.payload.get("attempt_id") == previous_attempt for event in history)
+            if not terminal:
+                raise CaptureFailed("capture attempt is already active or requires recovery")
+            if previous_attempt == attempt_id:
+                raise CaptureFailed("a failed attempt cannot be reused; retry with a new attempt ID")
         due_causation_id = trigger_event_id or schedule_event_id
         due_predecessors = tuple(sorted({schedule_event_id, due_causation_id}, key=str))
         now = self.clock.now_utc()
@@ -216,8 +338,14 @@ class FactualCaptureWorkflow:
         due = self._event(request_id, "CaptureDue", {
             "attempt_id": attempt_id, "due_checked_at_utc": now.isoformat(),
             "window_start_utc": window.start_utc.isoformat(), "window_end_utc": window.end_utc.isoformat(),
-        }, now, causation_id=due_causation_id, idempotency_key=f"capture-due:{attempt_id}")
-        self.event_store.append(due, causal_predecessors=due_predecessors)
+        }, now, causation_id=due_causation_id,
+            idempotency_key=f"capture-claim:{schedule_event_id}:{len(dues) + 1}")
+        try:
+            claim = self.event_store.append(due, causal_predecessors=due_predecessors)
+            if claim.envelope.event_id != due.event_id:
+                raise CaptureFailed("another worker already claimed this capture attempt")
+        except IdempotencyConflict as error:
+            raise CaptureFailed("another worker claimed this capture attempt") from error
         started_event: EventEnvelope | None = None
 
         async def record_started(started_at: datetime) -> None:
@@ -227,6 +355,8 @@ class FactualCaptureWorkflow:
                 "playwright_version": package_version("playwright"),
                 "viewport_width": self.worker.capture_service.viewport[0],
                 "viewport_height": self.worker.capture_service.viewport[1],
+                "authorization_reference": getattr(
+                    getattr(self.worker.capture_service, "authorized_session", None), "authorization_reference", None),
             }, started_at, causation_id=due.event_id)
             self.event_store.append(candidate, causal_predecessors=(due.event_id,))
             started_event = candidate
@@ -250,6 +380,34 @@ class FactualCaptureWorkflow:
                 "attempt_finished_at_utc": failed_at.isoformat(),
             }, failed_at, causation_id=started_event.event_id if started_event else due.event_id)
             self.event_store.append(failed, causal_predecessors=(started_event.event_id if started_event else due.event_id,))
+            if isinstance(error, AccessFailure):
+                classification = error.classification
+                diagnostic = self._event(request_id, "AccessFailureClassified", {
+                    "attempt_id": attempt_id, "endpoint": error.endpoint, "method": "GET",
+                    "http_status": error.status, "category": classification.category,
+                    "access_state": classification.state, "transient": classification.transient,
+                    "retry_after_seconds": error.retry_after,
+                    "redirect_origins": list(error.redirects), "browser_version": error.browser_version,
+                    "response_headers": error.headers, "runtime": platform.python_version(),
+                    "retry_allowed": classification.transient, "authorization_reference": None,
+                }, failed_at, causation_id=failed.event_id)
+                self.event_store.append(diagnostic, causal_predecessors=(failed.event_id,))
+                host_history = self.event_store.list_events()
+                failures = 0
+                for entry in reversed(host_history):
+                    env = entry.envelope
+                    if env.payload.get("endpoint") != error.endpoint:
+                        continue
+                    if env.event_type in {"AccessRecoveryAuthorized", "AccessGranted"}:
+                        break
+                    if env.event_type == "AccessFailureClassified":
+                        failures += 1
+                if not classification.transient or failures >= 3:
+                    required = self._event(request_id, "AccessRecoveryRequired", {
+                        "attempt_id": attempt_id, "category": classification.category, "endpoint": error.endpoint,
+                        "reason": "persistent_denial" if not classification.transient else "circuit_open",
+                    }, failed_at, causation_id=diagnostic.event_id)
+                    self.event_store.append(required, causal_predecessors=(diagnostic.event_id,))
             raise
 
         if started_event is None:
@@ -279,6 +437,12 @@ class FactualCaptureWorkflow:
             EventWrite(verified, (stored.event_id,), media=media),
             EventWrite(completed, (verified.event_id,), observation=observation),
         ))
+        granted = self._event(request_id, "AccessGranted", {
+            "attempt_id": attempt_id, "endpoint": safe_endpoint(url),
+            "access_state": "ACCESS_GRANTED",
+        }, self.clock.now_utc(), causation_id=completed.event_id,
+            idempotency_key=f"access-granted:{attempt_id}")
+        self.event_store.append(granted, causal_predecessors=(completed.event_id,))
         return observation
 
     async def capture_with_retries(self, request_id: str,
@@ -286,10 +450,33 @@ class FactualCaptureWorkflow:
                                    *, first_attempt_id: str | None = None) -> ObservationArtifact | None:
         attempt_id = first_attempt_id or str(uuid4())
         trigger_event_id: UUID | None = None
+        started = time.monotonic()
+        access_policy = RetryPolicy(max_attempts=policy.max_attempts,
+                                    base_seconds=max(0.01, policy.delay_seconds),
+                                    max_seconds=max(30, policy.delay_seconds),
+                                    max_duration_seconds=120)
         for attempt_number in range(1, policy.max_attempts + 1):
             try:
                 return await self.capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
-            except CaptureFailed:
+            except (CaptureFailed, AccessFailure) as error:
+                if not isinstance(error, AccessFailure):
+                    raise  # Unclassified failures have no authorization to retry.
+                if isinstance(error, AccessFailure) and not error.classification.transient:
+                    raise
+                if isinstance(error, AccessFailure) and any(
+                    e.envelope.event_type == "AccessRecoveryRequired"
+                    and e.envelope.aggregate_id == request_id
+                    and e.envelope.payload.get("endpoint") == error.endpoint
+                    for e in self.event_store.list_events()[-1:]
+                ):
+                    raise
+                delay = policy.delay_seconds
+                if isinstance(error, AccessFailure):
+                    delay = access_policy.delay(error.classification, attempt_number,
+                                                time.monotonic() - started,
+                                                int(error.retry_after) if error.retry_after else None)
+                    if delay is None:
+                        raise
                 if attempt_number == policy.max_attempts:
                     raise
                 failed = next((
@@ -301,17 +488,17 @@ class FactualCaptureWorkflow:
                 if failed is None:
                     raise
                 next_attempt_id = str(uuid4())
-                retry_at = self.clock.now_utc() + timedelta(seconds=policy.delay_seconds)
+                retry_at = self.clock.now_utc() + timedelta(seconds=delay)
                 if retry_at > self._scheduled_request(request_id)[1].end_utc:
                     raise
                 retry = self._event(request_id, "CaptureRetryScheduled", {
                     "attempt_id": next_attempt_id, "previous_attempt_id": attempt_id,
                     "attempt_number": attempt_number + 1, "policy_max_attempts": policy.max_attempts,
-                    "retry_at_utc": retry_at.isoformat(), "delay_seconds": policy.delay_seconds,
+                    "retry_at_utc": retry_at.isoformat(), "delay_seconds": delay,
                 }, self.clock.now_utc(), causation_id=failed.envelope.event_id)
                 self.event_store.append(retry, causal_predecessors=(failed.envelope.event_id,))
-                if policy.delay_seconds:
-                    await asyncio.sleep(policy.delay_seconds)
+                if delay:
+                    await asyncio.sleep(delay)
                 attempt_id = next_attempt_id
                 trigger_event_id = retry.event_id
                 continue

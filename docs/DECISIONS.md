@@ -126,3 +126,12 @@ Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records a
 - **Decision:** The explicit Time.is runner uses separate integration coordinates for +150 and +210 seconds. Projection artifacts accept positive horizons up to seven days. Product request admission retains its one-to-seven-day constraint.
 - **Consequence:** The live test can use its specified targets without weakening product request validation.
 - **Status:** Implemented; live capture remains unsuccessful due to HTTP 403.
+
+## HTTP resilience corrective scope
+
+The updated development guide defines Phase 6.1 as HTTP access resilience. The earlier approved reconciliation correction remains recorded in PHASE_06_1_CORRECTIVE_GATE.md. The HTTP scope requires its own supervisor decision.
+
+Implementation classifies HTTP and recognizable transport failures, filters diagnostic URLs to origins, persists access denial and manual authorization references, and blocks further attempts for the affected request until authorization. Transient HTTP retries use bounded backoff and numeric Retry-After. The policy does not bypass access controls.
+
+## Phase 6.1 HTTP boundary
+Keep access classification and retry policy in infrastructure. Persist access decisions alongside capture events. A 403 has unknown cause without additional evidence. No access-control bypass is permitted. Gate approval remains pending.

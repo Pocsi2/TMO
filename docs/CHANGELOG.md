@@ -1,7 +1,13 @@
-# Changelog
+# Project changelog
 
-## Phase 6.1 corrective checkpoint
+## Unreleased
 
-- Added transactional idempotency protection for concurrent identical reconciliation results and a synchronized integration test.
-- Added the corrective regression runner, evidence and supervisor review record.
-- Preserved the failed Time.is live evidence for Phase 7 follow-up.
+- Adopt updated development guide with HTTP access resilience scope.
+- Add HTTP classification, diagnostic persistence, denial handling and bounded retry policies.
+- Record fresh local regression evidence and request Phase 6.1 HTTP supervisor review.
+
+## HTTP corrective verification
+Fresh local verification passed 73 tests. Added AccessGranted event to reset the host failure count after successful capture. Preserved intermediate test failure and updated the event sequence test. Corrective gate remains open.
+
+## Phase 6.1 review checkpoint
+Added transactional host admission, scoped recovery interfaces, redacted response diagnostics, bounded retry handling and tests. Fresh local regression 77/77 PASS. Supervisor review pending.

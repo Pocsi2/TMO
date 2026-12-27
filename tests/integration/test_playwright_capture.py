@@ -107,9 +107,10 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
             observation = await workflow.capture_when_due(request_id, attempt_id)
             self.assertIsNotNone(observation)
             self.assertEqual([event.envelope.event_type for event in event_store.list_events()
-                              if event.envelope.aggregate_id == request_id],
+                              if event.envelope.aggregate_id == request_id
+                              and event.envelope.event_type not in {"AccessAttemptReserved", "AccessAttemptReleased"}],
                              ["CaptureRequested", "CaptureScheduled", "CaptureDue", "CaptureStarted",
-                              "MediaCaptured", "MediaStored", "MediaVerified", "CaptureCompleted"])
+                              "MediaCaptured", "MediaStored", "MediaVerified", "CaptureCompleted", "AccessGranted"])
             self.assertEqual(event_store.get_observation(request_id, attempt_id), observation)
             self.assertEqual(observation.final_url, f"http://127.0.0.1:{server.server_port}/")
             self.assertGreater(observation.byte_size, 100)
@@ -139,9 +140,10 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
         workflow = FactualCaptureWorkflow(CaptureWorker(FailingCapture()), store, SystemPhysicalClock())
         window = CaptureWindow(now - timedelta(seconds=10), now + timedelta(seconds=30))
         _seed_scheduled_request(store, request_id, "https://example.com/", window)
-        with self.assertRaisesRegex(CaptureFailed, "controlled browser failure"):
+        with self.assertRaisesRegex(CaptureFailed, "RuntimeError"):
             await workflow.capture_when_due(request_id, attempt_id)
-        events = [event.envelope for event in store.list_events() if event.envelope.aggregate_id == request_id]
+        events = [event.envelope for event in store.list_events() if event.envelope.aggregate_id == request_id
+                  and event.envelope.event_type not in {"AccessAttemptReserved", "AccessAttemptReleased"}]
         self.assertEqual([event.event_type for event in events], [
             "CaptureRequested", "CaptureScheduled", "CaptureDue", "CaptureStarted", "CaptureFailed",
         ])
@@ -178,7 +180,8 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
 
             async def capture(self, request_id, attempt_id, url, window, on_started):
                 await on_started(datetime.now(timezone.utc))
-                raise RuntimeError("controlled browser failure")
+                from tmo.infrastructure.access_resilience import TransportFailure
+                raise TransportFailure("DNS", url)
 
         from tmo.domain.clocks import SystemPhysicalClock
         now = datetime.now(timezone.utc)
@@ -187,10 +190,12 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
         workflow = FactualCaptureWorkflow(CaptureWorker(FailingCapture()), store, SystemPhysicalClock())
         window = CaptureWindow(now - timedelta(seconds=10), now + timedelta(seconds=30))
         _seed_scheduled_request(store, request_id, "https://example.com/", window)
-        with self.assertRaises(CaptureFailed):
+        from tmo.infrastructure.access_resilience import AccessFailure
+        with self.assertRaises(AccessFailure):
             await workflow.capture_with_retries(request_id,
                 CaptureRetryPolicy(max_attempts=2), first_attempt_id=str(uuid4()))
-        persisted = [item for item in store.list_events() if item.envelope.aggregate_id == request_id]
+        persisted = [item for item in store.list_events() if item.envelope.aggregate_id == request_id
+                     and not item.envelope.event_type.startswith("Access")]
         events = [item.envelope for item in persisted]
         self.assertEqual([item.event_type for item in events], [
             "CaptureRequested", "CaptureScheduled", "CaptureDue", "CaptureStarted", "CaptureFailed", "CaptureRetryScheduled",
@@ -213,7 +218,8 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
 
             async def capture(self, request_id, attempt_id, url, window, on_started):
                 await on_started(datetime.now(timezone.utc))
-                raise RuntimeError("controlled browser failure")
+                from tmo.infrastructure.access_resilience import AccessFailure
+                raise AccessFailure(503, url, retry_after="60")
 
         from tmo.domain.clocks import SystemPhysicalClock
         now = datetime.now(timezone.utc)
@@ -222,12 +228,13 @@ class PlaywrightCaptureTests(unittest.IsolatedAsyncioTestCase):
         window = CaptureWindow(now - timedelta(seconds=10), now + timedelta(seconds=30))
         _seed_scheduled_request(store, request_id, "https://example.com/", window)
         workflow = FactualCaptureWorkflow(CaptureWorker(FailingCapture()), store, SystemPhysicalClock())
-        with self.assertRaises(CaptureFailed):
+        from tmo.infrastructure.access_resilience import AccessFailure
+        with self.assertRaises(AccessFailure):
             await workflow.capture_with_retries(request_id, CaptureRetryPolicy(max_attempts=2, delay_seconds=60))
         event_types = [item.envelope.event_type for item in store.list_events()
                        if item.envelope.aggregate_id == request_id]
         self.assertNotIn("CaptureRetryScheduled", event_types)
-        self.assertEqual(event_types[-1], "CaptureFailed")
+        self.assertIn("CaptureFailed", event_types)
 
 
 class PinnedProxyTests(unittest.IsolatedAsyncioTestCase):

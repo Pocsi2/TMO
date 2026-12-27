@@ -154,3 +154,6 @@ Phase 1 is verified by traceability and independent review, not by claiming appl
 ## 12. Resource requirements and limitations
 
 One browser worker, bounded queue, isolated/closed contexts, lazy screenshot reads, disk-backed artifacts, bounded timeline pagination, and single SQLite writer are architectural requirements. Actual RAM and startup/storage measurements are not yet available; no 4 GB compliance claim is made before executable measurement. Current host has Python 3.14.11 and Playwright 1.58.0; PySide6, pytest, and PyInstaller are not installed at Phase 0.
+
+## HTTP access resilience
+The infrastructure access_resilience package classifies failures and defines bounded retry policies. The capture workflow records access events independently of projection and temporal models. Recovery requires a documented operator reference and preserves the original window. See HTTP_ACCESS_RESILIENCE.md for current limitations.

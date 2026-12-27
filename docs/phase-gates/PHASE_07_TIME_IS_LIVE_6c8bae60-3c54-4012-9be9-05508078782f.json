@@ -1,0 +1,103 @@
+{
+  "anchors_are_same_physical_t0": true,
+  "browser_launch_utc": [
+    "2026-12-27T08:03:23.485568+00:00"
+  ],
+  "captures": [
+    {
+      "attempt_id": "ea790a7c-3f5f-4e30-b787-f68752ca260d",
+      "browser_outcome": "FAIL",
+      "error_message": "HTTP 403 at https://time.is",
+      "error_type": "AccessFailure",
+      "label": "capture_1",
+      "request_id": "d6eeb4e3-458e-4978-bff9-6014236da8c3"
+    },
+    {
+      "attempt_id": "82c82918-c395-425d-aeac-20f64cbc3db2",
+      "browser_outcome": "FAIL",
+      "error_message": "host access recovery requires documented authorization",
+      "error_type": "CaptureFailed",
+      "label": "capture_2",
+      "request_id": "d15ac9d9-9270-466d-babd-a4683c35eb53"
+    }
+  ],
+  "command": "python scripts/run_time_is_reconciliation_e2e.py",
+  "database_path": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\time-is-live-6c8bae60-3c54-4012-9be9-05508078782f\\tmo.sqlite3",
+  "errors": [
+    {
+      "error_type": "AccessFailure",
+      "message": "HTTP 403 at https://time.is",
+      "request_id": "d6eeb4e3-458e-4978-bff9-6014236da8c3"
+    },
+    {
+      "error_type": "CaptureFailed",
+      "message": "host access recovery requires documented authorization",
+      "request_id": "d15ac9d9-9270-466d-babd-a4683c35eb53"
+    }
+  ],
+  "execution_id": "6c8bae60-3c54-4012-9be9-05508078782f",
+  "external_network": "USED \u2014 explicit request to https://time.is/es/",
+  "finished_at_utc": "2026-12-27T08:04:22.628524+00:00",
+  "kind": "explicit live external website integration; excluded from normal unit/integration suite and CI",
+  "no_browser_during_projection": true,
+  "platform": "Windows-10-10.0.19045-SP0",
+  "projection_launch_attempts": [],
+  "projections": [
+    {
+      "label": "capture_1",
+      "projection_id": "e574c15e-a411-4c18-9d0f-09494a3c9973",
+      "request_id": "d6eeb4e3-458e-4978-bff9-6014236da8c3",
+      "state": "PROJECTED",
+      "target_utc": "2026-12-27T08:03:22.516147+00:00",
+      "window_end_utc": "2026-12-27T08:03:52.516147+00:00",
+      "window_start_utc": "2026-12-27T08:03:12.516147+00:00"
+    },
+    {
+      "label": "capture_2",
+      "projection_id": "1417d729-cf65-4c10-8c6f-6fafc866ee37",
+      "request_id": "d15ac9d9-9270-466d-babd-a4683c35eb53",
+      "state": "PROJECTED",
+      "target_utc": "2026-12-27T08:04:22.516147+00:00",
+      "window_end_utc": "2026-12-27T08:04:52.516147+00:00",
+      "window_start_utc": "2026-12-27T08:04:12.516147+00:00"
+    }
+  ],
+  "python_version": "3.14.11",
+  "reconciliations": [
+    {
+      "findings": [
+        "HTTP 403 at https://time.is"
+      ],
+      "outcome": "OBSERVATION_UNAVAILABLE",
+      "reconciliation_id": "badf79fa-2252-4d86-bca7-327cfee3a188",
+      "request_id": "d6eeb4e3-458e-4978-bff9-6014236da8c3",
+      "temporal_deviation_seconds": null
+    },
+    {
+      "findings": [
+        "no completed factual capture exists yet"
+      ],
+      "outcome": "PENDING_OBSERVATION",
+      "reconciliation_id": "713b4d0a-4c0b-400b-a649-0e49c8e62de3",
+      "request_id": "d15ac9d9-9270-466d-babd-a4683c35eb53",
+      "temporal_deviation_seconds": null
+    }
+  ],
+  "restart_recovery": {
+    "additional_browser_launches": 0,
+    "database_reopened": true,
+    "duplicate_capture_count": 0,
+    "observation_count": 0,
+    "projection_count": 2,
+    "reconciliation_count": 2,
+    "recovered_observation_ids": [],
+    "status": "FAIL"
+  },
+  "run_id": "TIME_IS_RECONCILIATION_E2E",
+  "screenshots_are_local_uncommitted_artifacts": true,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T08:00:52.516147+00:00",
+  "status": "FAIL",
+  "t0_utc": "2026-12-27T08:00:52.516147+00:00",
+  "target_url": "https://time.is/es/"
+}

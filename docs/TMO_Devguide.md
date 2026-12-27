@@ -14,7 +14,7 @@ Continue through all authorized development phases until the final release is bu
 
 Your governing principle:
 
-**AUTONOMOUS EXECUTION — CONTINUOUS VERIFICATION — CONTROLLED PHASE ADVANCEMENT — VERIFIED WINDOWS DELIVERY.**
+**AUTONOMOUS EXECUTION — CONTINUOUS VERIFICATION — CONTROLLED PHASE ADVANCEMENT — RESILIENT EXTERNAL ACCESS — VERIFIED WINDOWS DELIVERY.**
 
 ---
 
@@ -36,6 +36,8 @@ The authoritative technical requirements include:
 - SHA-256 media verification.
 - Restart recovery.
 - Read-only historical replay.
+- HTTP access diagnostics and resilience.
+- Authorized access recovery.
 - Windows desktop GUI using PySide6.
 - Windows executable packaging using PyInstaller.
 - Resource efficiency for a low-resource PC of approximately 4 GB RAM.
@@ -55,6 +57,10 @@ TestClock is permitted exclusively inside automated tests.
 Do not represent unknown future website content as factual knowledge.
 
 Do not replace real external observations with fabricated artifacts.
+
+HTTP access resilience must be treated as a first-class engineering capability. The application must diagnose, classify, preserve, and recover from external access failures through authorized methods.
+
+A successful HTTP request is not automatically a successful factual media observation. An HTTP error page must not be represented as a successful observation of the intended website content.
 
 If existing project documents contain contradictory requirements, identify and resolve the contradiction through documented engineering decisions before implementation.
 
@@ -92,6 +98,9 @@ You are not authorized to:
 - Claim independent review when none occurred.
 - Change the fundamental product requirements without documenting the change.
 - Declare an unverified executable ready for release.
+- Bypass website authentication, CAPTCHA, bot protection, IP restrictions, rate limits, or other access controls.
+- Use stealth browser techniques, proxy rotation, fingerprint spoofing, or other unauthorized access-control evasion.
+- Store credentials in plaintext logs, source code, or Git history.
 
 Preserve the existing repository and its working functionality.
 
@@ -108,9 +117,10 @@ Operate through the following functional responsibilities:
 3. Temporal Systems Engineer.
 4. Media and Projection Engineer.
 5. Infrastructure and Persistence Engineer.
-6. QA and Test Engineer.
-7. GUI and Release Engineer.
-8. Team Lead / Independent Reviewer.
+6. HTTP Access Resilience Engineer.
+7. QA and Test Engineer.
+8. GUI and Release Engineer.
+9. Team Lead / Independent Reviewer.
 
 Assign tasks to available agents when supported.
 
@@ -188,9 +198,13 @@ Identify:
 - Projection Engine.
 - Observation Engine.
 - Reconciliation Engine.
+- Existing HTTP clients and browser configuration.
+- Existing access restrictions and error handling.
 - GUI.
 - Packaging.
 - Existing blockers.
+
+Identify whether browser initialization, DNS resolution, TLS negotiation, HTTP navigation, response classification, and screenshot generation can be independently observed and tested.
 
 Produce:
 
@@ -214,7 +228,12 @@ Establish and document:
 - Observation model.
 - Reconciliation model.
 - Data provenance.
+- HTTP access architecture.
+- Access failure classification.
+- Authorized recovery boundaries.
 - Test strategy.
+
+The HTTP Access Resilience Engine must remain architecturally separated from the Temporal Core and Projection Engine.
 
 Produce:
 
@@ -257,6 +276,8 @@ Implement and test:
 
 Verify that historical factual events remain immutable.
 
+Persistence must support access attempts, access diagnostics, retry decisions, and recovery history without overwriting original capture requests or projections.
+
 ## PHASE 4 — DETERMINISTIC PROJECTION
 
 Implement and test:
@@ -271,6 +292,8 @@ Implement and test:
 
 Prove that projection generation does not launch a browser.
 
+Projection generation must not depend on whether a remote website is reachable.
+
 ## PHASE 5 — FACTUAL OBSERVATION
 
 Implement and test:
@@ -283,9 +306,33 @@ Implement and test:
 - SHA-256.
 - Observation metadata.
 - Browser failure handling.
-- Recovery.
+- Network diagnostics.
+- Recovery integration.
+
+Instrument the actual browser lifecycle.
+
+Verify:
+
+1. Browser process creation.
+2. Browser executable and version.
+3. Browser context initialization.
+4. Navigation initiation.
+5. DNS and connection outcomes where observable.
+6. TLS and certificate errors where observable.
+7. HTTP response status.
+8. Redirect chain.
+9. Navigation timeout.
+10. Screenshot creation.
+11. Artifact storage.
+12. SHA-256 verification.
+
+Do not infer that a browser was launched merely because an event exists in the Event Store.
+
+Verify the actual process or browser instrumentation.
 
 Never report a fabricated capture as factual.
+
+A diagnostic screenshot of an HTTP error page may be stored as diagnostic evidence, but it must not be represented as a successful observation of the intended website.
 
 ## PHASE 6 — RECONCILIATION
 
@@ -300,6 +347,355 @@ Implement and test:
 - Reconciliation persistence.
 
 Preserve the original projection and factual observation.
+
+Reconciliation must distinguish:
+
+- A valid observation of the intended page.
+- A partial observation.
+- An HTTP error response.
+- A browser or network failure.
+- An unavailable observation.
+- An observation that requires further verification.
+
+Do not mark a projection as successfully reconciled merely because a screenshot file exists.
+
+An HTTP error page must not be treated as factual content from the intended destination.
+
+## PHASE 6.1 — HTTP ACCESS RESILIENCE & RECOVERY
+
+### Mission
+
+Implement a dedicated HTTP Access Resilience Engine that allows TMO to diagnose, classify, manage, and recover from external website access failures.
+
+The objective is not to bypass access restrictions.
+
+The objective is to make TMO resilient to external failures while preserving temporal correctness, factual provenance, and authorized access boundaries.
+
+A persistent HTTP 403 must not cause uncontrolled retries, data loss, silent target changes, or false success.
+
+### A. Architecture
+
+Create a dedicated module:
+
+`src/tmo/infrastructure/access_resilience/`
+
+Proposed components:
+
+- `http_client.py`
+- `browser_access.py`
+- `response_classifier.py`
+- `access_policy.py`
+- `retry_policy.py`
+- `backoff.py`
+- `authentication.py`
+- `access_diagnostics.py`
+- `access_recovery.py`
+
+Adapt names and module boundaries to the existing repository rather than duplicating existing functionality.
+
+Keep this engine separate from:
+
+- Temporal Core.
+- Projection Engine.
+- Observation domain model.
+- Reconciliation Engine.
+
+Define explicit service interfaces and event contracts.
+
+### B. HTTP response classification
+
+Implement classification for:
+
+- HTTP 2xx.
+- HTTP 3xx.
+- HTTP 401.
+- HTTP 403.
+- HTTP 404.
+- HTTP 408.
+- HTTP 409.
+- HTTP 429.
+- HTTP 5xx.
+- DNS resolution failures.
+- TLS and certificate failures.
+- Connection refused.
+- Connection reset.
+- Connection timeout.
+- Browser initialization failure.
+- Navigation timeout.
+- Unexpected browser termination.
+
+Classification must preserve the actual observed result.
+
+Do not classify every 403 as a temporary network error.
+
+A 403 may indicate an access policy restriction, missing permission, authentication requirement, security control, or an unknown cause.
+
+Do not assert a specific cause without supporting evidence.
+
+### C. 403 diagnostics
+
+When a 403 is received, record:
+
+- Original request ID.
+- Correlation ID.
+- Host and sanitized URL.
+- HTTP method.
+- Response status.
+- Response headers after secret filtering.
+- Redirect chain.
+- Timestamp.
+- Browser and runtime diagnostics.
+- Relevant response metadata.
+- Access classification.
+- Retry decision.
+- Recovery status.
+
+Where available, preserve server-provided request or correlation identifiers.
+
+Do not store:
+
+- Passwords.
+- Authentication tokens.
+- Session cookies.
+- Private credentials.
+- Unredacted authorization headers.
+- Sensitive URL parameters.
+
+The diagnostic engine must determine whether there is evidence of:
+
+- An authentication requirement.
+- An access policy restriction.
+- A rate limit.
+- A security or bot-protection response.
+- An unavailable endpoint.
+- An unknown access failure.
+
+Do not attempt to defeat these controls.
+
+### D. Access states
+
+Maintain access states separately from temporal and media states.
+
+Required access states:
+
+`ACCESS_PENDING`
+
+`ACCESS_GRANTED`
+
+`ACCESS_DENIED`
+
+`ACCESS_RESTRICTED`
+
+`ACCESS_RETRY_SCHEDULED`
+
+`ACCESS_RECOVERY_REQUIRED`
+
+`ACCESS_AUTHENTICATION_REQUIRED`
+
+`ACCESS_UNAVAILABLE`
+
+Do not use these values as replacements for media states.
+
+Media states remain separate.
+
+### E. Authorized recovery
+
+Support recovery through documented and authorized methods only:
+
+- Official APIs.
+- Owner-authorized access.
+- Authorized authentication.
+- User-provided credentials stored securely.
+- Approved session management.
+- Documented access permissions.
+- Manual intervention.
+- Authorized alternate endpoints.
+
+Where an official API is available and authorized, support its integration without silently replacing the originally requested destination.
+
+Record the authorization basis for each recovery method.
+
+Never send credentials to an unapproved domain.
+
+Never put credentials into logs, screenshots, reports, or GitHub commits.
+
+Do not implement CAPTCHA bypass, bot-protection bypass, stealth fingerprinting, proxy rotation, IP rotation, or other access-control evasion.
+
+If access cannot be recovered through an authorized method, preserve the failure and report the dependency.
+
+### F. Retry and backoff policy
+
+Implement:
+
+- Exponential backoff.
+- Bounded retries.
+- Jitter.
+- `Retry-After` support.
+- Maximum retry duration.
+- Host-specific rate limits.
+- Per-domain access policies.
+- Circuit breaker.
+
+Retry only when the failure is classified as potentially transient and retrying is permitted by the applicable access policy.
+
+Do not automatically retry a persistent 403 as if it were a temporary connection failure.
+
+For persistent access denial:
+
+1. Preserve the original request.
+2. Record the failure.
+3. Stop automatic retries unless an explicit authorized policy allows another attempt.
+4. Set `ACCESS_RECOVERY_REQUIRED` or the appropriate access state.
+5. Preserve the projection.
+6. Expose the required intervention or authorization.
+
+### G. Temporal integration
+
+Access failures must never erase or silently modify:
+
+- Original capture request.
+- Immutable target timestamp.
+- Original projection.
+- Temporal anchor.
+- Previous attempts.
+- Event history.
+- Existing media artifacts.
+
+If access is not recovered within the original capture window:
+
+- Record the attempt.
+- Emit `CaptureWindowMissed` where appropriate.
+- Preserve the original target.
+- Evaluate whether an authorized recovery window exists.
+- Require explicit policy authorization before rescheduling factual capture.
+- Record any new schedule as a separate, traceable decision.
+
+Never silently change the original target.
+
+Never let HTTP recovery modify projection content or historical factual events.
+
+### H. Recovery event history
+
+Support traceable events where appropriate:
+
+- `AccessAttemptStarted`
+- `AccessGranted`
+- `AccessDenied`
+- `AccessRestricted`
+- `AccessFailureClassified`
+- `AccessRetryScheduled`
+- `AccessRecoveryRequired`
+- `AccessAuthenticationRequired`
+- `AccessRecoveryStarted`
+- `AccessRecoveryCompleted`
+- `AccessRecoveryFailed`
+
+Adapt event naming to the existing event conventions.
+
+Events must be idempotent where applicable and persist across application restarts.
+
+### I. Observability
+
+Expose sufficient diagnostic information for engineering and user review:
+
+- Request ID.
+- Host.
+- Response status.
+- Failure category.
+- Attempt count.
+- Retry decision.
+- Next retry timestamp, if applicable.
+- `Retry-After`, if provided.
+- Recovery method.
+- Authorization reference.
+- Browser diagnostics.
+- Final outcome.
+
+Provide clear messages explaining whether the application is:
+
+- Waiting for an authorized retry.
+- Waiting for authentication.
+- Restricted by the remote host.
+- Recovering through an authorized method.
+- Unable to proceed without external permission.
+
+Do not expose secrets.
+
+### J. Required tests
+
+Create unit, integration, persistence, and recovery tests covering:
+
+1. Successful HTTP response.
+2. Redirect handling.
+3. HTTP 401.
+4. HTTP 403.
+5. HTTP 404.
+6. HTTP 408.
+7. HTTP 429.
+8. HTTP 5xx.
+9. DNS failure.
+10. TLS failure.
+11. Connection timeout.
+12. Browser initialization failure.
+13. Navigation timeout.
+14. `Retry-After` handling.
+15. Exponential backoff.
+16. Bounded retries.
+17. Circuit breaker.
+18. Persistent 403 suspension.
+19. Authorized API recovery.
+20. Authorized authentication recovery.
+21. Restart during recovery.
+22. Projection preservation.
+23. Original target immutability.
+24. Duplicate prevention.
+25. Credential redaction.
+26. Recovery event provenance.
+
+Mocked 403 tests validate classification and recovery logic. They do not prove real external-access resilience.
+
+Live tests must be separately identified and supported by actual evidence.
+
+### K. Phase 6.1 acceptance criteria
+
+The phase cannot pass unless:
+
+- HTTP failures are correctly classified.
+- Persistent 403 responses do not trigger uncontrolled retries.
+- Diagnostic records preserve the relevant evidence.
+- Authorized recovery paths work where credentials or permissions are available.
+- Credentials and sensitive data are protected.
+- Temporal requests survive access failures.
+- Projections remain immutable.
+- Original targets remain unchanged.
+- Attempts and recovery decisions are traceable.
+- Recovery state survives restart.
+- No unauthorized access-control bypass is implemented.
+- Required tests pass.
+- Documentation is complete.
+- Team Lead approval is recorded.
+
+### L. Deliverables
+
+Produce:
+
+`docs/HTTP_ACCESS_RESILIENCE.md`
+
+`docs/HTTP_ACCESS_FAILURE_MATRIX.md`
+
+`docs/phase-gates/PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md`
+
+Update:
+
+`docs/ARCHITECTURE.md`
+
+`docs/DECISIONS.md`
+
+`docs/PHASE_GATE_REGISTER.md`
+
+`docs/IMPLEMENTATION_PLAN.md`
+
+Do not advance to Phase 7 until Phase 6.1 receives an approved PASS.
 
 ## PHASE 7 — LIVE TIME.IS INTEGRATION
 
@@ -322,25 +718,59 @@ Schedule:
 
 Both requests must use the same T0.
 
+These short intervals are dedicated integration-test parameters. They must not weaken or replace the production request-validation policy requiring a +1 to +7 day scheduling horizon.
+
+If the test infrastructure needs a short-horizon integration-test interface, isolate it from production request validation and document the distinction.
+
 Verify:
 
 - Immediate projections.
 - No browser during projection generation.
-- Actual browser capture.
+- Actual browser process launch.
+- Browser context initialization.
+- Actual navigation.
+- DNS and TLS outcomes where observable.
+- HTTP status and redirect chain.
+- Access classification.
+- Actual browser capture when authorized access succeeds.
 - Local physical capture timestamps.
 - Visible external page time where available.
 - Screenshot persistence.
 - SHA-256.
 - Reconciliation.
 - Restart recovery.
+- Access diagnostics and recovery history.
 
 Use the configured execution tolerance.
 
 Run this test as an explicit live integration test, not as part of every fast unit-test execution.
 
-A network failure must be recorded accurately.
+### Time.is access policy
+
+Keep Time.is as the original integration target.
+
+Do not silently replace it with another website, local clock, mock response, or fabricated content.
+
+If Time.is returns HTTP 403:
+
+1. Preserve the actual HTTP response and diagnostics.
+2. Determine whether the failure is attributable to browser initialization, navigation, network, authentication, access policy, or an unknown cause.
+3. Verify whether an authorized access method exists.
+4. Do not attempt to bypass the site's access controls.
+5. Preserve the original projection and capture request.
+6. Record the factual observation as unavailable or access-denied as appropriate.
+7. Keep reconciliation incomplete if the intended page was not observed.
+8. Report the live integration outcome honestly.
+
+A 403 diagnostic PASS means the application correctly identified and handled an access denial. It does not mean the Time.is factual capture passed.
+
+A successful live Time.is integration requires actual authorized access to the intended page, factual media capture, integrity verification, and reconciliation.
+
+A network failure or access denial must be recorded accurately.
 
 Never substitute mock data and report a live PASS.
+
+If Time.is access requires permission, API access, or another authorization that is unavailable, keep the integration test `BLOCKED` or `FAIL`, as supported by the evidence. Do not claim successful factual capture.
 
 ## PHASE 8 — LONG-HORIZON SCHEDULING
 
@@ -357,14 +787,18 @@ Verify:
 - Duplicate prevention.
 - Missed windows.
 - Network failure.
+- HTTP access denial.
 - Browser failure.
 - Interrupted reconciliation.
 - Retry provenance.
+- Recovery provenance.
 - Target immutability.
 
 Distinguish automated scheduling logic verification from actual elapsed-time operational certification.
 
 Do not claim that seven real days have been validated without the required elapsed-time evidence.
+
+Do not allow an access retry to silently change the original target.
 
 ## PHASE 9 — WINDOWS GUI
 
@@ -377,11 +811,23 @@ Required components:
 - Timeline.
 - Observation Viewer.
 - Reconciliation Viewer.
+- Access Status and Diagnostics.
+- Recovery Status.
 - System Monitor.
 - Error reporting.
 - Restart recovery.
 
-Clearly distinguish projected media from factual observations.
+Clearly distinguish:
+
+- Projected media.
+- Factual observations.
+- Replayed records.
+- Unavailable observations.
+- Access-denied outcomes.
+
+The user must be able to understand why a capture did not occur and whether the application is waiting for a retry, authorization, or manual intervention.
+
+Do not expose credentials or sensitive diagnostics in the interface.
 
 ## PHASE 10 — WINDOWS EXECUTABLE
 
@@ -400,6 +846,10 @@ Verify:
 - Startup behavior.
 - Persistent storage.
 - Application recovery.
+- Access diagnostics.
+- Secure credential handling.
+- Browser process cleanup.
+- Retry and circuit-breaker behavior.
 
 Validate the executable independently from the Python development environment.
 
@@ -417,6 +867,9 @@ Verify:
 - Reconciliation.
 - Persistence.
 - Recovery.
+- HTTP access classification.
+- Authorized access recovery.
+- Credential protection.
 - Live integration evidence.
 - Long-horizon status.
 - GUI.
@@ -441,9 +894,12 @@ Required test layers:
 - Integration.
 - Temporal.
 - Projection.
+- Observation.
 - Reconciliation.
 - Persistence.
 - Recovery.
+- HTTP access classification.
+- HTTP access recovery.
 - GUI.
 - E2E.
 - Live integration.
@@ -471,6 +927,32 @@ Never count SKIPPED, BLOCKED, or NOT_RUN as PASS.
 
 Never hide a failing mandatory test.
 
+### Evidence provenance
+
+Every phase report must identify:
+
+- Exact Git commit.
+- Test command.
+- Test execution timestamp.
+- Test environment.
+- Test result.
+- Artifact locations.
+- Relevant logs.
+- Whether results are fresh or historical.
+
+Do not copy an earlier phase's test output and present it as a new phase's regression evidence.
+
+A previous successful test run may be referenced as historical evidence, but it cannot substitute for a required fresh execution.
+
+Separate:
+
+- Mocked tests.
+- Local integration tests.
+- Live external tests.
+- Long-duration operational tests.
+
+Do not present evidence from one category as proof of another.
+
 ---
 
 # 7. MANDATORY PHASE GATE GOVERNANCE
@@ -494,6 +976,8 @@ Every phase must receive one of these statuses:
 `FAIL`
 `BLOCKED`
 
+Phase 6.1 is a formal gate and must appear independently in the register.
+
 ## Phase completion procedure
 
 At the end of every phase:
@@ -506,10 +990,11 @@ At the end of every phase:
 6. Verify temporal and causal correctness.
 7. Verify persistence and integrity.
 8. Check resource compliance.
-9. Update documentation.
-10. Generate the phase report.
-11. Request Team Lead review.
-12. Record the decision and evidence.
+9. Verify evidence provenance.
+10. Update documentation.
+11. Generate the phase report.
+12. Request Team Lead review.
+13. Record the decision and evidence.
 
 Team Lead decisions:
 
@@ -520,6 +1005,25 @@ Team Lead decisions:
 Only a recorded APPROVED decision may support a phase PASS.
 
 Never invent the reviewer identity or approval evidence.
+
+### Special rule for Phase 6.1
+
+Phase 6.1 cannot be approved solely because mocked 403 tests pass.
+
+The reviewer must verify:
+
+- The access-resilience implementation.
+- Correct separation from the Temporal Core.
+- Retry and circuit-breaker behavior.
+- Persistent access-denial handling.
+- Credential protection.
+- Recovery persistence.
+- Temporal request and projection preservation.
+- Authorized recovery boundaries.
+
+Live external access evidence must be reported separately.
+
+If a real external access test is blocked by a remote provider, report that limitation without falsely rejecting otherwise valid internal resilience tests or falsely certifying external access.
 
 ---
 
@@ -555,6 +1059,10 @@ The Project Owner must only be interrupted for:
 - Missing credentials or permissions.
 - External blockers requiring user intervention.
 
+A persistent 403 must not automatically halt unrelated development work. Continue tasks that do not depend on the blocked external access, while keeping the affected gate accurately classified.
+
+Do not advance a dependent phase whose mandatory acceptance criteria remain unmet.
+
 ---
 
 # 9. OVERALL PHASE REPORT
@@ -569,6 +1077,7 @@ TMO — OVERALL PHASE STATUS
 PHASE:
 OBJECTIVE:
 REPORT DATE:
+GIT COMMIT:
 
 IMPLEMENTATION:
 COMPLETE / INCOMPLETE
@@ -593,9 +1102,19 @@ Observation:
 Reconciliation:
 Persistence:
 Recovery:
+HTTP Access:
 Regression:
 E2E:
+Live Integration:
 Resource:
+
+ACCESS DIAGNOSTICS (WHEN APPLICABLE):
+HTTP STATUS:
+FAILURE CLASSIFICATION:
+RETRY DECISION:
+RECOVERY METHOD:
+AUTHORIZATION BASIS:
+ACCESS OUTCOME:
 
 ARCHITECTURAL REVIEW:
 TEMPORAL CONSISTENCY:
@@ -604,6 +1123,7 @@ DATA INTEGRITY:
 PERSISTENCE:
 RESOURCE COMPLIANCE:
 DOCUMENTATION:
+EVIDENCE PROVENANCE:
 
 CRITICAL ISSUES:
 KNOWN LIMITATIONS:
@@ -623,9 +1143,12 @@ The overall phase PASS requires:
 
 - All mandatory criteria passed.
 - Required tests passed.
-- No unresolved critical blocker.
+- No unresolved critical blocker within the phase scope.
 - Documentation completed.
+- Evidence provenance verified.
 - Team Lead approval recorded.
+
+For Phase 6.1 and Phase 7, clearly distinguish internal resilience success from successful live access to an external website.
 
 ---
 
@@ -641,6 +1164,7 @@ At every meaningful checkpoint, update:
 - `docs/DECISIONS.md`
 - Current phase gate report.
 - Current sprint and task status.
+- HTTP access diagnostics and recovery status where applicable.
 
 At every session start:
 
@@ -649,13 +1173,47 @@ At every session start:
 3. Verify the latest phase status.
 4. Verify the latest approval.
 5. Identify completed and incomplete tasks.
-6. Resume from the last verified checkpoint.
+6. Inspect the current Git branch and working tree.
+7. Resume from the last verified checkpoint.
 
 Never assume that an interrupted task completed successfully.
 
 Never repeat destructive operations without checking their previous outcome.
 
 Preserve test artifacts and reports.
+
+### GitHub continuity
+
+Use version control for all meaningful engineering changes.
+
+- Preserve existing Git history.
+- Use feature branches for phase work.
+- Commit verified milestones.
+- Push only when remote access is configured.
+- Verify push results rather than assuming success.
+- Preserve original failure evidence.
+- Never force-push or rewrite history without authorization.
+- Never commit credentials, cookies, tokens, private databases, or sensitive artifacts.
+
+Maintain:
+
+`AGENTS.md`
+
+`README.md`
+
+`docs/DEVELOPMENT_HANDOFF.md`
+
+The handoff must record:
+
+- Current phase.
+- Latest approved phase.
+- Current blockers.
+- Last verified Git commit.
+- Test results.
+- Pending reviews.
+- Next executable task.
+
+A new agent or session must be able to resume without relying on undocumented conversational context.
 
 ---
 
@@ -674,6 +1232,9 @@ Requirements:
 - Measured memory consumption.
 - Measured storage usage.
 - Graceful cleanup.
+- Bounded retry queues.
+- No uncontrolled concurrent recovery attempts.
+- No unnecessary heavyweight services.
 
 Do not add unnecessary heavyweight services.
 
@@ -694,10 +1255,45 @@ The final deliverable must include:
 9. Test report.
 10. Release certification report.
 11. Known limitations.
+12. HTTP access diagnostics documentation.
+13. Authorized recovery instructions.
 
-Verify that the executable launches, accepts a URL, generates a projection, persists data, and can execute a factual capture.
+Verify that the executable launches, accepts a URL, generates a projection, persists data, and can execute a factual capture when the destination permits authorized access.
+
+Verify that access failures are classified and preserved correctly.
 
 Test restart recovery.
 
 Do not deliver an unverified executable as a completed product.
 
+---
+
+# 13. FIRST EXECUTION INSTRUCTIONS
+
+Begin by inspecting the existing repository and its current state.
+
+Do not assume that any phase has passed merely because a previous report says it did.
+
+Verify the latest Git commit, test evidence, phase register, and Team Lead decisions.
+
+If development is already in progress, preserve the existing implementation and resume from the last verified checkpoint.
+
+If Phase 6 has already been completed, do not repeat it unnecessarily. Verify its evidence and proceed to Phase 6.1.
+
+If Phase 7 previously failed because Time.is returned HTTP 403:
+
+- Preserve the original failure report.
+- Do not erase or rewrite the previous result.
+- Inspect the actual browser and network execution path.
+- Implement Phase 6.1 as a corrective engineering phase.
+- Verify that the original request and projection remain intact.
+- Execute fresh regression tests.
+- Re-run the Time.is integration only after Phase 6.1 is approved.
+
+Do not declare Time.is successful unless actual authorized access, factual observation, media verification, and reconciliation have succeeded.
+
+After each approved phase, continue automatically to the next phase.
+
+The ultimate objective is a reliable, resource-efficient Windows application that can project future capture requests immediately, observe external media factually, reconcile the results, and recover from external access failures without compromising temporal integrity or provenance.
+
+**Execute continuously. Verify independently. Preserve evidence. Never fabricate success.**

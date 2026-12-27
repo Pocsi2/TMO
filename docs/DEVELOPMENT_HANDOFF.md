@@ -22,3 +22,13 @@ Phase 7 live integration failed on two HTTP 403 responses. See [gate report](pha
 - Phase 6 implementation: reconciliation outcomes and schema migration 6 are in place. Full regression is 65/65 PASS, including real local Chromium capture, redirect difference, clean reconciliation, tamper detection, and capture finishing beyond its frozen window with signed temporal deviation.
 - Phase 6 independent review and human Team Lead gate decision are approved.
 - Exact next action: record the Phase 6 Team Lead approval, merge and verify it on `develop`, then implement the explicit Phase 7 live integration workflow without adding it to ordinary CI.
+
+## Updated guide checkpoint
+
+Phase 6.1 HTTP access resilience is PENDING_REVIEW under the updated guide. The prior approved Phase 6.1 covered reconciliation. The HTTP corrective implementation passed 73 local tests. Phase 7 live execution awaits supervisor approval of the HTTP scope. See PHASE_06_1_HTTP_GATE.md.
+
+## Updated guide checkpoint
+Base HEAD 0723d502209c2bd14997d5255d9d8ea4383f5104. The supplied guide matches docs/TMO_Devguide.md by SHA-256. Phase 6.1 HTTP is IN_PROGRESS, with 73 local tests passing. See PHASE_06_1_HTTP_GATE.md for remaining work. Phase 7 live execution awaits approval.
+
+## Phase 6.1 review checkpoint
+HTTP corrective implementation is ready for independent review. Fresh local suite 77/77 PASS. See phase-gates/PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md. Supervisor approval is outstanding; do not run Phase 7 until approved. No live external access was tested.
