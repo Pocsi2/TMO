@@ -48,3 +48,7 @@ Local evidence is in the directory recorded in the JSON. Media and SQLite remain
 The runner uses two child request identities linked by a shared group reference. It does not yet provide an autonomous restart-resume command for a partially completed dual run. Store reopening passed; a process interruption between A and B and after staging still needs dedicated dual-run verification. Existing capture-fence and staging regression tests cover uncertainty and corruption at component level. Do not claim a full gate PASS until these gaps and independent review are resolved.
 
 Run `python scripts/run_phase07_dual.py --execute --output <new-directory>` for a new physical run. Never reuse an existing output directory. Phase 8 remains gated.
+
+## Project Owner decision
+
+Recorded 2026-12-27T22:45:00.947558+00:00. Project Owner APPROVED the Phase 7 checkpoint 9ca6a00. Independent technical review remains PENDING_REVIEW. Interrupted dual-run recovery verification remains outstanding. Overall gate stays PENDING_REVIEW and Phase 8 remains gated.
