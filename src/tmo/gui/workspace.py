@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QMainWindow, QHBoxLayout, QVBoxLayout,
     QLabel, QPushButton, QListWidget, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame)
+    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox)
 from tmo.domain.temporal import CaptureRequest
 from tmo.application.projection_service import ProjectionService
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
@@ -36,7 +36,9 @@ QTableWidget { gridline-color:#2b3a50; }
 def display_payload(payload):
     # Allowlist presentation fields to avoid exposing credentials or raw diagnostics.
     allowed = {"target_utc", "projection_id", "observation_id", "sha256", "outcome",
-               "status", "state", "category", "disposition", "media_path"}
+               "status", "state", "category", "disposition", "media_path", "target_timestamp_utc",
+               "actual_capture_timestamp_utc", "temporal_deviation_seconds", "observation_integrity_status",
+               "projection_id", "failure_reason"}
     result = {k:v for k,v in payload.items() if k in allowed and isinstance(v,(str,int,float,bool))}
     if isinstance(payload.get("original_url"), str):
         result["original_url"] = origin_only(payload["original_url"])
@@ -50,9 +52,10 @@ def label(text, name=None):
 class Workspace(QMainWindow):
     pages = ("Overview", "Capture request", "Timeline", "Projections", "Observations",
              "Reconciliation", "Diagnostics", "Recovery", "System monitor")
-    def __init__(self, store):
+    def __init__(self, store, dispatcher=None):
         super().__init__()
         self.store = store
+        self.dispatcher = dispatcher
         self.setWindowTitle("TMO — Temporal Media Oracle")
         self.resize(1180, 760)
         self.setMinimumSize(850, 560)
@@ -95,6 +98,8 @@ class Workspace(QMainWindow):
         f.addWidget(label("Target UTC · ISO 8601")); self.target = QLineEdit()
         self.target.setText((datetime.now(timezone.utc)+timedelta(days=1,minutes=1)).isoformat(timespec="seconds")); f.addWidget(self.target)
         f.addWidget(label("Production targets must be between 1 and 7 days from submission.","muted"))
+        self.capture_optin = QCheckBox("Authorize physical capture of this public URL at the target time")
+        self.capture_optin.setChecked(False); f.addWidget(self.capture_optin)
         submit = QPushButton("Create projection"); submit.setObjectName("primary"); submit.clicked.connect(self.submit); f.addWidget(submit)
         self.stack.addWidget(form); self.views = []
         for _ in self.pages[2:]:
@@ -102,6 +107,10 @@ class Workspace(QMainWindow):
             table = self.make_table(); v.addWidget(table,1)
             detail = QTextEdit(); detail.setReadOnly(True); detail.setMaximumHeight(180); v.addWidget(detail)
             table.itemSelectionChanged.connect(lambda t=table,d=detail: self.show_detail(t,d))
+            if _ == "Recovery":
+                inspect = QPushButton("Inspect selected capture state")
+                inspect.clicked.connect(lambda checked=False,t=table,d=detail: self.inspect_recovery(t,d))
+                v.addWidget(inspect)
             self.views.append((table,detail)); self.stack.addWidget(panel)
             if _ == "Observations":
                 self.image_preview = label("")
@@ -119,24 +128,56 @@ class Workspace(QMainWindow):
         t.setSelectionBehavior(QTableWidget.SelectRows); return t
     def tick(self):
         self.time.setText(datetime.now(timezone.utc).strftime("%H:%M:%S UTC"))
+        if self.dispatcher: self.dispatcher.poll()
     def fill(self,t,rows):
         t.setRowCount(len(rows))
         for i,row in enumerate(rows):
             for j,value in enumerate(row): t.setItem(i,j,QTableWidgetItem(str(value)))
     def show_detail(self,t,d):
-        if t.currentRow() >= 0 and t.item(t.currentRow(),2): d.setPlainText(t.item(t.currentRow(),2).text())
+        if t.currentRow() >= 0 and t.item(t.currentRow(),2):
+            item = t.item(t.currentRow(),0)
+            cid = item.data(Qt.UserRole) if item else None
+            projection = self.store.get_projection_for_request(cid) if cid else None
+            detail = t.item(t.currentRow(),2).text()
+            if projection:
+                detail = f"Projection target: {projection.target_utc.isoformat()}\nProjection digest: {projection.logical_digest}\nEvidence: {detail}"
+            d.setPlainText(detail)
+    def inspect_recovery(self, table, detail):
+        row = table.currentRow()
+        if row < 0: return
+        item = table.item(row, 0)
+        cid = item.data(Qt.UserRole) if item else None
+        if not cid: return
+        from tmo.infrastructure.capture_fence import CaptureFence
+        from tmo.domain.clocks import SystemPhysicalClock
+        states = [{"capture_id":cid, **CaptureFence(self.store, SystemPhysicalClock()).inspect(cid)}]
+        detail.setPlainText(json.dumps(states, indent=2))
     def preview_image(self, table):
+        import hashlib
+        self.image_preview.clear()
         row = table.currentRow()
         if row < 0 or not table.item(row,2): return
         try:
             payload = json.loads(table.item(row,2).text())
-            path = Path(payload["media_path"])
-            if not path.is_file(): return
-            image = QPixmap(str(path))
-            if not image.isNull():
+            path = payload["media_path"]
+            digest = payload["sha256"]
+            # Only display an artifact referenced by a completed stored capture.
+            match = any(e.envelope.event_type == "CaptureCompleted"
+                and e.envelope.payload.get("media_path") == path
+                and e.envelope.payload.get("sha256") == digest for e in self.store.list_events())
+            if not match:
+                self.image_preview.setText("Unverified artifact"); return
+            with Path(path).open("rb") as stream:
+                data = stream.read(32 * 1024 * 1024 + 1)
+            if len(data) > 32 * 1024 * 1024 or hashlib.sha256(data).hexdigest() != digest:
+                self.image_preview.setText("Integrity check failed"); return
+            image = QPixmap()
+            if image.loadFromData(data, "PNG"):
                 self.image_preview.setPixmap(image.scaled(600, 200, Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            else:
+                self.image_preview.setText("Invalid PNG")
         except (KeyError, ValueError, TypeError, OSError):
-            self.image_preview.clear()
+            self.image_preview.setText("Artifact unavailable")
     def navigate(self,index):
         if index < 0: return
         self.heading.setText(self.pages[index]); self.stack.setCurrentIndex(index); self.refresh()
@@ -153,14 +194,18 @@ class Workspace(QMainWindow):
                    {"FactualCaptureFenceClaimed","FactualCaptureFenceFinished","CaptureScheduled"}]
         for (table,_), kinds in zip(self.views,filters):
             selected = reversed(events) if kinds is None else (e for e in reversed(events) if e.event_type in kinds)
+            selected = list(selected)
             self.fill(table, [(e.occurred_at_utc.isoformat(),e.event_type,json.dumps(display_payload(e.payload),ensure_ascii=False)) for e in selected])
+            for row, event in enumerate(selected):
+                table.item(row,0).setData(Qt.UserRole, event.aggregate_id)
     def submit(self):
         try:
             url = self.url.text().strip(); p = urlsplit(url)
-            if p.scheme not in ("https","http") or not p.hostname or p.username or p.password:
-                raise ValueError("Enter an HTTP(S) URL without credentials.")
+            if p.scheme not in ("https","http") or not p.hostname or p.username or p.password or p.query or p.fragment:
+                raise ValueError("Enter an HTTP(S) URL without credentials, query or fragment.")
             request = CaptureRequest.create(url, datetime.now(timezone.utc), datetime.fromisoformat(self.target.text().strip()))
-            ProjectionService(self.store).commit_request(request)
+            ProjectionService(self.store).commit_request(request, evidence_references=
+                ("desktop:physical-capture-opt-in",) if self.capture_optin.isChecked() else ())
         except (ValueError, TypeError) as error:
             QMessageBox.warning(self,"Request could not be created",str(error)); return
         self.nav.setCurrentRow(0)
@@ -171,5 +216,9 @@ def main():
     root.mkdir(parents=True,exist_ok=True)
     app = QApplication.instance() or QApplication([])
     app.setStyleSheet(STYLE)
-    window = Workspace(SQLiteEventStore(root/"tmo.sqlite3")); window.show()
+    from tmo.gui.dispatcher import DesktopDispatcher
+    store = SQLiteEventStore(root/"tmo.sqlite3")
+    dispatcher = DesktopDispatcher(store, root)
+    app.aboutToQuit.connect(dispatcher.close)
+    window = Workspace(store, dispatcher); window.show()
     return app.exec()

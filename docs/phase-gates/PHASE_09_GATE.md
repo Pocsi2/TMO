@@ -15,3 +15,9 @@ Install with `python -m pip install -e .[desktop]` and launch with `python scrip
 ## Remaining work
 
 Connect the desktop to an operational capture dispatcher and recovery controls, verify the image viewer with real stored evidence, add richer timeline and reconciliation comparison, and verify native Windows accessibility and display scaling. System monitor currently displays recorded scheduling and fence events. This design has no award certification. Independent review and owner approval are pending. Phase 10 remains gated.
+
+## Corrective checkpoint
+
+The reviewer returned RETURN_FOR_CORRECTION for cabfe9c. Preview now requires a completed capture reference and matching SHA-256, loads verified bytes, and clears stale images. The desktop provides explicit per-request capture opt-in, a bounded single-worker dispatcher using the existing browser provider and capture fence, and read-only recovery inspection. Comparison detail displays the original projection target and digest alongside recorded evidence.
+
+[Corrective regression](PHASE_09_CORRECTIVE_FINAL_REGRESSION.json) passed 175/175. Tests cover corrupt and stale previews, navigation and opt-in dispatch selection. No live desktop capture was performed during these tests. Native display scaling, keyboard accessibility and visual quality still need Windows interactive verification. Recovery inspection does not automatically retry uncertain captures. Independent re-review remains pending; Phase 10 is gated.

@@ -15,7 +15,7 @@
 | 6.3 | Multi-provider observation and capture | `PASS` | Project Owner APPROVED and separate AI Team Lead technical review APPROVED at 7e84e3e. Human independent signoff not supplied. | [Gate](phase-gates/PHASE_6_3_GATE.md); [review](phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md) |
 | 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
 | 8 | Long-horizon scheduling | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 88bd7c1. | [Gate](phase-gates/PHASE_08_GATE.md); [review](phase-gates/PHASE_08_INDEPENDENT_REVIEW.md) |
-| 9 | Windows GUI | `IN_PROGRESS` | Desktop workspace initial implementation; 173/173 regression. | [Gate](phase-gates/PHASE_09_GATE.md) |
+| 9 | Windows GUI | `IN_PROGRESS` | Corrective workspace and dispatch implemented; 175/175 regression. Native validation and re-review pending. | [Gate](phase-gates/PHASE_09_GATE.md) |
 | 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 11 | Release certification | `NOT_STARTED` | `NOT_RECORDED` | — |
 
