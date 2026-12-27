@@ -23,7 +23,7 @@ class DualRecoveryTests(unittest.TestCase):
         self.addCleanup(self.temp.cleanup)
         root = Path(self.temp.name)
         self.clock = Clock()
-        self.path = root / "events.sqlite3"
+        self.path = root / "tmo.sqlite3"
         self.store = SQLiteEventStore(self.path, clock=self.clock)
         self.artifacts = ProviderArtifactStore(root / "artifacts")
         self.requests = plan_dual(self.clock)
@@ -94,3 +94,49 @@ class DualRecoveryTests(unittest.TestCase):
         self.assertEqual(state["disposition"], "EXECUTION_UNCERTAIN")
         with self.assertRaises(FenceConflict):
             CaptureFence(self.reopen(), self.clock).claim(str(a.request_id), "browser", a.window)
+    def write_plan(self):
+        import json
+        root = self.path.parent
+        captures = []
+        for r in self.requests:
+            p = self.store.get_projection_for_request(str(r.request_id))
+            captures.append({"capture_id": str(r.request_id), "projection_id": str(p.projection_id),
+                "projection_digest": p.logical_digest, "target_utc": r.target_utc.isoformat()})
+        (root / "report.json").write_text(json.dumps({"anchor_utc": self.requests[0].accepted_at_utc.isoformat(),
+            "captures": captures}), encoding="utf-8")
+        return root
+
+    def test_resume_records_uncertain_and_missed_without_browser(self):
+        import asyncio
+        from scripts.resume_phase07_dual import resume
+        from unittest.mock import Mock
+        a,b = self.requests
+        self.clock.now = a.target_utc
+        CaptureFence(self.store, self.clock).claim(str(a.request_id), "browser", a.window)
+        self.clock.now = b.window.end_utc + timedelta(seconds=1)
+        provider = Mock()
+        factory = Mock(return_value=provider)
+        root = self.write_plan()
+        results = asyncio.run(resume(root, clock=self.clock, provider_factory=factory))
+        self.assertEqual([r["disposition"] for r in results], ["EXECUTION_UNCERTAIN", "MISSED"])
+        provider.observe.assert_not_called()
+        asyncio.run(resume(root, clock=self.clock, provider_factory=factory))
+        events = [e for e in self.reopen().list_events() if e.envelope.event_type == "DualCaptureRecoveryUnresolved"]
+        self.assertEqual(len(events), 2)
+
+    def test_resume_reconciliation_failure_is_unresolved(self):
+        import asyncio
+        from scripts.resume_phase07_dual import resume
+        from unittest.mock import Mock, patch
+        a,b = self.requests
+        self.clock.now = a.target_utc
+        fence = CaptureFence(self.store, self.clock)
+        token = fence.claim(str(a.request_id), "browser", a.window)
+        fence.finish(token, "COMPLETED")
+        self.clock.now = b.window.end_utc + timedelta(seconds=1)
+        with patch("scripts.resume_phase07_dual.ReconciliationService") as service:
+            service.return_value.reconcile.return_value = Mock(outcome="INTEGRITY_FAILURE")
+            results = asyncio.run(resume(self.write_plan(), clock=self.clock, provider_factory=Mock()))
+        self.assertEqual(results[0]["disposition"], "RECONCILIATION_UNRESOLVED")
+        self.assertEqual(results[1]["disposition"], "MISSED")
+
