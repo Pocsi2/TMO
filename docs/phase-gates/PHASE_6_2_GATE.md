@@ -1,6 +1,6 @@
 # Phase 6.2 — Access Forensics gate
 
-Overall `BLOCKED` pending independent final review. Stages 0–8 have user-supplied approvals. Corrective verification addresses the Stage 9 findings. The master prompt requires each stage's approval before advancement.
+Overall `PASS` on user-supplied final `APPROVED` after corrective verification at `c9adaa0`. A separate independent technical review and reviewer identity were not supplied. Stages 0–8 have user-supplied approvals. Corrective verification addresses the Stage 9 findings. The master prompt requires each stage's approval before advancement.
 
 | Stage | Status | Evidence |
 |---|---|---|
@@ -13,7 +13,7 @@ Overall `BLOCKED` pending independent final review. Stages 0–8 have user-suppl
 | 6 — Reporting | PASS | [Stage 6 gate](PHASE_6_2_STAGE_6_GATE.md), 97/97 local tests PASS |
 | 7 — Performance and reliability | PASS | [Stage 7 gate](PHASE_6_2_STAGE_7_GATE.md), 99/99 local tests and benchmark PASS |
 | 8 — Harness | PASS | [Stage 8 gate](PHASE_6_2_STAGE_8_GATE.md) |
-| 9 — Final review | BLOCKED | [Corrective gate](PHASE_6_2_CORRECTIVE_GATE.md), 101/101 tests PASS; independent review pending |
+| 9 — Final review | PASS | User-supplied final APPROVED; [corrective gate](PHASE_6_2_CORRECTIVE_GATE.md), 101/101 tests PASS. Separate technical reviewer identity and findings not supplied. |
 
 Baseline HEAD `518087b08844603329e4cca55aa95c7e83488`. `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_BASELINE_TESTS.json` exited 0, 77 passed, 0 failed or skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. This was the baseline before forensic tests. Stage 5 local regression now passes 94 tests. Stage 7 performance measurements are recorded in the Stage 7 gate. No external capture was executed.
 
@@ -33,7 +33,7 @@ The clean local implementation checkpoint was `9b099585f42ea224e5f504a09f7d1adb5
 
 Final regression passed 99/99 on Windows 10, Python 3.14.11 and SQLite 3.50.4. The harness command exited 0. The Stage 7 benchmark exited 0 with provisional local budgets. Browser CPU and memory, physical disk writes and long-running workloads remain unmeasured.
 
-The [Stage 9 assessment](PHASE_6_2_FINAL_REVIEW.md) records the original gaps. [Corrective verification](PHASE_6_2_CORRECTIVE_GATE.md) and the [scenario matrix](PHASE_6_2_CORRECTIVE_MATRIX.md) document the changes. Final PASS awaits independent review.
+The [Stage 9 assessment](PHASE_6_2_FINAL_REVIEW.md) records the original gaps. [Corrective verification](PHASE_6_2_CORRECTIVE_GATE.md) and the [scenario matrix](PHASE_6_2_CORRECTIVE_MATRIX.md) document the changes. Final user approval subsequently recorded in the corrective gate.
 
 ## Regression evidence index
 
@@ -67,4 +67,4 @@ Additional commands
 
 ## Corrective verification
 
-`python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_CORRECTIVE_REGRESSION.json` exited 0 with 101 passed, 0 failed, 0 errors and 0 skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. The [corrective benchmark](PHASE_6_2_CORRECTIVE_BENCHMARK.json) and harness check exited 0. The [corrective gate](PHASE_6_2_CORRECTIVE_GATE.md) records limits and review status. Independent final review remains pending.
+`python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_CORRECTIVE_REGRESSION.json` exited 0 with 101 passed, 0 failed, 0 errors and 0 skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. The [corrective benchmark](PHASE_6_2_CORRECTIVE_BENCHMARK.json) and harness check exited 0. The [corrective gate](PHASE_6_2_CORRECTIVE_GATE.md) records limits and review status. Final user approval subsequently recorded in the corrective gate.

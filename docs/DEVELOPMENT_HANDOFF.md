@@ -78,3 +78,7 @@ Stage 8 user decision APPROVED recorded. Final regression 99/99 PASS. The final 
 ## Phase 6.2 corrective checkpoint
 
 The user authorized corrective work after the blocked final assessment. Per-fixture assertions and explicit interrupted-attempt recovery are verified locally. Regression 101/101 PASS and benchmark PASS. See [corrective gate](phase-gates/PHASE_6_2_CORRECTIVE_GATE.md). Independent final review is required. Phase 7 remains blocked.
+
+## Phase 7 offline preparation
+
+Phase 6.2 final user approval recorded. Phase 7 projection-only planning is available in `scripts/prepare_phase07_reference.py`. See [offline plan](phase-gates/PHASE_07_OFFLINE_PLAN.json). Live execution is NOT_RUN pending documented permission for automated capture, UTC extraction and retention. Phase 8 remains gated.

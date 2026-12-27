@@ -1,0 +1,25 @@
+{
+  "kind": "PROJECTION_ONLY",
+  "live_execution": "NOT_RUN",
+  "gate": {
+    "status": "BLOCKED",
+    "reason": "Documented permission for automated capture and retention is required",
+    "authorization_reference_present": false,
+    "live_execution": "NOT_RUN"
+  },
+  "anchor_utc": "2026-12-27T18:55:37.877940+00:00",
+  "projections": [
+    {
+      "request_id": "3fcfd7be-de2b-42bc-8db4-baf7261ee0b8",
+      "projection_id": "fa13d3d8-09bb-4798-801e-bb0b8c9672fd",
+      "target_utc": "2026-12-27T18:58:07.877940+00:00",
+      "digest": "a14ca3cc2d3b202e2fa5b18e827603ec8c655a2352be6bbbd5cc8422d64e629d"
+    },
+    {
+      "request_id": "15ebb2e4-b1bc-4022-b1a3-0976b6a3f7ee",
+      "projection_id": "0406f225-619e-4349-867b-b68b868c1259",
+      "target_utc": "2026-12-27T18:59:07.877940+00:00",
+      "digest": "9fdd5c0792f05b512545da764f86c99697edfb07fa99e45bcfa2110169aae3b3"
+    }
+  ]
+}

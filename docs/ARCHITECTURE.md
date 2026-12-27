@@ -166,3 +166,7 @@ The proposed World Clock reference is configured separately from production sche
 Capture and reconciliation use the existing SQLite event store for bounded diagnostic sessions. Browser callbacks and the pinned proxy record structured evidence. Failure fingerprints and assessments distinguish observed facts from unknown causes. The reporter publishes sanitized, derived revisions under the database directory. Event history and factual media remain authoritative. See [the design](PHASE_6_2_ACCESS_FORENSICS.md) and [ADR](decisions/ADR_PHASE_6_2_ACCESS_FORENSICS.md).
 
 Phase 7 requires Phase 6.2 approval and separately documented permission for external access and retention. Time.is failure evidence remains historical.
+
+## Phase 7 planning boundary
+
+The integration-only ReferenceRequest freezes the shared physical anchor and the 150/210-second targets. ProjectionService persists the plan through the existing event store. Production CaptureRequest retains the one-to-seven-day validation. The planning command has no browser or network execution.

@@ -138,3 +138,7 @@ Keep access classification and retry policy in infrastructure. Persist access de
 
 ## Phase 7 replacement reference
 See [ADR](decisions/ADR_PHASE_07_TIME_REFERENCE.md). Time.is is retired and historical failures remain intact.
+
+## Phase 7 offline planning
+
+[Time reference decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) retains the Timeanddate permission gate. Integration-only short-horizon planning is isolated from production validation. Live observation remains NOT_RUN.

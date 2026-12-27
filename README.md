@@ -4,7 +4,7 @@ TMO is a Windows desktop project for deterministic temporal request projections,
 
 ## Current status
 
-TMO includes temporal projections, SQLite persistence, factual browser capture, reconciliation, HTTP access resilience and forensic diagnostics. Phase 6.2 is awaiting final review. Phase 7 remains blocked pending Phase 6.2 approval and documented permission for external capture and retention. See the [phase register](docs/PHASE_GATE_REGISTER.md).
+TMO includes temporal projections, SQLite persistence, factual browser capture, reconciliation, HTTP access resilience and forensic diagnostics. Phase 6.2 has user-supplied final approval. Phase 7 remains blocked pending documented permission for external capture and retention. Offline projection planning is available. See the [phase register](docs/PHASE_GATE_REGISTER.md).
 
 ## Local non-live test suite
 

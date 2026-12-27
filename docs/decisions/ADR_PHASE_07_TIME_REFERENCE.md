@@ -9,3 +9,7 @@ The proposed replacement is [World Clock](https://www.timeanddate.com/worldclock
 The [copyright policy](https://www.timeanddate.com/information/copyright.html) restricts extraction and permanent page storage and requires permission for copying content. The [linking policy](https://www.timeanddate.com/worldclock/linking.html) does not grant capture rights. Robots directives were retrieved, but do not grant storage permission. No permission for automated screenshot retention was supplied. The active configuration remains disabled until documented authorization or a different authorized destination is provided.
 
 After authorization, use one physical T0 and +150/+210 second targets in a dedicated integration interface. Keep production +1 to +7 day validation unchanged. Require actual browser instrumentation, readable UTC, verified screenshots, immutable projections, reconciliation and restart recovery. Record live results separately from historical Time.is failures. Obtain independent review before a gate PASS.
+
+## Current access decision
+
+The published [copyright policy](https://www.timeanddate.com/information/copyright.html) restricts extraction and permanent storage without permission. Linking and robots directives do not establish capture and retention permission. Keep live execution disabled until documented permission is available. Offline planning uses a single physical anchor with offsets of 150 and 210 seconds, isolated from production validation. Historical Time.is records remain unchanged.

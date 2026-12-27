@@ -20,3 +20,7 @@ HTTP implementation verified locally, 77/77 PASS. Status PENDING_REVIEW. Obtain 
 
 ## Corrective Phase 7 checkpoint
 Phase 6.1 awaits independent review. Timeanddate live capture is BLOCKED pending documented permission. See PHASE_07_UNBLOCKING_PLAN.md and the new gate report.
+
+## Phase 7 current checkpoint
+
+Phase 6.2 final user approval recorded. Offline projection planning and local regression are verified. Obtain documented external capture and retention permission before implementing and executing the live integration. Phase 8 remains gated.

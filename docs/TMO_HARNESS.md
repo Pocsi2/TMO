@@ -1177,3 +1177,7 @@ Stages 0–8 have user-supplied approvals. Stage 9 assessment is BLOCKED on docu
 ## Phase 6.2 corrective review
 
 The user authorized corrective work following the blocked assessment. [Corrective evidence](phase-gates/PHASE_6_2_CORRECTIVE_GATE.md) records 101/101 local tests and a passing benchmark. Final independent review remains pending. Phase 7 requires Phase 6.2 PASS and APPROVED and documented permission for external access and retention.
+
+## Current checkpoint — Phase 7
+
+User-supplied final APPROVED records Phase 6.2 PASS at corrective checkpoint c9adaa0. Separate independent technical reviewer identity and findings were not supplied. Phase 7 offline projection planning is available through `python scripts/prepare_phase07_reference.py --plan-local <new-directory>`. The command performs no live capture. Default preflight exits 2 while external permission is missing. Timeanddate capture and retention require documented permission. Phase 7 remains BLOCKED and Phase 8 remains gated. Historical Time.is evidence stays unchanged.
