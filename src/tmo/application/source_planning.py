@@ -100,6 +100,10 @@ class SourceCapabilityRegistry:
         return tuple(sorted((c for c in self._capabilities.values() if c.origin == origin),
                             key=lambda c: (c.priority, c.adapter_id, c.observation_type.value)))
 
+    def minimum_interval_for(self, source_id):
+        return max((c.min_interval_seconds for c in self._capabilities.values() if c.source_id == source_id),
+                   default=0)
+
     def check(self, adapter_id, url, kind):
         try:
             origin = source_origin(url)
@@ -242,6 +246,7 @@ class SourcePlanner:
                 if authorization.state != AuthorizationState.VERIFIED:
                     reason = authorization.state.value
                 else:
+                    endpoints = ()
                     try:
                         endpoints = tuple(provider.authorization_endpoints(request))
                         checks = tuple(self.sources.check(cap.adapter_id, url, request.required_type) for url in endpoints)
@@ -276,6 +281,6 @@ class SourcePlanner:
                         for url in endpoints]) if cap else None
         return SourcePlan(request.capture_id, cap.adapter_id if cap else None, tuple(sorted(rejected.items())),
                           reference, now, self.POLICY_VERSION, cap.source_id if cap else None,
-                          cap.min_interval_seconds if cap else None, retention,
+                          self.sources.minimum_interval_for(cap.source_id) if cap else None, retention,
                           "SELECTED" if cap else "OBSERVATION_UNAVAILABLE",
                           tuple(dict.fromkeys(c.evidence_reference for c in checks)))

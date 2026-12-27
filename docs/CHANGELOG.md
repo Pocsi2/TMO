@@ -26,3 +26,7 @@ Recorded Movement 1 approval. Added HTTP, browser, API, manual and discovery ada
 ## Phase 6.3 — Movement 3
 
 Recorded Movement 2 approval. Added source policy persistence, adapter registry and deterministic source planning with scoped authorization and conservative failure handling.
+
+## Phase 6.3 — Movement 4
+
+Recorded Movement 3 approval. Added durable provider selection, execution claims, source rate admission and evidence verification.

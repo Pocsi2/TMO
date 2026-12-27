@@ -94,3 +94,7 @@ User APPROVED Movement 1 at 31657da. Provider adapters and local tests are ready
 ## Phase 6.3 — Movement 3
 
 Movement 2 user APPROVED. Source registry and deterministic planner are ready for review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 4 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 — Movement 4
+
+Movement 3 user APPROVED. The orchestrator and local tests are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 5 follows approval.

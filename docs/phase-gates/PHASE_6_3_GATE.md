@@ -1,14 +1,15 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
 | 0 — Baseline | PASS | User APPROVED [audit](../audits/PHASE_6_3_BASELINE_AUDIT.md) at checkpoint 52b42c0. |
 | 1 — Provider contract | PASS | User APPROVED checkpoint 31657da; five focused tests and 110/110 regression. |
 | 2 — Providers | PASS | User APPROVED checkpoint ad11e22; 117/117 regression. |
-| 3 — Source registry and planning | PENDING_REVIEW | Registry, policy persistence and deterministic planning; verification below. |
-| 4–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 3 — Source registry and planning | PASS | User APPROVED checkpoint 9ccbb22; 128/128 regression. |
+| 4 — Observation orchestration | PENDING_REVIEW | Durable selection and execution claim; verification below. |
+| 5–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -22,7 +23,7 @@ The protocol and metadata are declarations. A digest field does not verify artif
 
 ## Review
 
-Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 requires an independent decision of APPROVED, REJECTED or RETURN_FOR_CORRECTION. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
+Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 requires an independent decision of APPROVED, REJECTED or RETURN_FOR_CORRECTION. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
 
 ## Movement 2 — provider adapters
 
@@ -38,4 +39,12 @@ The source registry keeps technical capability separate from scoped authorizatio
 
 `python -m unittest unit.test_source_planning -v` with `PYTHONPATH=src;tests` passed 11/11. [Verified regression](PHASE_6_3_MOVEMENT_3_VERIFIED_REGRESSION.json) records the actual command, base commit ad11e22, working tree, environment and UTC timestamps. No external requests were made.
 
-The registry file must be protected by operator-controlled filesystem permissions. Evidence references are declarations requiring human verification. Planning returns rate and retention limits; enforcement of those limits during orchestration and artifact lifecycle remains pending. Selection decisions are not yet durably persisted. No sources are authorized by default. Next action is independent Movement 3 review.
+The registry file must be protected by operator-controlled filesystem permissions. Evidence references are declarations requiring human verification. Planning returns rate and retention limits; enforcement of those limits during orchestration and artifact lifecycle remains pending. Selection decisions are not yet durably persisted. No sources are authorized by default. Movement 3 user APPROVED at 9ccbb22.
+
+## Movement 4 — observation orchestration
+
+The orchestrator checks the persisted projection and physical window, records selection with causal linkage, and claims execution transactionally. Source admission uses a shared SQLite rate reservation. Authorization is rechecked before invocation. Provider evidence, provenance and artifact hashes are verified before recording. Existing results are returned without another capture. Legacy denials and uncertain executions prevent automatic switching. Interrupted claims remain uncertain.
+
+Focused tests passed 7/7 including an actual local HTTP provider. The full regression evidence is in [the verified report](PHASE_6_3_MOVEMENT_4_REGRESSION.json). Tests include reopened stores, mismatched targets and evidence, denied access and duplicate prevention. No external source was contacted.
+
+The orchestrator fence covers calls through this interface. Legacy direct provider entry points still exist. Unified typed persistence, crash recovery across every staging boundary, retention lifecycle and reconciliation integration remain for Movements 5–9. Returned historical evidence is not rehashed on replay; reconciliation must verify stored bytes. No independent Movement 4 decision has been recorded.

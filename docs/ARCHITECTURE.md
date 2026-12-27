@@ -178,3 +178,7 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 ## Source planning
 
 `application/source_planning.py` consumes capability and authorization declarations from `domain/source_policy.py`. Versioned policy files can be saved and loaded explicitly. The planner never performs observation. Returned rate and retention constraints require enforcement by the execution and storage layers in subsequent movements.
+
+## Observation orchestration
+
+`application/observation_orchestrator.py` connects source planning to provider execution. Decisions and claims are append-only SQLite events linked to the projection. Source rate admission uses the existing transactional admission mechanism. The original target remains unchanged. Execution uncertainty requires explicit recovery.

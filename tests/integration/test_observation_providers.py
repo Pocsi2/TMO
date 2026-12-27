@@ -100,6 +100,30 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
     def request(self, path, kind):
         return ProviderRequest(str(uuid4()), self.origin + path, datetime.now(timezone.utc), kind)
 
+    async def test_orchestrated_http_persists_selection_and_evidence(self):
+        from tmo.application.observation_orchestrator import ObservationOrchestrator
+        from tmo.application.source_planning import SourceAdapterRegistry, SourceCapabilityRegistry, SourcePlanner
+        from tmo.domain.source_policy import SourceAuthorization, SourceCapability, TechnicalCapability
+        now = datetime.now(timezone.utc)
+        capture = CaptureRequest.create(self.origin + "/ok", now - timedelta(days=1), now)
+        ProjectionService(self.store).commit_request(capture)
+        sources = SourceCapabilityRegistry(
+            [SourceCapability("fixture", self.origin, "http", "1", Kind.HTTP_DOCUMENT,
+                              TechnicalCapability.SOURCE_ADDRESSABLE, 1, 0.001, 60)],
+            [SourceAuthorization("fixture", "http", Kind.HTTP_DOCUMENT, self.origin + "/ok", False,
+                                 AuthorizationState.VERIFIED, "fixture-permit", retention_seconds=60)])
+        authorize = sources.authorizer("http")
+        self.client.authorize = authorize
+        provider = HttpObservationProvider(self.client, authorize, self.artifacts)
+        adapters = SourceAdapterRegistry([provider])
+        planner = SourcePlanner(sources, adapters)
+        orchestrator = ObservationOrchestrator(self.store, planner, adapters)
+        request = ProviderRequest(str(capture.request_id), capture.original_url, capture.target_utc, Kind.HTTP_DOCUMENT)
+        result = await orchestrator.observe(request)
+        self.assertEqual(result.status, "OBSERVED")
+        self.assertTrue((await orchestrator.observe(request)).reused)
+        self.assertTrue(any(e.envelope.event_type == "ProviderObservationRecorded" for e in self.store.list_events()))
+
     async def test_http_redirect_hash_and_denial(self):
         provider = HttpObservationProvider(self.client, self.authorize, self.artifacts)
         evidence = await provider.observe(self.request("/redirect", Kind.HTTP_DOCUMENT))

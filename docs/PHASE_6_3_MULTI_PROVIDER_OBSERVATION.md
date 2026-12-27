@@ -17,3 +17,7 @@ Adapters are implemented under `infrastructure/observation_providers`. HTTP and 
 ## Movement 3
 
 SourceCapabilityRegistry stores source-specific capabilities and scoped authorizations in an explicit versioned policy file. SourceAdapterRegistry holds local adapters. SourcePlanner returns a deterministic decision, authorization references, rejection reasons and rate/retention limits. Browser authorization is origin-wide; API endpoints require separate permission. Unknown, expired and revoked grants fail closed. A denial or uncertain execution requires recovery review. Decision persistence and runtime enforcement follow in later movements.
+
+## Movement 4
+
+ObservationOrchestrator persists the selection decision and a one-shot execution claim, checks source admission and revalidates authorization. It verifies evidence identity, provenance and artifact integrity before recording the result. Existing claims prevent repeat execution. Unfinished claims remain uncertain pending explicit recovery. Direct legacy interfaces remain available; cross-provider recovery and staging require further work.
