@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 was approved by the user. Movement 14 was approved by the user. Movement 15 awaits final independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PASS. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 was approved by the user. Movement 14 was approved by the user. Movement 15 received separate AI Team Lead technical APPROVED. See [review](PHASE_6_3_INDEPENDENT_REVIEW.md).
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -19,7 +19,7 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 12 — Performance | PASS | User APPROVED checkpoint 0654f60; benchmark and 161/161 regression. |
 | 13 — External validation plan | PASS | User APPROVED checkpoint 6c8cc7d; 163/163 regression. |
 | 14 — Documentation integration | PASS | User APPROVED checkpoint bd97169; 163/163 regression. |
-| 15 — Final assessment | PENDING_REVIEW | Final evidence and independent approval outstanding. |
+| 15 — Final assessment | PASS | Separate AI Team Lead APPROVED; [review](PHASE_6_3_INDEPENDENT_REVIEW.md). |
 
 ## Movement 1 evidence
 
@@ -156,3 +156,7 @@ Movement 14 user APPROVED. The [final assessment](PHASE_6_3_FINAL_REVIEW.md) rec
 ## Project Owner decision
 
 Recorded 2026-12-27T22:24:08.940519+00:00. Project Owner explicitly declared Phase 6.3 APPROVED and requested registration. Reviewed checkpoint: b08cb67c9fc688b138d696d720deb4951fb244de. Decision scope: owner authorization. Independent technical reviewer identity and findings remain unrecorded. Technical gate remains PENDING_REVIEW; Phase 7 remains BLOCKED.
+
+## Current decision
+
+Phase 6.3 PASS with Project Owner approval and separate AI technical review APPROVED at 7e84e3e. Human independent signoff was not supplied. Phase 7 requires its own execution and review. Earlier checkpoint descriptions above are historical.

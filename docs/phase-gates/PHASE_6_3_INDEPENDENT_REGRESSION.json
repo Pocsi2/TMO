@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py C:\\Users\\HP\\AppData\\Local\\Temp\\tmo-independent-review.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T22:33:49.087963+00:00",
+  "git_head": "7e84e3e552c46ec91ef9497644a2b2550f57ec87",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T22:32:15.197447+00:00",
+  "status": "PASS",
+  "tests_run": 163,
+  "working_tree": "?? docs/audits/PHASE_7_HTTPBIN_CONNECTIVITY.json\n"
+}

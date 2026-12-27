@@ -30,9 +30,9 @@ def checks(root=ROOT):
     gate = (root / "docs/phase-gates/PHASE_6_3_GATE.md").read_text(encoding="utf-8")
     harness = (root / "docs/TMO_HARNESS.md").read_text(encoding="utf-8")
     results["phase_7_blocked"] = bool(re.search(r"^\| 7 \|.*`BLOCKED`", register, re.M))
-    results["phase_6_3_pending"] = bool(re.search(r"^\| 6\.3 \|.*`PENDING_REVIEW`", register, re.M))
+    results["phase_6_3_pass"] = bool(re.search(r"^\| 6\.3 \|.*`PASS`", register, re.M))
     results["movement_14_approved"] = bool(re.search(r"^\| 14 .* PASS \| User APPROVED", gate, re.M))
-    results["movement_15_pending"] = bool(re.search(r"^\| 15 .* PENDING_REVIEW ", gate, re.M))
+    results["movement_15_reviewed"] = bool(re.search(r"^\| 15 .* PASS ", gate, re.M)) and (root / "docs/phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md").is_file()
     results["harness_external_boundary"] = all(x in harness for x in
         ("Phase 6.3 PASS", "independent APPROVED", "https://httpbin.org/html", "Phase 8", "no separate permission, formal policy review or retention plan"))
     return results
