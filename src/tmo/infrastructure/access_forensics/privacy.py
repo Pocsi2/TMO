@@ -9,7 +9,7 @@ STAGES = frozenset({"browser_launch", "browser_context", "browser_tls_details", 
     "browser_close", "proxy_dns", "proxy_tcp_connect", "resource_requested", "resource_response", "resource_failed",
     "resource_finished", "page_error", "main_http_response", "access_failure", "capture_failure", "reconciliation",
     "reconciliation_result"})
-ERRORS = frozenset({"TimeoutError", "Error", "OSError", "PermissionError", "ConnectionRefusedError", "ConnectionResetError",
+ERRORS = frozenset({"CancelledError", "TimeoutError", "Error", "OSError", "PermissionError", "ConnectionRefusedError", "ConnectionResetError",
     "gaierror", "SSLError", "SSLCertVerificationError", "MediaIntegrityError", "CaptureFailed", "AccessFailure",
     "TransportFailure", "ValueError", "FileNotFoundError", "PageError", "RuntimeError", "Exception"})
 ENUMS = {"resource_type": {"document", "stylesheet", "image", "media", "font", "script", "texttrack", "xhr", "fetch", "eventsource", "websocket", "manifest", "other"},

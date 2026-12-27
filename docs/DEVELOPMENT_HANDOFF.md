@@ -54,3 +54,7 @@ Stage 2 user decision APPROVED. Stage 3 fingerprint and cause assessment impleme
 ## Phase 6.2 Stage 4 checkpoint
 
 Stage 3 user decision APPROVED recorded. Stage 4 privacy and derived export retention implemented. Fresh local regression 83/83 PASS. Stage 4 awaits review. See phase-gates/PHASE_6_2_STAGE_4_GATE.md. Stages 5–8 and Phase 7 remain gated.
+
+## Phase 6.2 Stage 5 checkpoint
+
+Stage 4 user decision APPROVED recorded. Controlled fixtures and local regression 94/94 PASS. See phase-gates/PHASE_6_2_STAGE_5_GATE.md for the scenario matrix and limitations. Stage 5 awaits review. Stages 6–8 and Phase 7 remain gated.

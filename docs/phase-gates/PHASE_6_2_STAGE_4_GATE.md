@@ -1,6 +1,6 @@
 # Phase 6.2 — Stage 4 privacy and retention
 
-Status `PENDING_REVIEW`. Stage 3 user decision `APPROVED` recorded. Independent reviewer identity was not separately verified.
+Status `PASS`. Stage 4 user decision `APPROVED` received. Stage 3 user decision `APPROVED` recorded. Independent reviewer identity was not separately verified.
 
 Centralized allowlisting filters diagnostic fields at collection and export. URLs are reduced to origins. Derived JSON and Markdown exports use unique names in an explicitly supplied directory. Explicit retention pruning only considers recognized export pairs. Defaults are 30 days and 100 exports. Immutable events and factual media are outside this pruning interface.
 
@@ -10,4 +10,4 @@ Tests exercise synthetic secrets, export sanitization and pruning without touchi
 
 Limitations include operator-managed OS directory permissions and explicit pruning. Full fixture coverage, reporting and performance verification remain scheduled for subsequent stages.
 
-Next permitted action is Team Lead review of Stage 4. Stages 5–8 and Phase 7 remain gated.
+Stage 5 may proceed under the recorded user decision.

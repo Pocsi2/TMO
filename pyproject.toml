@@ -9,6 +9,9 @@ description = "Local-first temporal media observation desktop application"
 requires-python = ">=3.14"
 dependencies = []
 
+[project.optional-dependencies]
+forensic-tests = ["cryptography==50.0.0"]
+
 [tool.setuptools]
 package-dir = {"" = "src"}
 

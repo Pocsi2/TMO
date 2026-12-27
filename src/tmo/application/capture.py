@@ -403,6 +403,10 @@ class FactualCaptureWorkflow:
         try:
             try:
                 observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
+            except asyncio.CancelledError:
+                session.failed = True
+                session.record("capture_failure", Outcome.FAILURE, error_class="CancelledError")
+                raise
             except AccessFailure as error:
                 session.failed = True
                 session.record("access_failure", Outcome.FAILURE, error_class=type(error).__name__,
