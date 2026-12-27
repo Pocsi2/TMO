@@ -1,8 +1,11 @@
-"""Desktop dispatch for explicitly opted-in requests, using the shared capture fence."""
+"""Desktop dispatch with durable outcomes and a single fenced browser worker."""
 from concurrent.futures import ThreadPoolExecutor
 import asyncio
+import time
 from pathlib import Path
+from uuid import uuid4
 from tmo.domain.clocks import SystemPhysicalClock
+from tmo.domain.events import EventEnvelope
 from tmo.domain.provider_contracts import AuthorizationCheck, AuthorizationState, ObservationType, ProviderRequest
 from tmo.domain.temporal import CaptureWindow
 from tmo.infrastructure.capture_fence import CaptureFence
@@ -19,27 +22,45 @@ class DesktopDispatcher:
         self.root = Path(root)
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tmo-capture")
         self.jobs = {}
-        self.errors = {}
+        self.closed = False
+        self.next_poll = 0
+
+    def outcome(self, cid, projection, disposition):
+        key = "desktop-outcome:" + disposition
+        if any(e.envelope.aggregate_id == cid and e.envelope.idempotency_key == key
+               for e in self.store.list_events()):
+            return
+        self.store.append(EventEnvelope(uuid4(), "DesktopDispatchOutcome", cid, 1, self.clock.now_utc(),
+            {"disposition": disposition, "target_utc": projection.target_utc.isoformat(),
+             "window_end_utc": projection.window_end_utc.isoformat()}, cid, idempotency_key=key))
+
     def poll(self):
-        for cid, job in list(self.jobs.items()):
+        if self.closed: return
+        for cid, (job, projection) in list(self.jobs.items()):
             if job.done():
                 try: job.result()
-                except Exception as error: self.errors[cid] = type(error).__name__
+                except Exception: self.outcome(cid, projection, "DISPATCH_FAILED")
                 del self.jobs[cid]
-        if self.jobs: return
+        if self.jobs or time.monotonic() < self.next_poll: return
+        self.next_poll = time.monotonic() + 5
         now = self.clock.now_utc()
-        for stored in self.store.list_events():
+        events = self.store.list_events()
+        terminal = {e.envelope.aggregate_id for e in events if e.envelope.event_type == "DesktopDispatchOutcome"}
+        for stored in events:
             event = stored.envelope
-            if event.event_type != "ProjectionGenerated": continue
+            if event.event_type != "ProjectionGenerated" or event.aggregate_id in terminal: continue
             p = self.store.get_projection_for_request(event.aggregate_id)
             if not p or "desktop:physical-capture-opt-in" not in p.evidence_references: continue
-            window = CaptureWindow(p.window_start_utc, p.window_end_utc)
             cid = event.aggregate_id
-            if not window.contains(now) or CaptureFence(self.store, self.clock).inspect(cid)["state"] != "UNCLAIMED":
-                continue
-            if cid in self.errors: continue
-            self.jobs[cid] = self.pool.submit(self.capture, cid, p)
-            break
+            state = CaptureFence(self.store, self.clock).inspect(cid)["state"]
+            if state != "UNCLAIMED": continue
+            window = CaptureWindow(p.window_start_utc, p.window_end_utc)
+            if now > window.end_utc:
+                self.outcome(cid, p, "WINDOW_MISSED")
+            elif window.contains(now):
+                self.jobs[cid] = (self.pool.submit(self.capture, cid, p), p)
+                break
+
     def capture(self, cid, projection):
         origin = source_origin(projection.original_url)
         def authorize(url, kind):
@@ -52,5 +73,37 @@ class DesktopDispatcher:
                                                    ObservationType.BROWSER_SCREENSHOT)))
         return ReconciliationService(self.store, clock=self.clock, artifact_store=artifacts).reconcile(
             cid, required_type=ObservationType.BROWSER_SCREENSHOT)
+
+    def authorize_recovery(self, cid, reference):
+        """Record an operator decision for a failed, still-open browser capture."""
+        from tmo.application.capture import CaptureWorker, FactualCaptureWorkflow
+        from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture
+        if self.closed or cid in self.jobs:
+            raise ValueError("Dispatcher unavailable")
+        p = self.store.get_projection_for_request(cid)
+        if not p or "desktop:physical-capture-opt-in" not in p.evidence_references:
+            raise ValueError("No opted-in desktop request")
+        window = CaptureWindow(p.window_start_utc, p.window_end_utc)
+        if not window.contains(self.clock.now_utc()) or CaptureFence(self.store, self.clock).inspect(cid)["state"] != "FAILED":
+            raise ValueError("Recovery requires a classified failure within the original window")
+        origin = source_origin(p.original_url)
+        def authorize(url, kind):
+            if kind == ObservationType.BROWSER_SCREENSHOT and source_origin(url) == origin:
+                return AuthorizationCheck(AuthorizationState.VERIFIED, "desktop-opt-in:"+cid)
+            return AuthorizationCheck(AuthorizationState.UNKNOWN)
+        workflow = FactualCaptureWorkflow(CaptureWorker(ScopedPlaywrightCapture(
+            MediaStore(self.root/"media"), authorize, clock=self.clock)), self.store, self.clock)
+        workflow.authorize_access_recovery(cid, reference)
+        def execute():
+            asyncio.run(workflow.capture_when_due(cid, str(uuid4())))
+            return ReconciliationService(self.store, clock=self.clock).reconcile(cid)
+        self.jobs[cid] = (self.pool.submit(execute), p)
+
     def close(self):
+        self.closed = True
+        for cid, (job, projection) in list(self.jobs.items()):
+            if job.cancel(): self.outcome(cid, projection, "SHUTDOWN_UNSTARTED")
+            elif job.done():
+                try: job.result()
+                except Exception: self.outcome(cid, projection, "DISPATCH_FAILED")
         self.pool.shutdown(wait=False, cancel_futures=True)

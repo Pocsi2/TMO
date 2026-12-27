@@ -1,0 +1,38 @@
+[
+  {
+    "platform": "windows",
+    "scale_factor": "1",
+    "device_pixel_ratio": 1.0,
+    "pages": 9,
+    "navigation_focus": true,
+    "width": 900,
+    "height": 600
+  },
+  {
+    "platform": "windows",
+    "scale_factor": "1.25",
+    "device_pixel_ratio": 1.25,
+    "pages": 9,
+    "navigation_focus": true,
+    "width": 900,
+    "height": 600
+  },
+  {
+    "platform": "windows",
+    "scale_factor": "1.5",
+    "device_pixel_ratio": 1.5,
+    "pages": 9,
+    "navigation_focus": true,
+    "width": 900,
+    "height": 600
+  },
+  {
+    "platform": "windows",
+    "scale_factor": "2",
+    "device_pixel_ratio": 2.0,
+    "pages": 9,
+    "navigation_focus": true,
+    "width": 900,
+    "height": 560
+  }
+]

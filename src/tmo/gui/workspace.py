@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QMainWindow, QHBoxLayout, QVBoxLayout,
     QLabel, QPushButton, QListWidget, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox)
+    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox, QInputDialog)
 from tmo.domain.temporal import CaptureRequest
 from tmo.application.projection_service import ProjectionService
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
@@ -38,7 +38,7 @@ def display_payload(payload):
     allowed = {"target_utc", "projection_id", "observation_id", "sha256", "outcome",
                "status", "state", "category", "disposition", "media_path", "target_timestamp_utc",
                "actual_capture_timestamp_utc", "temporal_deviation_seconds", "observation_integrity_status",
-               "projection_id", "failure_reason"}
+               "projection_id", "failure_reason", "target_utc", "window_end_utc"}
     result = {k:v for k,v in payload.items() if k in allowed and isinstance(v,(str,int,float,bool))}
     if isinstance(payload.get("original_url"), str):
         result["original_url"] = origin_only(payload["original_url"])
@@ -111,6 +111,12 @@ class Workspace(QMainWindow):
                 inspect = QPushButton("Inspect selected capture state")
                 inspect.clicked.connect(lambda checked=False,t=table,d=detail: self.inspect_recovery(t,d))
                 v.addWidget(inspect)
+                verify = QPushButton("Verify staged evidence")
+                verify.clicked.connect(lambda checked=False,t=table,d=detail: self.verify_recovery(t,d))
+                v.addWidget(verify)
+                recover = QPushButton("Authorize eligible recovery")
+                recover.clicked.connect(lambda checked=False,t=table,d=detail: self.authorize_recovery(t,d))
+                v.addWidget(recover)
             self.views.append((table,detail)); self.stack.addWidget(panel)
             if _ == "Observations":
                 self.image_preview = label("")
@@ -152,6 +158,35 @@ class Workspace(QMainWindow):
         from tmo.domain.clocks import SystemPhysicalClock
         states = [{"capture_id":cid, **CaptureFence(self.store, SystemPhysicalClock()).inspect(cid)}]
         detail.setPlainText(json.dumps(states, indent=2))
+    def authorize_recovery(self, table, detail):
+        row = table.currentRow()
+        item = table.item(row, 0) if row >= 0 else None
+        cid = item.data(Qt.UserRole) if item else None
+        if not cid or not self.dispatcher: return
+        reference, ok = QInputDialog.getText(self, "Authorize recovery",
+            "Non-secret authorization reference for this failed capture")
+        if not ok: return
+        try:
+            self.dispatcher.authorize_recovery(cid, reference)
+            detail.setPlainText("Authorized recovery submitted within the original window.")
+        except (ValueError, RuntimeError) as error:
+            detail.setPlainText("Recovery unavailable: " + type(error).__name__)
+    def verify_recovery(self, table, detail):
+        row = table.currentRow()
+        item = table.item(row, 0) if row >= 0 else None
+        cid = item.data(Qt.UserRole) if item else None
+        if not cid: return
+        from tmo.infrastructure.capture_fence import CaptureFence
+        from tmo.domain.clocks import SystemPhysicalClock
+        from tmo.infrastructure.observation_providers.artifacts import ProviderArtifactStore
+        if not self.dispatcher:
+            detail.setPlainText("Desktop dispatcher unavailable"); return
+        try:
+            fence = CaptureFence(self.store, SystemPhysicalClock())
+            manifest = fence.recover_media(cid, ProviderArtifactStore(self.dispatcher.root/"artifacts"))
+            detail.setPlainText("Verified staged SHA-256: " + manifest["artifact_sha256"])
+        except (ValueError, OSError, KeyError):
+            detail.setPlainText("No verifiable staged evidence. No capture was retried.")
     def preview_image(self, table):
         import hashlib
         self.image_preview.clear()
@@ -189,8 +224,8 @@ class Workspace(QMainWindow):
         self.summary.setText(f"{len(projections)} projections     ·     {len(events)} recorded events     ·     Local event store")
         self.fill(self.table, [(e.payload.get("target_utc",""),"Projected",origin_only(e.payload.get("original_url",""))) for e in reversed(projections)])
         filters = [None, {"ProjectionGenerated"}, {"MediaCaptured","CaptureCompleted"}, {"ProjectionReconciled"},
-                   {"AccessFailureClassified","AccessRecoveryRequired","ForensicSessionCompleted"},
-                   {"CaptureFailed","DualCaptureRecoveryUnresolved","FactualCaptureFenceFinished"},
+                   {"AccessFailureClassified","AccessRecoveryRequired","ForensicSessionCompleted","DesktopDispatchOutcome"},
+                   {"CaptureFailed","DualCaptureRecoveryUnresolved","FactualCaptureFenceFinished","DesktopDispatchOutcome"},
                    {"FactualCaptureFenceClaimed","FactualCaptureFenceFinished","CaptureScheduled"}]
         for (table,_), kinds in zip(self.views,filters):
             selected = reversed(events) if kinds is None else (e for e in reversed(events) if e.event_type in kinds)

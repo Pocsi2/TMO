@@ -25,3 +25,11 @@ The reviewer returned RETURN_FOR_CORRECTION for cabfe9c. Preview now requires a 
 ## Expert corrective plan
 
 The reviewer and Windows/Qt expert recommendations are incorporated into the Harness and DevGuide. Execute P0 through P3, record test evidence and request independent re-review. Phase 9 remains IN_PROGRESS.
+
+## Expert corrective execution
+
+Dispatcher failures, missed windows and unstarted shutdown outcomes now persist as deduplicated events and appear in Diagnostics and Recovery. Recovery offers staged evidence verification and explicit authorization for classified failed captures within their original window through the existing workflow and fence. Uncertain captures cannot be retried.
+
+The dispatcher uses one worker and bounded polling. [Regression](PHASE_09_EXPERT_REGRESSION.json) passed 177/177. [Native Qt smoke](PHASE_09_NATIVE_SMOKE.json) ran the Windows platform at Qt scale factors 1, 1.25, 1.5 and 2, checking page navigation, focus and resizing. The native overview was visually inspected.
+
+Qt scale-factor probes do not certify Windows display settings or screen-reader operation. Manual keyboard-only and assistive-technology verification, live desktop recovery and independent re-review remain pending. Phase 9 stays IN_PROGRESS and Phase 10 remains gated.
