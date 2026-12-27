@@ -58,3 +58,7 @@ Recorded Movement 9 approval. Added scoped access diagnostics and auditable prov
 ## Phase 6.3 - Movement 11
 
 Recorded Movement 10 approval. Added scenario matrix runner, transport and provider failure cases, and read-only history views.
+
+## Phase 6.3 - Movement 12
+
+Recorded Movement 11 approval. Added the sequential Windows resource benchmark and local measurements.

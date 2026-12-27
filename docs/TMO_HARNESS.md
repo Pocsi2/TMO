@@ -1206,3 +1206,5 @@ Movement 8 user APPROVED at 07322b3. Movement 9 typed reconciliation awaits inde
 Movement 9 user APPROVED at 7c06ece. Movement 10 failure classification and alternative evaluation await independent review. Preserve main-document and subresource distinctions. Denial never authorizes automatic provider switching. Phase 7 remains blocked.
 
 Movement 10 user APPROVED at c462aa8. Movement 11 controlled scenario matrix awaits independent review. Run python scripts/run_phase_6_3_matrix.py for scenario evidence. Local fixtures do not authorize external access. Phase 7 remains blocked.
+
+Movement 11 user APPROVED at 92e688f. Movement 12 Windows benchmark awaits independent review. Default to one browser worker and sequential providers. Phase 7 remains blocked.

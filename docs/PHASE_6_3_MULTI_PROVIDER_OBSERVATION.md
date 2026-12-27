@@ -49,3 +49,7 @@ Access failure diagnostics distinguish main documents from subresources. Source 
 ## Movement 11
 
 The controlled matrix records actual test results for each required scenario. Browser tests use local Chromium, HTTP tests use local fixtures or injected transport failures, and history seek and replay are read-only. External validation remains separately gated.
+
+## Movement 12
+
+The loopback benchmark measures sequential provider latency, Python allocations, sampled Windows process-tree working sets, browser stages, SQLite appends, staging and recovery. Keep one browser worker by default. External latency and sustained load remain unmeasured.
