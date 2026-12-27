@@ -54,7 +54,8 @@ class ProviderCapabilities:
 
     def supports(self, required: ObservationType) -> bool:
         """Evidence types match exactly. Discovery and structured data cannot replace screenshots."""
-        return required != ObservationType.UNAVAILABLE and required in self.observation_types
+        from tmo.domain.evidence_types import satisfies
+        return any(satisfies(required, actual) for actual in self.observation_types)
 
 
 @dataclass(frozen=True, slots=True)

@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -8,8 +8,9 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 1 — Provider contract | PASS | User APPROVED checkpoint 31657da; five focused tests and 110/110 regression. |
 | 2 — Providers | PASS | User APPROVED checkpoint ad11e22; 117/117 regression. |
 | 3 — Source registry and planning | PASS | User APPROVED checkpoint 9ccbb22; 128/128 regression. |
-| 4 — Observation orchestration | PENDING_REVIEW | Durable selection and execution claim; verification below. |
-| 5–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 4 — Observation orchestration | PASS | User APPROVED f8af42c; 135/135 regression. |
+| 5 — Observation type system | PENDING_REVIEW | Type compatibility and byte/provenance validation; verification below. |
+| 6–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -23,7 +24,7 @@ The protocol and metadata are declarations. A digest field does not verify artif
 
 ## Review
 
-Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 requires an independent decision of APPROVED, REJECTED or RETURN_FOR_CORRECTION. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
+Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 user APPROVED at f8af42c. Movement 5 requires an independent decision of APPROVED, REJECTED or RETURN_FOR_CORRECTION. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
 
 ## Movement 2 — provider adapters
 
@@ -47,4 +48,12 @@ The orchestrator checks the persisted projection and physical window, records se
 
 Focused tests passed 7/7 including an actual local HTTP provider. The full regression evidence is in [the verified report](PHASE_6_3_MOVEMENT_4_REGRESSION.json). Tests include reopened stores, mismatched targets and evidence, denied access and duplicate prevention. No external source was contacted.
 
-The orchestrator fence covers calls through this interface. Legacy direct provider entry points still exist. Unified typed persistence, crash recovery across every staging boundary, retention lifecycle and reconciliation integration remain for Movements 5–9. Returned historical evidence is not rehashed on replay; reconciliation must verify stored bytes. No independent Movement 4 decision has been recorded.
+The orchestrator fence covers calls through this interface. Legacy direct provider entry points still exist. Unified typed persistence, crash recovery across every staging boundary, retention lifecycle and reconciliation integration remain for Movements 5–9. Returned historical evidence is not rehashed on replay; reconciliation must verify stored bytes. Movement 4 user APPROVED at f8af42c.
+
+## Movement 5 — observation types
+
+The type policy requires exact matching. Browser and manual screenshots remain distinct, and discovery cannot satisfy factual page requirements. The orchestrator validates PNG bytes, dimensions and type-specific provenance. Browser navigation timestamps and successful main-document status are required. HTTP, API and search each require their own metadata. Existing historical browser records are unchanged.
+
+Focused verification passed 11/11 including real local Chromium. The compatibility matrix covers all 36 type pairs. [Regression](PHASE_6_3_MOVEMENT_5_REGRESSION.json) records the full local suite, base commit f8af42c, environment and UTC timestamps. No external requests were made.
+
+Validation checks declared provenance and image structure. It cannot independently prove an operator's statement or a remote source's identity. Normalized persistence and reconciliation remain for Movements 6 and 9. Team Lead decision for Movement 5 is NOT_RECORDED.

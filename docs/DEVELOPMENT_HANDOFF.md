@@ -98,3 +98,7 @@ Movement 2 user APPROVED. Source registry and deterministic planner are ready fo
 ## Phase 6.3 — Movement 4
 
 Movement 3 user APPROVED. The orchestrator and local tests are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 5 follows approval.
+
+## Phase 6.3 — Movement 5
+
+Movement 4 user APPROVED. Type compatibility and evidence validation are ready for independent review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 6 follows approval.

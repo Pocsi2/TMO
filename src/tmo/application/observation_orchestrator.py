@@ -13,6 +13,7 @@ from tmo.infrastructure.access_resilience import AccessFailure
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict
 from .source_planning import PlanningResources, ProviderFailure
+from .evidence_validation import validate_evidence
 
 
 @dataclass(frozen=True)
@@ -173,6 +174,7 @@ class ObservationOrchestrator:
                     or provenance.get("observation_type") != request.required_type.value
                     or provenance.get("artifact_sha256") != evidence.artifact_sha256):
                 raise ValueError("provider provenance does not match evidence")
+            validate_evidence(request.required_type, evidence, provenance, content)
             data = {"capture_id": evidence.capture_id, "provider_id": evidence.provider_id,
                     "provider_version": evidence.provider_version, "observation_type": evidence.observation_type.value,
                     "observed_at_utc": evidence.observed_at_utc.isoformat(),

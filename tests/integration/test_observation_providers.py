@@ -229,6 +229,9 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(provider.get_provenance(result)["format"], "PNG")
         self.assertEqual(provider.get_provenance(result)["final_url"], request.original_url)
         self.assertEqual(provider.get_provenance(result)["main_document_status"], 200)
+        from tmo.application.evidence_validation import validate_evidence
+        validate_evidence(Kind.BROWSER_SCREENSHOT, result, provider.get_provenance(result),
+                          provider.retrieve_artifact(result.artifact_reference))
         with self.assertRaises(ValueError):
             await provider.observe(ProviderRequest(str(request.request_id), request.original_url,
                                                    request.target_utc, Kind.BROWSER_SCREENSHOT))

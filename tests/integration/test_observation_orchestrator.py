@@ -39,7 +39,8 @@ class FixtureProvider(AuthorizedProvider):
             raise self.failure
         reference = self.require_authorized(request.requested_url, request.required_type)
         return self.record(request, request.required_type, self.clock.now_utc(), reference, b"local fixture",
-                           {"requested_url": request.requested_url})
+                           {"requested_url": request.requested_url, "final_url": request.requested_url,
+                            "method": "GET", "status": 200})
 
 
 class OrchestratorTests(unittest.IsolatedAsyncioTestCase):

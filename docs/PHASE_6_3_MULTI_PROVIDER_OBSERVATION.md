@@ -21,3 +21,7 @@ SourceCapabilityRegistry stores source-specific capabilities and scoped authoriz
 ## Movement 4
 
 ObservationOrchestrator persists the selection decision and a one-shot execution claim, checks source admission and revalidates authorization. It verifies evidence identity, provenance and artifact integrity before recording the result. Existing claims prevent repeat execution. Unfinished claims remain uncertain pending explicit recovery. Direct legacy interfaces remain available; cross-provider recovery and staging require further work.
+
+## Movement 5
+
+Evidence profiles distinguish screenshots, structured data, discovery and automated browser provenance. Exact type matching is enforced in planning and evidence validation. PNG validation is shared by browser and manual evidence. The orchestrator rejects mismatched bytes, dimensions, navigation timing and provenance.

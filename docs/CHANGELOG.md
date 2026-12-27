@@ -30,3 +30,7 @@ Recorded Movement 2 approval. Added source policy persistence, adapter registry 
 ## Phase 6.3 — Movement 4
 
 Recorded Movement 3 approval. Added durable provider selection, execution claims, source rate admission and evidence verification.
+
+## Phase 6.3 — Movement 5
+
+Recorded Movement 4 approval. Added explicit type compatibility and type-specific validation of evidence bytes and provenance.

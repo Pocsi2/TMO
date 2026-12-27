@@ -1192,3 +1192,5 @@ Movement 1 user APPROVED. Movement 2 adapters await independent review. The Phas
 Movement 2 user APPROVED at ad11e22. Movement 3 source policy, registry and planner await independent review. Policies contain non-secret references and require operator-controlled storage. No external source is authorized by default.
 
 Movement 3 user APPROVED at 9ccbb22. Movement 4 orchestration awaits independent review. Use the orchestrator for new provider execution. Legacy direct entry points are not yet covered by the shared fence. Phase 7 remains blocked.
+
+Movement 4 user APPROVED at f8af42c. Movement 5 type compatibility and evidence validation await independent review. Phase 7 remains blocked.

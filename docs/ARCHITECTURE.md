@@ -182,3 +182,7 @@ The integration-only ReferenceRequest freezes the shared physical anchor and the
 ## Observation orchestration
 
 `application/observation_orchestrator.py` connects source planning to provider execution. Decisions and claims are append-only SQLite events linked to the projection. Source rate admission uses the existing transactional admission mechanism. The original target remains unchanged. Execution uncertainty requires explicit recovery.
+
+## Typed evidence validation
+
+`domain/evidence_types.py` defines exact compatibility. `application/evidence_validation.py` checks type-specific provenance and stored bytes before the orchestrator records evidence. PNG validation is bounded and shared with manual import. Historical browser records remain unchanged.
