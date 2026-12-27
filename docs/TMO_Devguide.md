@@ -697,13 +697,11 @@ Update:
 
 Do not advance to Phase 7 until Phase 6.1 receives an approved PASS.
 
-## PHASE 7 — LIVE TIME REFERENCE
+## PHASE 7 — DUAL-TIME WEB CAPTURE
 
-Use TIMEANDDATE_RECONCILIATION_E2E with https://www.timeanddate.com/worldclock/ and its visible UTC clock. The active configuration is blocked pending permission for automated capture and retention. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md).
+Use https://httpbin.org/html as the candidate for the corrective specification below. Verify capture and retention permission before external execution. Preserve historical Time.is and Timeanddate records.
 
-Use one physical T0 for +150 and +210 second targets. Require actual browser instrumentation, readable UTC, factual screenshots, physical timestamps, SHA-256 readback, reconciliation and restart verification. Keep the product horizon unchanged. A page response or screenshot alone cannot pass the gate.
-
-Preserve historical Time.is failures. Do not contact Time.is. Obtain independent review before PASS.
+Use one physical T0 for +150 and +210 second targets. Require actual browser instrumentation, factual PNGs, physical timestamps, SHA-256 readback, reconciliation and restart verification. Keep production horizon validation unchanged. Obtain independent review before PASS.
 
 ## PHASE 8 — LONG-HORIZON SCHEDULING
 
@@ -1230,3 +1228,31 @@ After each approved phase, continue automatically to the next phase.
 The ultimate objective is a reliable, resource-efficient Windows application that can project future capture requests immediately, observe external media factually, reconcile the results, and recover from external access failures without compromising temporal integrity or provenance.
 
 **Execute continuously. Verify independently. Preserve evidence. Never fabricate success.**
+
+## Phase 7 corrective specification — Dual-Time Web Capture
+
+The active candidate is https://httpbin.org/html. This replaces the Timeanddate candidate for future Phase 7 work. Preserve historical Time.is and Timeanddate records. Neither is a fallback.
+
+Project immediately, schedule two physical observations, verify and preserve actual media, reconcile and reconstruct through read-only replay. Retrocausal media collapse means associating later factual evidence with the immutable original projection. It never means predicting or fabricating future content.
+
+### Entry and source policy
+
+Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Verify DNS, TLS, HTTP, robots rules for /html, applicable terms and explicit scope for automated screenshot capture and retention in the actual TMO environment. Public access, source licensing and robots permission alone do not establish capture permission. If permission cannot be verified, stop external capture and report BLOCKED. No alternative external sites or bypass techniques.
+
+### Execution contract
+
+Use one PhysicalClock T0 for one request with independent capture IDs at T0+150 and T0+210 seconds. Persist both targets and immediate projections before browser launch. Keep the short-horizon integration interface separate from production +1 to +7 day validation. TestClock is restricted to automated tests.
+
+Reuse the scheduler, capture fence, browser provider, HTTP resilience, forensic diagnostics, media staging, SQLite Event Store, DAG, reconciliation and history reader. No crawling or new provider platform.
+
+For each capture persist the request, schedule, projection, due event, durable claim and start before opening the browser. Record actual capture UTC, requested and final URL, available navigation status, provider and browser identity, PNG dimensions, artifact reference, SHA-256, capture ID and correlation lineage. Store and verify media before completion. Append reconciliation events only for compatible verified evidence. Preserve original targets and projections and update the read model. Identical image hashes may represent independent captures.
+
+Recover before T0, between captures and after staging. Detect interrupted persistence and corrupted artifacts. Duplicate scheduling and dispatch must not produce another physical execution. An uncertain execution without durable evidence remains unresolved and requires explicit recovery. Replay never initiates network access.
+
+### Validation and gate
+
+Audit reusable components, validate source policy, implement minimal integration, test with local fixtures, then perform authorized live capture and reconcile both observations. Test real local PNG generation, navigation response, dimensions, timestamps, hash verification, restart, corruption, idempotency, lineage and read-only replay. Run the complete regression suite.
+
+Report URL policy, connectivity, browser navigation, projection, both offsets, both observations, persistence, SHA-256, duplicate protection, restart recovery, reconciliation, replay, regression and Team Lead review separately. Use PASS, FAIL, BLOCKED, NOT_RUN or PENDING_REVIEW. Local fixtures cannot prove external capture. Phase 7 requires both authorized factual observations and independent approval. Phase 8 remains gated.
+
+Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and verified source permission.

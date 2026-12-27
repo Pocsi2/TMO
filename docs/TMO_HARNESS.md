@@ -455,13 +455,9 @@ The UI must always distinguish projected material from factual observations.
 
 ---
 
-# 10. PHASE 7 — AUTHORIZED EXTERNAL TIME REFERENCE INTEGRATION
+# 10. PHASE 7 — DUAL-TIME WEB CAPTURE
 
-Phase 6.2 must receive PASS and recorded Team Lead APPROVED before Phase 7 execution. The active candidate is https://www.timeanddate.com/worldclock/ using its visible UTC clock. See [the decision](decisions/ADR_PHASE_07_TIME_REFERENCE.md) and config/phase07_time_reference.json. Live execution is BLOCKED pending documented permission for automated capture and retention.
-
-After authorization, run TIMEANDDATE_RECONCILIATION_E2E with one physical T0 and targets +150 and +210 seconds. Verify actual browser launch, navigation, visible UTC date/time, screenshot storage and SHA-256, signed time deviation, reconciliation and restart recovery. Keep production +1 to +7 day admission unchanged. Record independent review before PASS.
-
-Historical Time.is failures remain in the phase-gates directory. Do not contact Time.is or invoke the retired runner.
+Use https://httpbin.org/html under the corrective specification at the end of this Harness. Phase 6.3 independent approval and verified source capture and retention permission are required before live execution. Historical Time.is and Timeanddate records remain unchanged.
 
 # 11. LONG-HORIZON TESTING
 
@@ -1215,8 +1211,37 @@ Movement 12 user APPROVED at 0654f60. Movement 13 external source policy matrix 
 
 Movement 13 user APPROVED at 6c8cc7d. Movement 14 documentation integration awaits review. Earlier movement status entries describe their historical checkpoints. The [Phase 6.3 gate](phase-gates/PHASE_6_3_GATE.md) and [register](PHASE_GATE_REGISTER.md) contain current decisions.
 
-Run `python scripts/check_phase_6_3_docs.py` and `python scripts/check_phase_6_3_source_matrix.py` for offline checks. Use the shared capture fence, typed evidence, verified manifests and read-only history. Time.is automation remains prohibited and Calendarr authorization remains unknown. Phase 7 uses the separately gated timeanddate candidate only after Phase 6.3 PASS, independent APPROVED and documented external permission. Phase 8 remains gated.
+Run `python scripts/check_phase_6_3_docs.py` and `python scripts/check_phase_6_3_source_matrix.py` for offline checks. Use the shared capture fence, typed evidence, verified manifests and read-only history. Time.is automation remains prohibited and Calendarr authorization remains unknown. Phase 7 uses the separately gated httpbin candidate only after Phase 6.3 PASS, independent APPROVED and documented external permission. Phase 8 remains gated.
 
 ## Phase 6.3 final assessment
 
 Movement 14 user APPROVED. The [final assessment](phase-gates/PHASE_6_3_FINAL_REVIEW.md) records fresh local evidence and remaining independent review. Phase 6.3 remains PENDING_REVIEW. Phase 7 remains BLOCKED pending approval and external authorization.
+
+
+## Phase 7 corrective specification — Dual-Time Web Capture
+
+The active candidate is https://httpbin.org/html. This replaces the Timeanddate candidate for future Phase 7 work. Preserve historical Time.is and Timeanddate records. Neither is a fallback.
+
+Project immediately, schedule two physical observations, verify and preserve actual media, reconcile and reconstruct through read-only replay. Retrocausal media collapse means associating later factual evidence with the immutable original projection. It never means predicting or fabricating future content.
+
+### Entry and source policy
+
+Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Verify DNS, TLS, HTTP, robots rules for /html, applicable terms and explicit scope for automated screenshot capture and retention in the actual TMO environment. Public access, source licensing and robots permission alone do not establish capture permission. If permission cannot be verified, stop external capture and report BLOCKED. No alternative external sites or bypass techniques.
+
+### Execution contract
+
+Use one PhysicalClock T0 for one request with independent capture IDs at T0+150 and T0+210 seconds. Persist both targets and immediate projections before browser launch. Keep the short-horizon integration interface separate from production +1 to +7 day validation. TestClock is restricted to automated tests.
+
+Reuse the scheduler, capture fence, browser provider, HTTP resilience, forensic diagnostics, media staging, SQLite Event Store, DAG, reconciliation and history reader. No crawling or new provider platform.
+
+For each capture persist the request, schedule, projection, due event, durable claim and start before opening the browser. Record actual capture UTC, requested and final URL, available navigation status, provider and browser identity, PNG dimensions, artifact reference, SHA-256, capture ID and correlation lineage. Store and verify media before completion. Append reconciliation events only for compatible verified evidence. Preserve original targets and projections and update the read model. Identical image hashes may represent independent captures.
+
+Recover before T0, between captures and after staging. Detect interrupted persistence and corrupted artifacts. Duplicate scheduling and dispatch must not produce another physical execution. An uncertain execution without durable evidence remains unresolved and requires explicit recovery. Replay never initiates network access.
+
+### Validation and gate
+
+Audit reusable components, validate source policy, implement minimal integration, test with local fixtures, then perform authorized live capture and reconcile both observations. Test real local PNG generation, navigation response, dimensions, timestamps, hash verification, restart, corruption, idempotency, lineage and read-only replay. Run the complete regression suite.
+
+Report URL policy, connectivity, browser navigation, projection, both offsets, both observations, persistence, SHA-256, duplicate protection, restart recovery, reconciliation, replay, regression and Team Lead review separately. Use PASS, FAIL, BLOCKED, NOT_RUN or PENDING_REVIEW. Local fixtures cannot prove external capture. Phase 7 requires both authorized factual observations and independent approval. Phase 8 remains gated.
+
+Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and verified source permission.
