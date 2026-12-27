@@ -36,9 +36,8 @@ class MediaStore:
                     stream.write(content)
                     stream.flush()
                     os.fsync(stream.fileno())
-            # os.rename is atomic on the same volume and refuses an existing target
-            # on Windows, so a duplicate attempt can never replace factual media.
-            os.rename(temporary, target)
+            # Publish without replacing an existing capture on any supported platform.
+            os.link(temporary, target)
             with stage("media_hash_verification"):
                 actual = target.read_bytes()
                 actual_digest = hashlib.sha256(actual).hexdigest()
@@ -48,3 +47,14 @@ class MediaStore:
         finally:
             if os.path.exists(temporary):
                 os.unlink(temporary)
+
+    def verify(self, path, expected_size, expected_sha256):
+        target = Path(path).resolve()
+        if self.root not in target.parents:
+            raise ValueError("media path escapes storage root")
+        if target.stat().st_size != expected_size:
+            raise MediaIntegrityError("stored screenshot size mismatch")
+        digest = hashlib.sha256(target.read_bytes()).hexdigest()
+        if digest != expected_sha256:
+            raise MediaIntegrityError("stored screenshot failed SHA-256 verification")
+        return target

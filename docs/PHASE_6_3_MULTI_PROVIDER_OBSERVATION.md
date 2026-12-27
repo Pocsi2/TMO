@@ -33,3 +33,7 @@ The normalized ObservationResult links provider evidence to the immutable projec
 ## Movement 7
 
 The shared SQLite capture fence records a transactional claim, staged evidence references and a terminal state. Direct adapters and the legacy browser path share the same claim. Interrupted claims remain uncertain after restart. Explicit linked recovery is restricted to known failures, the same provider and the original capture window. Full artifact staging and recovery verification follow in Movement 8.
+
+## Movement 8
+
+Provider media uses durable staging, immutable publication and hash-verified manifests linked to capture and observation identities. Recovery verifies existing bytes without repeating physical execution. Legacy screenshot replay verifies stored media. Staging cleanup occurs after successful verification.

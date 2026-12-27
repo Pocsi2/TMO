@@ -110,3 +110,7 @@ Movement 5 user APPROVED. Normalized result persistence and migration tests are 
 ## Phase 6.3 — Movement 7
 
 Movement 6 user APPROVED at ed613e4. Shared capture fencing is ready for review. Inspect [the gate](phase-gates/PHASE_6_3_GATE.md) and its regression evidence. Movement 8 follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 - Movement 8
+
+Movement 7 user APPROVED at afbd925. Durable media staging and restart verification await review. See [gate](phase-gates/PHASE_6_3_GATE.md). Movement 9 follows approval. Phase 7 remains blocked.

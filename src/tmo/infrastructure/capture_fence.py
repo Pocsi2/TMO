@@ -6,6 +6,7 @@ import json
 from uuid import UUID, uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite
+from tmo.infrastructure.sqlite_event_store import IdempotencyConflict
 
 
 class FenceConflict(ValueError):
@@ -128,6 +129,43 @@ class CaptureFence:
             {"owner_id": token.owner_id, "provider_id": token.provider_id, "evidence": evidence},
             token.capture_id, causation_id=token.claim_id, idempotency_key=f"provider-stage:{token.owner_id}")
         self.store.append(event)
+
+    def recover_media(self, capture_id, artifacts):
+        """Verify durable staged media without claiming or repeating physical execution."""
+        connection = self.store._connect()
+        try:
+            rows = self._history(connection, capture_id)
+            claim = next((r for r in reversed(rows) if r["event_type"] == "FactualCaptureFenceClaimed"), None)
+            if claim is None:
+                raise FenceConflict("no capture claim exists")
+            staged = next((r for r in reversed(rows) if r["event_type"] == "ProviderEvidenceStaged"
+                           and r["causation_id"] == claim["event_id"]), None)
+            if staged is None:
+                raise FenceConflict("no durable provider evidence is staged")
+            evidence = json.loads(staged["payload_json"])["evidence"]
+            recorded = evidence.get("media_manifest")
+            if not isinstance(recorded, dict) or recorded.get("capture_id") != capture_id:
+                raise FenceConflict("no associated media manifest is staged")
+            verified = artifacts.recover_evidence(capture_id, recorded["observation_id"])
+            if verified != recorded:
+                raise IOError("recovered media does not match the staged evidence")
+            if not any(r["event_type"] == "ProviderMediaRecoveryVerified" and
+                       r["causation_id"] == staged["event_id"] for r in rows):
+                now = self.clock.now_utc()
+                event = EventEnvelope(uuid4(), "ProviderMediaRecoveryVerified", capture_id, 1, now,
+                    {"observation_id": verified["observation_id"], "artifact_sha256": verified["artifact_sha256"]},
+                    capture_id, causation_id=UUID(staged["event_id"]),
+                    idempotency_key=f"media-recovery:{staged['event_id']}")
+                try:
+                    self.store.append(event)
+                except IdempotencyConflict:
+                    refreshed = self._history(connection, capture_id)
+                    if not any(r["event_type"] == "ProviderMediaRecoveryVerified" and
+                               r["causation_id"] == staged["event_id"] for r in refreshed):
+                        raise
+            return verified
+        finally:
+            connection.close()
 
     def finish(self, token, state):
         if state not in {"COMPLETED", "FAILED", "UNCERTAIN"}:

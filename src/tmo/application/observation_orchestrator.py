@@ -215,7 +215,9 @@ class ObservationOrchestrator:
                     "authorization_reference": evidence.authorization_reference,
                     "artifact_reference": evidence.artifact_reference, "artifact_sha256": evidence.artifact_sha256,
                     "provenance_reference": evidence.provenance_reference}
-            self.fence.stage(fence_token, {"normalized_result": normalized.to_payload(), "evidence": data})
+            media_manifest = provider.stage_artifact(evidence, str(normalized.observation_id))
+            self.fence.stage(fence_token, {"normalized_result": normalized.to_payload(), "evidence": data,
+                                           "media_manifest": media_manifest})
         except BaseException as error:
             known = not invoked or (isinstance(error, AccessFailure) and error.status is not None)
             status = "OBSERVATION_UNAVAILABLE" if known else "EXECUTION_UNCERTAIN"

@@ -42,3 +42,7 @@ Recorded Movement 5 approval. Added normalized provider results and additive SQL
 ## Phase 6.3 — Movement 7
 
 Recorded Movement 6 approval. Added shared transactional capture fencing, staged evidence references and conservative restart handling.
+
+## Phase 6.3 - Movement 8
+
+Recorded Movement 7 approval. Added durable media staging, verified publication and restart integrity checks.

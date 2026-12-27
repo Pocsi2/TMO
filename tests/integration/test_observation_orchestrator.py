@@ -76,6 +76,10 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(repeated.evidence, result.evidence)
         self.assertEqual(reopened.store.get_provider_result(self.request.capture_id), result.normalized)
         self.assertEqual(self.provider.calls, 1)
+        manifest = reopened.fence.recover_media(self.request.capture_id, self.provider.artifacts)
+        self.assertEqual(manifest["observation_id"], str(result.normalized.observation_id))
+        self.assertEqual(reopened.fence.recover_media(self.request.capture_id, self.provider.artifacts), manifest)
+        self.assertEqual(reopened.fence.inspect(self.request.capture_id)["state"], "COMPLETED")
         with self.assertRaises(ValueError):
             await reopened.observe(replace(self.request, required_type=Kind.BROWSER_SCREENSHOT))
         events = [e.envelope for e in self.store.list_events()]

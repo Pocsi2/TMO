@@ -1198,3 +1198,5 @@ Movement 4 user APPROVED at f8af42c. Movement 5 type compatibility and evidence 
 Movement 5 user APPROVED at 4b99fa5. Movement 6 normalized persistence awaits independent review. Preserve historical browser data and distinguish DISCOVERED, OBSERVED and UNAVAILABLE. Phase 7 remains blocked.
 
 Movement 6 user APPROVED at ed613e4. Movement 7 shared capture fencing awaits independent review. Use the durable fence for every provider and legacy browser execution. An interrupted claim remains uncertain; do not retry it automatically. Phase 7 remains blocked.
+
+Movement 7 user APPROVED at afbd925. Movement 8 media staging and restart integrity verification await independent review. Verify stored bytes before using evidence. Phase 7 remains blocked.

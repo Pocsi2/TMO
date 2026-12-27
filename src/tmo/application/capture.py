@@ -406,6 +406,9 @@ class FactualCaptureWorkflow:
             observation = self.event_store.get_observation(request_id, str(completed.payload["attempt_id"]))
             if observation is None:
                 raise CaptureFailed("completed capture has no persisted observation")
+            media_store = getattr(self.worker.capture_service, "media_store", None)
+            if media_store is not None:
+                media_store.verify(observation.media_path, observation.byte_size, observation.sha256)
             return observation
         if not window.contains(self.clock.now_utc()):
             return await self._capture_when_due(request_id, attempt_id, trigger_event_id=trigger_event_id)
@@ -484,6 +487,9 @@ class FactualCaptureWorkflow:
             observation = self.event_store.get_observation(request_id, str(saved_attempt))
             if observation is None:
                 raise CaptureFailed("completed capture has no persisted observation")
+            media_store = getattr(self.worker.capture_service, "media_store", None)
+            if media_store is not None:
+                media_store.verify(observation.media_path, observation.byte_size, observation.sha256)
             return observation
         dues = [event for event in history if event.envelope.event_type == "CaptureDue"]
         if dues:

@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 awaits independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -11,8 +11,9 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 4 — Observation orchestration | PASS | User APPROVED f8af42c; 135/135 regression. |
 | 5 — Observation type system | PASS | User APPROVED 4b99fa5; 139/139 regression. |
 | 6 — Normalized evidence | PASS | User APPROVED checkpoint ed613e4; 144/144 regression. |
-| 7 — Capture fence | PENDING_REVIEW | Shared transactional claims and interruption handling; evidence below. |
-| 8–15 | NOT_STARTED | Follow the approved baseline sequence. |
+| 7 — Capture fence | PASS | User APPROVED checkpoint afbd925; 149/149 regression. |
+| 8 — Media staging | PENDING_REVIEW | Durable staging and restart verification; evidence below. |
+| 9–15 | NOT_STARTED | Follow the approved baseline sequence. |
 
 ## Movement 1 evidence
 
@@ -26,7 +27,7 @@ The protocol and metadata are declarations. A digest field does not verify artif
 
 ## Review
 
-Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 user APPROVED at f8af42c. Movement 5 user APPROVED at 4b99fa5. Movement 6 user APPROVED checkpoint ed613e4. Movement 7 awaits review. Separate independent reviewer identity and findings have not been supplied. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
+Movement 1 and Movement 2 user decisions are recorded as APPROVED at 31657da and ad11e22 respectively. Movement 3 user APPROVED at 9ccbb22. Movement 4 user APPROVED at f8af42c. Movement 5 user APPROVED at 4b99fa5. Movement 6 user APPROVED checkpoint ed613e4. Movement 7 user APPROVED at afbd925. Movement 8 awaits review. Separate independent reviewer identity and findings have not been supplied. Final Phase 6.3 approval and separately documented external permission are required for Phase 7.
 
 ## Movement 2 — provider adapters
 
@@ -77,3 +78,11 @@ A SQLite immediate transaction claims each capture before provider execution. Th
 The first full run failed 4 assertions and raised 2 errors. [Initial regression](PHASE_6_3_MOVEMENT_7_INITIAL_REGRESSION.json) is preserved. Historical event assertions were adjusted to account for new fence events. The [second run](PHASE_6_3_MOVEMENT_7_SECOND_REGRESSION.json) had one error because the child process lacked the source import path. The test now supplies that path explicitly. Focused tests cover concurrent claims, process exit, staged metadata after reopen, explicit retry and window/provider immutability. [Final regression](PHASE_6_3_MOVEMENT_7_REGRESSION.json) passed 149/149 with zero failures, errors or skips. It records the base commit, working tree, environment and UTC timestamps. The Phase 6.2 harness check also passed.
 
 Staging currently retains references and metadata. Atomic temporary-file promotion, comprehensive artifact manifests and restart hash verification belong to Movement 8. Uncertain execution is never automatically retried or promoted. No external source was contacted. Movement 7 awaits an independent decision. Phase 7 remains BLOCKED.
+
+## Movement 8 - media staging and integrity
+
+Provider evidence is staged with an immutable identity, content hash, byte size, type and provenance reference. Publication uses same-volume atomic hard links without replacing existing files. Staged bytes are removed only after the published evidence verifies. A restart can recover a fully written stage and verify the associated manifest without launching a provider or changing the capture result. Partial or corrupt stages fail closed. Legacy screenshot replay verifies file size and SHA-256.
+
+The focused command `python -m unittest unit.test_media_staging integration.test_observation_orchestrator -q` with `PYTHONPATH=src;tests` passed 11/11. Tests cover interrupted publication, tampering, mismatched provenance, immutable media, reopen verification and idempotent recovery. [Initial regression](PHASE_6_3_MOVEMENT_8_INITIAL_REGRESSION.json) passed 154/154. After strengthening rejection of conflicting published identities, the [final regression](PHASE_6_3_MOVEMENT_8_REGRESSION.json) passed 154/154 with zero failures, errors or skips. Reports record the base commit, working tree, environment and timestamps.
+
+Publication relies on filesystem hard-link support on the target volume. File contents are flushed before publication. Directory metadata durability across sudden power loss depends on the operating system and filesystem. Recovery preserves uncertain execution status and requires explicit review before any further action. No external source was contacted. Movement 8 awaits independent review. Phase 7 remains BLOCKED.

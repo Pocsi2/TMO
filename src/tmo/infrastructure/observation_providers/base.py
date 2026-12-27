@@ -2,6 +2,7 @@
 from datetime import timedelta
 from functools import wraps
 from urllib.parse import urlsplit
+from uuid import uuid4
 
 from tmo.domain.provider_contracts import AuthorizationState, ProviderEvidence
 from tmo.domain.clocks import SystemPhysicalClock
@@ -37,7 +38,8 @@ def fenced_observation(method):
         try:
             with fence.activate(token):
                 result = await method(self, request, *args, **kwargs)
-            fence.stage(token, {"observation_type": result.observation_type.value,
+            manifest = self.stage_artifact(result, str(uuid4()))
+            fence.stage(token, {"media_manifest": manifest, "observation_type": result.observation_type.value,
                 "artifact_reference": result.artifact_reference, "artifact_sha256": result.artifact_sha256,
                 "provenance_reference": result.provenance_reference, "observed_at_utc": result.observed_at_utc.isoformat()})
         except BaseException as error:
@@ -82,6 +84,11 @@ class AuthorizedProvider:
 
     def health_check(self):
         return True  # Local adapter readiness only; no external request.
+
+    def stage_artifact(self, evidence, observation_id):
+        content = self.retrieve_artifact(evidence.artifact_reference)
+        return self.artifacts.stage_evidence(evidence.capture_id, observation_id, evidence.observation_type,
+                                             content, evidence.provenance_reference)
 
     def retrieve_artifact(self, reference):
         return self.artifacts.get(reference)
