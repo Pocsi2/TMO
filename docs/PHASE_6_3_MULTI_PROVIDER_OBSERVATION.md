@@ -37,3 +37,7 @@ The shared SQLite capture fence records a transactional claim, staged evidence r
 ## Movement 8
 
 Provider media uses durable staging, immutable publication and hash-verified manifests linked to capture and observation identities. Recovery verifies existing bytes without repeating physical execution. Legacy screenshot replay verifies stored media. Staging cleanup occurs after successful verification.
+
+## Movement 9
+
+Reconciliation verifies normalized evidence against the immutable projection and stored media. Exact type matching prevents discovery, API or HTTP data from satisfying a screenshot requirement. SQLite migration 8 preserves provider associations alongside legacy records. Supply the artifact store to ReconciliationService for verification.

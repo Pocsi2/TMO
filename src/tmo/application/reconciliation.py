@@ -12,7 +12,9 @@ from uuid import uuid4
 from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.projection import ProjectionArtifact
-from tmo.domain.reconciliation import ReconciliationRecord
+from tmo.domain.reconciliation import ReconciliationRecord, ProviderReconciliationEvidence
+from tmo.domain.provider_contracts import ObservationType
+from tmo.domain.observation_result import ResultStatus
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
 from tmo.infrastructure.access_forensics import ForensicSession, Outcome
 from tmo.infrastructure.access_forensics.reporting import publish_session
@@ -21,9 +23,11 @@ from tmo.infrastructure.access_forensics.reporting import publish_session
 class ReconciliationService:
     RULES_VERSION = "reconciliation-v1"
 
-    def __init__(self, event_store: SQLiteEventStore, *, clock: PhysicalClock | None = None) -> None:
+    def __init__(self, event_store: SQLiteEventStore, *, clock: PhysicalClock | None = None,
+                 artifact_store=None) -> None:
         self.event_store = event_store
         self.clock = clock or SystemPhysicalClock()
+        self.artifact_store = artifact_store
 
     @staticmethod
     def _urls_differ(original: str, final: str) -> bool:
@@ -66,12 +70,12 @@ class ReconciliationService:
             findings.append("stored screenshot SHA-256 differs from verified metadata")
         return not findings, tuple(findings)
 
-    def reconcile(self, request_id: str) -> ReconciliationRecord:
+    def reconcile(self, request_id: str, *, required_type: ObservationType | None = None) -> ReconciliationRecord:
         history = [e for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
         session_event = next((e.envelope for e in reversed(history)
                               if e.envelope.event_type == "ForensicSessionCompleted"), None)
         if session_event is None:
-            return self._reconcile(request_id)
+            return self._reconcile(request_id, required_type)
         payload = session_event.payload
         session = ForensicSession(request_id, payload["attempt_id"], payload["correlation_id"],
                                   payload["target_host"], self.clock)
@@ -80,7 +84,7 @@ class ReconciliationService:
         publish = True
         try:
             with session.span("reconciliation"):
-                result = self._reconcile(request_id)
+                result = self._reconcile(request_id, required_type)
             if result.reconciliation_id in existing:
                 publish = False
                 return result
@@ -96,7 +100,7 @@ class ReconciliationService:
                 except Exception:
                     warnings.warn("Reconciliation forensic evidence could not be persisted", RuntimeWarning)
 
-    def _reconcile(self, request_id: str) -> ReconciliationRecord:
+    def _reconcile(self, request_id: str, required_type=None) -> ReconciliationRecord:
         events = tuple(event for event in self.event_store.list_events()
                        if event.envelope.aggregate_id == request_id)
         projection = self.event_store.get_projection_for_request(request_id)
@@ -112,6 +116,18 @@ class ReconciliationService:
             )
             return self._persist(record, "ReconciliationFailed",
                 (request_event.envelope.event_id,) if request_event else ())
+
+        decision = next((e for e in events if e.envelope.event_type == "ProviderSelectionDecided"), None)
+        provider_result = self.event_store.get_provider_result(request_id)
+        if decision is not None or provider_result is not None:
+            return self._reconcile_provider(request_id, projection, projection_event, events, decision,
+                                            provider_result, required_type)
+        if required_type is not None and ObservationType(required_type) != ObservationType.BROWSER_SCREENSHOT:
+            record = ReconciliationRecord(uuid4(), request_id, projection.projection_id, None,
+                projection.algorithm_version, None, projection.target_utc, None, None, "NOT_APPLICABLE",
+                tuple(projection.evidence_references), "OBSERVATION_UNAVAILABLE", (),
+                "legacy capture can only satisfy a browser screenshot requirement", self.RULES_VERSION)
+            return self._persist(record, "ProjectionReconciled", (projection_event.envelope.event_id,))
 
         completed_events = [event for event in events if event.envelope.event_type == "CaptureCompleted"]
         observation = None
@@ -188,6 +204,80 @@ class ReconciliationService:
             outcome, tuple(findings), failure_reason, self.RULES_VERSION,
         )
         return self._persist(record, "ProjectionReconciled", tuple(causal))
+
+    def _reconcile_provider(self, request_id, projection, projection_event, events, decision, result, required_type):
+        selected_type = decision.envelope.payload["required_type"] if decision else None
+        required = ObservationType(required_type or selected_type or ObservationType.UNAVAILABLE)
+        causal = {projection_event.envelope.event_id}
+        if decision:
+            causal.add(decision.envelope.event_id)
+        terminal = next((e for e in reversed(events) if e.envelope.event_type in {
+            "ProviderObservationRecorded", "ProviderExecutionFailed", "ProviderExecutionUncertain"}), None)
+        if terminal:
+            causal.add(terminal.envelope.event_id)
+        provenance = None
+        findings = []
+        integrity = "NOT_APPLICABLE"
+        actual = deviation = failure = None
+        if result is None:
+            if terminal and terminal.envelope.event_type == "ProviderExecutionFailed":
+                outcome, failure = "OBSERVATION_UNAVAILABLE", "provider execution failed"
+            elif self.clock.now_utc() > projection.window_end_utc:
+                outcome, failure = "OBSERVATION_UNAVAILABLE", "no verified provider result exists"
+            else:
+                outcome = "PENDING_OBSERVATION"
+                findings.append("no verified provider result exists")
+        else:
+            provenance = ProviderReconciliationEvidence(result.observation_id, result.observation_type.value,
+                required.value, result.provider_id, result.provider_version, result.artifact_sha256,
+                result.provenance_reference, result.authorization_reference)
+            if result.result_status == ResultStatus.UNAVAILABLE:
+                outcome, failure = "OBSERVATION_UNAVAILABLE", result.failure_reason
+            elif (result.observation_type != required or selected_type and selected_type != required.value
+                  or result.observation_type == ObservationType.SEARCH_DISCOVERY
+                  or result.result_status != ResultStatus.OBSERVED):
+                outcome, failure = "OBSERVATION_UNAVAILABLE", "provider evidence cannot satisfy the required factual type"
+                findings.append(f"received {result.observation_type.value}; required {required.value}")
+            else:
+                integrity = "FAIL"
+                matches_projection = (result.projection_id == projection.projection_id
+                                      and result.target_utc == projection.target_utc
+                                      and result.requested_url == projection.original_url)
+                if matches_projection:
+                    actual = result.observed_at_utc
+                    deviation = (actual - projection.target_utc).total_seconds()
+                try:
+                    if not matches_projection or self.artifact_store is None:
+                        raise ValueError("projection mismatch or artifact verifier unavailable")
+                    manifest = self.artifact_store.verify_evidence(request_id, str(result.observation_id))
+                    source = self.artifact_store.get_manifest(manifest["provenance_reference"])
+                    if (manifest["artifact_reference"] != result.artifact_reference
+                            or manifest["artifact_sha256"] != result.artifact_sha256
+                            or manifest["byte_size"] != result.artifact_size
+                            or manifest["observation_type"] != result.observation_type.value
+                            or manifest["provenance_reference"] != result.provenance_reference
+                            or source.get("provider_id") != result.provider_id
+                            or source.get("provider_version") != result.provider_version
+                            or source.get("authorization_reference") != result.authorization_reference
+                            or source.get("requested_url") != result.requested_url):
+                        raise ValueError("provider metadata mismatch")
+                    integrity = "PASS"
+                except (OSError, ValueError, KeyError, TypeError):
+                    findings.append("provider artifact or provenance could not be verified")
+                if integrity == "FAIL":
+                    outcome = "INTEGRITY_FAILURE"
+                else:
+                    if not projection.window_start_utc <= actual <= projection.window_end_utc:
+                        findings.append("actual capture timestamp is outside the frozen capture window")
+                    if (result.observation_type in {ObservationType.BROWSER_SCREENSHOT, ObservationType.HTTP_DOCUMENT,
+                                                     ObservationType.MANUAL_SCREENSHOT} and result.final_url
+                            and self._urls_differ(projection.original_url, result.final_url)):
+                        findings.append("final URL differs from projected request URL")
+                    outcome = "RECONCILED_WITH_DIFFERENCES" if findings else "RECONCILED"
+        record = ReconciliationRecord(uuid4(), request_id, projection.projection_id, None,
+            projection.algorithm_version, actual, projection.target_utc, actual, deviation, integrity,
+            tuple(projection.evidence_references), outcome, tuple(findings), failure, self.RULES_VERSION, provenance)
+        return self._persist(record, "ProjectionReconciled", tuple(sorted(causal, key=str)))
 
     def _persist(self, record: ReconciliationRecord, event_type: str,
                  causal_predecessors: tuple) -> ReconciliationRecord:

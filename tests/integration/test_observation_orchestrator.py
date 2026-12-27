@@ -89,6 +89,36 @@ class OrchestratorTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(decision.payload["authorization_references"], ["test-permit"])
         self.assertEqual(self.store.get_projection_for_request(self.request.capture_id).target_utc, self.request.target_utc)
 
+    async def test_reconciliation_requires_matching_type_and_verified_media(self):
+        from tmo.application.reconciliation import ReconciliationService
+        result = await self.orchestrator.observe(self.request)
+        service = ReconciliationService(self.store, artifact_store=self.provider.artifacts)
+        record = service.reconcile(self.request.capture_id)
+        self.assertEqual(record.outcome, "RECONCILED")
+        self.assertEqual(record.provider_evidence.observation_id, result.normalized.observation_id)
+        self.assertEqual(record.provider_evidence.observation_type, Kind.HTTP_DOCUMENT.value)
+        reopened = SQLiteEventStore(self.path)
+        self.assertEqual(reopened.get_reconciliation(record.reconciliation_id), record)
+        self.assertEqual(service.reconcile(self.request.capture_id), record)
+        mismatch = service.reconcile(self.request.capture_id, required_type=Kind.BROWSER_SCREENSHOT)
+        self.assertEqual(mismatch.outcome, "OBSERVATION_UNAVAILABLE")
+        self.assertEqual(mismatch.provider_evidence.required_type, Kind.BROWSER_SCREENSHOT.value)
+        missing_verifier = ReconciliationService(reopened).reconcile(self.request.capture_id)
+        self.assertEqual(missing_verifier.outcome, "INTEGRITY_FAILURE")
+        from unittest.mock import patch
+        wrong_target = replace(result.normalized, target_utc=result.normalized.target_utc + timedelta(seconds=1))
+        with patch.object(self.store, "get_provider_result", return_value=wrong_target):
+            wrong = service.reconcile(self.request.capture_id)
+        self.assertEqual(wrong.outcome, "INTEGRITY_FAILURE")
+        self.assertIsNone(wrong.actual_capture_timestamp_utc)
+        self.assertIsNone(wrong.temporal_deviation_seconds)
+        path = self.provider.artifacts._path(result.normalized.artifact_reference)
+        path.write_bytes(b"tampered")
+        damaged = service.reconcile(self.request.capture_id)
+        self.assertEqual(damaged.outcome, "INTEGRITY_FAILURE")
+        self.assertEqual(damaged.observation_integrity_status, "FAIL")
+        self.assertEqual(self.provider.calls, 1)
+
     async def test_concurrent_claim_and_restart_uncertainty(self):
         self.provider.resume = asyncio.Event()
         task = asyncio.create_task(self.orchestrator.observe(self.request))

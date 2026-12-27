@@ -152,6 +152,10 @@ class ProviderTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result.status, "DISCOVERED")
         self.assertEqual(result.normalized.result_status, ResultStatus.DISCOVERED)
         self.assertEqual((await orchestrator.observe(request)).status, "DISCOVERED")
+        from tmo.application.reconciliation import ReconciliationService
+        reconciliation = ReconciliationService(self.store, artifact_store=self.artifacts).reconcile(request.capture_id)
+        self.assertEqual(reconciliation.outcome, "OBSERVATION_UNAVAILABLE")
+        self.assertEqual(reconciliation.provider_evidence.observation_type, Kind.SEARCH_DISCOVERY.value)
 
     async def test_http_redirect_hash_and_denial(self):
         provider = HttpObservationProvider(self.client, self.authorize, self.artifacts)

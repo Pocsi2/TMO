@@ -46,3 +46,7 @@ Recorded Movement 6 approval. Added shared transactional capture fencing, staged
 ## Phase 6.3 - Movement 8
 
 Recorded Movement 7 approval. Added durable media staging, verified publication and restart integrity checks.
+
+## Phase 6.3 - Movement 9
+
+Recorded Movement 8 approval. Integrated typed provider reconciliation with verified media and additive SQLite migration 8.

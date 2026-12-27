@@ -14,7 +14,7 @@ from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata, PersistedEvent
 from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.observation import ObservationArtifact
-from tmo.domain.reconciliation import ReconciliationRecord
+from tmo.domain.reconciliation import ReconciliationRecord, ProviderReconciliationEvidence
 from tmo.domain.observation_result import ObservationResult, ResultStatus
 
 
@@ -42,7 +42,7 @@ class IncompleteAttempt:
 
 
 class SQLiteEventStore:
-    CURRENT_SCHEMA_VERSION = 7
+    CURRENT_SCHEMA_VERSION = 8
 
     def __init__(
         self,
@@ -166,6 +166,12 @@ class SQLiteEventStore:
                     "result_status TEXT NOT NULL CHECK(result_status IN ('OBSERVED','DISCOVERED','UNAVAILABLE')), "
                     "result_json TEXT NOT NULL)",
                     "CREATE INDEX provider_results_projection ON provider_observation_results(projection_id)",
+                ),
+                8: (
+                    "CREATE TABLE reconciliation_provider_evidence ("
+                    "event_id TEXT PRIMARY KEY REFERENCES reconciliation_records(event_id), "
+                    "provider_observation_id TEXT NOT NULL REFERENCES provider_observation_results(observation_id), "
+                    "evidence_json TEXT NOT NULL)",
                 ),
             }
             for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):
@@ -721,6 +727,11 @@ class SQLiteEventStore:
              SQLiteEventStore._payload_json(list(record.projection_provenance)), record.outcome,
              SQLiteEventStore._payload_json(list(record.findings)), record.failure_reason, record.rules_version),
         )
+        if record.provider_evidence is not None:
+            evidence = record.provider_evidence
+            connection.execute("INSERT INTO reconciliation_provider_evidence VALUES (?, ?, ?)",
+                               (event_id, str(evidence.observation_id),
+                                SQLiteEventStore._payload_json(evidence.to_payload())))
 
     def _reconciliation_for_event(
         self, connection: sqlite3.Connection, event_id: str
@@ -732,6 +743,8 @@ class SQLiteEventStore:
             return None
         def optional_time(value):
             return self._parse_utc(value) if value is not None else None
+        evidence_row = connection.execute("SELECT evidence_json FROM reconciliation_provider_evidence WHERE event_id = ?",
+                                          (event_id,)).fetchone()
         return ReconciliationRecord(
             reconciliation_id=UUID(row["reconciliation_id"]), request_id=row["request_id"],
             projection_id=UUID(row["projection_id"]) if row["projection_id"] else None,
@@ -745,6 +758,8 @@ class SQLiteEventStore:
             projection_provenance=tuple(json.loads(row["projection_provenance_json"])),
             outcome=row["outcome"], findings=tuple(json.loads(row["findings_json"])),
             failure_reason=row["failure_reason"], rules_version=row["rules_version"],
+            provider_evidence=ProviderReconciliationEvidence.from_payload(json.loads(evidence_row["evidence_json"]))
+                if evidence_row else None,
         )
 
     def get_reconciliation(self, reconciliation_id: UUID) -> ReconciliationRecord | None:
