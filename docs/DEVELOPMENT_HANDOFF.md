@@ -44,3 +44,6 @@ Baseline audit complete at HEAD 518087b. Local regression 77/77 PASS. Stage 0 aw
 
 ## Stage 1 review checkpoint
 Stage 0 user decision APPROVED recorded. Stage 1 design and ADR await Team Lead review. Stages 2–8 are gated. See PHASE_6_2_ACCESS_FORENSICS.md and PHASE_6_2_GATE.md.
+
+## Phase 6.2 Stage 2 checkpoint
+Stage 1 user decision APPROVED. Stage 2 implementation passed 79/79 local regression tests and awaits independent review. See phase-gates/PHASE_6_2_STAGE_2_GATE.md. Stage 3 and Phase 7 remain gated.

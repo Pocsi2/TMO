@@ -9,6 +9,7 @@ from importlib.metadata import version as package_version
 import struct
 import platform
 import time
+import warnings
 from typing import Awaitable, Callable
 from uuid import UUID, uuid4
 
@@ -22,6 +23,7 @@ from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEve
 from tmo.infrastructure.access_resilience import AccessFailure, RetryPolicy, TransportFailure, transport_category, safe_endpoint, retry_after_seconds
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.access_resilience.authorized import AuthorizedSession, AuthorizedAPI
+from tmo.infrastructure.access_forensics import ForensicSession, Outcome, active_session, stage
 
 
 class CaptureFailed(RuntimeError):
@@ -87,26 +89,50 @@ class PlaywrightCapture:
                     raise CaptureFailed("capture attempt did not start inside the physical capture window")
                 await on_started(started)
                 try:
-                    browser = await playwright.chromium.launch(
-                        headless=True, proxy={"server": proxy.address},
-                        args=["--disable-quic", "--disable-webrtc", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
-                    )
+                    with stage("browser_launch"):
+                        browser = await playwright.chromium.launch(
+                            headless=True, proxy={"server": proxy.address},
+                            args=["--disable-quic", "--disable-webrtc", "--force-webrtc-ip-handling-policy=disable_non_proxied_udp"],
+                        )
                 except Exception as error:
                     raise TransportFailure("BROWSER_INITIALIZATION", url) from error
                 result = None
                 try:
                     if self.browser_launched is not None:
                         self.browser_launched(self.clock.now_utc())
+                    if active_session.get() is not None:
+                        active_session.get().record("browser_tls_details", Outcome.NOT_SUPPORTED)
                     options = {"viewport": {"width": self.viewport[0], "height": self.viewport[1]}}
                     if self.authorized_session is not None:
                         options["storage_state"] = self.authorized_session.state_for(url)
-                    context = await browser.new_context(**options)
+                    with stage("browser_context"):
+                        context = await browser.new_context(**options)
                     try:
                         await context.route("**/*", self._request_guard().handle)
                         page = await context.new_page()
-                        response = await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
+                        session = active_session.get()
+                        if session is not None:
+                            def resource_event(kind, request, status=None):
+                                try:
+                                    evidence = {"origin": safe_endpoint(request.url), "resource_type": request.resource_type,
+                                                "main": request.is_navigation_request() and request.frame == page.main_frame}
+                                    if status is not None:
+                                        evidence["status"] = status
+                                    session.record(kind, Outcome.FAILURE if kind == "resource_failed" else Outcome.SUCCESS,
+                                                   evidence=evidence)
+                                except Exception:
+                                    session.dropped += 1
+                            page.on("request", lambda request: resource_event("resource_requested", request))
+                            page.on("response", lambda response: resource_event("resource_response", response.request, response.status))
+                            page.on("requestfailed", lambda request: resource_event("resource_failed", request))
+                            page.on("requestfinished", lambda request: resource_event("resource_finished", request))
+                            page.on("pageerror", lambda _: session.record("page_error", Outcome.FAILURE, error_class="PageError"))
+                        with stage("navigation", origin=url, readiness="domcontentloaded"):
+                            response = await page.goto(url, wait_until="domcontentloaded", timeout=self.timeout_ms)
                         if response is None:
                             raise CaptureFailed("navigation did not return an HTTP response")
+                        if session is not None:
+                            session.record("main_http_response", Outcome.SUCCESS, evidence={"status": response.status})
                         if not response.ok:
                             headers = await response.all_headers()
                             redirects = []
@@ -118,24 +144,29 @@ class PlaywrightCapture:
                                                 retry_after=retry_after_seconds(headers.get("retry-after"), self.clock.now_utc()),
                                                 redirects=tuple(reversed(redirects)), browser_version=browser.version,
                                                 headers=headers)
-                        await page.wait_for_load_state("load", timeout=self.timeout_ms)
+                        with stage("rendering", readiness="load"):
+                            await page.wait_for_load_state("load", timeout=self.timeout_ms)
                         if self.visible_page_observer is not None:
                             try:
                                 visible_text = await page.locator("body").inner_text(timeout=min(self.timeout_ms, 3_000))
                             except Exception:
                                 visible_text = ""
                             self.visible_page_observer(page.url, visible_text[:32_768], self.clock.now_utc())
-                        screenshot = await page.screenshot(type="png", full_page=False, timeout=self.timeout_ms)
+                        with stage("screenshot"):
+                            screenshot = await page.screenshot(type="png", full_page=False, timeout=self.timeout_ms)
                         if len(screenshot) > self.max_screenshot_bytes:
                             raise CaptureFailed("screenshot exceeds the configured byte limit")
                         image_width, image_height = self._png_dimensions(screenshot)
                         captured = self.clock.now_utc()
-                        path, size, digest = self.media_store.store(request_id, attempt_id, screenshot)
+                        with stage("storage_and_hash_verification"):
+                            path, size, digest = await asyncio.to_thread(self.media_store.store, request_id, attempt_id, screenshot)
                         result = (page.url, captured, browser.version, image_width, image_height, path, size, digest)
                     finally:
-                        await context.close()
+                        with stage("browser_context_close"):
+                            await context.close()
                 finally:
-                    await browser.close()
+                    with stage("browser_close"):
+                        await browser.close()
                 if result is None:
                     raise CaptureFailed("browser capture produced no screenshot result")
                 final_url, captured, browser_version, image_width, image_height, path, size, digest = result
@@ -360,8 +391,26 @@ class FactualCaptureWorkflow:
             }, started_at, causation_id=due.event_id)
             self.event_store.append(candidate, causal_predecessors=(due.event_id,))
             started_event = candidate
+        session = ForensicSession(request_id, attempt_id, request_id, url, self.clock)
+        forensic_start = session.event("ForensicSessionStarted", {}, due.event_id)
+        forensic_started = False
         try:
-            observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
+            await asyncio.to_thread(self.event_store.append, forensic_start)
+            forensic_started = True
+        except Exception:
+            warnings.warn("Forensic session could not be started", RuntimeWarning)
+        token = active_session.set(session)
+        try:
+            try:
+                observation = await self.worker.capture(request_id, attempt_id, url, window, record_started)
+            finally:
+                active_session.reset(token)
+                if forensic_started:
+                    try:
+                        await asyncio.to_thread(self.event_store.append_many,
+                                                session.writes(forensic_start.event_id, continuation=True, finish=True))
+                    except Exception:
+                        warnings.warn("Forensic evidence could not be persisted", RuntimeWarning)
         except Exception as error:
             failed_at = self.clock.now_utc()
             if started_event is None and failed_at > window.end_utc:

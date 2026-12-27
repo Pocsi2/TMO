@@ -1,14 +1,15 @@
 # Phase 6.2 — Access Forensics gate
 
-Overall `BLOCKED` pending Stage 1 review. Stage 0 was approved by the user in response to the Team Lead review request. The master prompt requires each stage's approval before advancement.
+Overall `BLOCKED` pending Stage 2 review. Stage 0 and Stage 1 were approved by the user in response to the review requests. The master prompt requires each stage's approval before advancement.
 
 | Stage | Status | Evidence |
 |---|---|---|
 | 0 — Discovery | PASS | User decision `APPROVED`; [Baseline](../audits/PHASE_6_2_BASELINE_AUDIT.md), [77/77 local tests](PHASE_6_2_BASELINE_TESTS.json) |
-| 1 — Architecture | PENDING_REVIEW | [Design](../PHASE_6_2_ACCESS_FORENSICS.md), [ADR](../decisions/ADR_PHASE_6_2_ACCESS_FORENSICS.md) |
-| 2–8 — Implementation, analysis, privacy, fixtures, reporting, performance, harness | NOT_STARTED | Await Stage 1 approval |
+| 1 — Architecture | PASS | User decision APPROVED; [Design](../PHASE_6_2_ACCESS_FORENSICS.md), [ADR](../decisions/ADR_PHASE_6_2_ACCESS_FORENSICS.md) |
+| 2 — Implementation | PENDING_REVIEW | [Stage 2 gate](PHASE_6_2_STAGE_2_GATE.md), 79/79 local tests PASS |
+| 3–8 — Analysis, privacy, fixtures, reporting, performance, harness | NOT_STARTED | Await Stage 2 approval |
 | 9 — Final review | NOT_STARTED | Implementation and independent review required |
 
 Baseline HEAD `518087b08844603329e4cca55aa95c7e83488`. `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_BASELINE_TESTS.json` exited 0, 77 passed, 0 failed or skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. No new forensic tests or performance measurements have run. No external capture was executed.
 
-Next permitted action is Team Lead review of the Stage 1 design and ADR. Phase 7 remains blocked. No production implementation is claimed.
+Next permitted action is Team Lead review of Stage 2 implementation and evidence. Phase 7 remains blocked.

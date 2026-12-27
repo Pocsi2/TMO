@@ -6,6 +6,7 @@ import asyncio
 import ipaddress
 import re
 import socket
+from tmo.infrastructure.access_forensics import stage
 from urllib.parse import urlsplit
 
 
@@ -90,19 +91,21 @@ class PinnedEgressProxy:
             return self.require_public((str(literal),))
         loop = asyncio.get_running_loop()
         try:
-            results = await asyncio.wait_for(
-                loop.getaddrinfo(host, port, type=socket.SOCK_STREAM),
-                timeout=self._operation_timeout_seconds,
-            )
+            with stage("proxy_dns"):
+                results = await asyncio.wait_for(
+                    loop.getaddrinfo(host, port, type=socket.SOCK_STREAM),
+                    timeout=self._operation_timeout_seconds,
+                )
         except (OSError, UnicodeError, ValueError) as error:
             raise EgressDenied("destination DNS resolution failed") from error
         addresses = [result[4][0] for result in results]
         return self.require_public(tuple(dict.fromkeys(addresses)))
 
     async def _connect_pinned(self, address: str, port: int):
-        return await asyncio.wait_for(
-            asyncio.open_connection(address, port), timeout=self._operation_timeout_seconds
-        )
+        with stage("proxy_tcp_connect"):
+            return await asyncio.wait_for(
+                asyncio.open_connection(address, port), timeout=self._operation_timeout_seconds
+            )
 
     @staticmethod
     def _authority(value: str, default_port: int) -> tuple[str, int]:

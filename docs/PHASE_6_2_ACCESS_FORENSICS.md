@@ -2,7 +2,7 @@
 
 ## Stage 1 design
 
-The forensic collector observes the existing capture and reconciliation paths. It never schedules work, changes access policy, rewrites artifacts or determines factual success. Projection and replay remain independent of the collector. Implementation is gated on Stage 1 approval.
+The forensic collector observes the existing capture and reconciliation paths. It never schedules work, changes access policy, rewrites artifacts or determines factual success. Projection and replay remain independent of the collector. Stage 1 design was approved by the user; Stage 2 implementation awaits review.
 
 ## Identity and contract
 

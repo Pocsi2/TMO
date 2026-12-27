@@ -1,6 +1,6 @@
 # ADR — Phase 6.2 access forensics
 
-Status `PENDING_REVIEW`.
+Status `APPROVED` for Stage 1 design, based on the user's `APPROVED` review response. Implementation review remains separate.
 
 ## Decision proposed
 

@@ -7,6 +7,7 @@ import os
 import re
 import tempfile
 from pathlib import Path
+from tmo.infrastructure.access_forensics import stage
 
 
 class MediaIntegrityError(IOError):
@@ -30,17 +31,19 @@ class MediaStore:
         digest = hashlib.sha256(content).hexdigest()
         fd, temporary = tempfile.mkstemp(prefix=f".{attempt_id}.", suffix=".tmp", dir=target_dir)
         try:
-            with os.fdopen(fd, "wb") as stream:
-                stream.write(content)
-                stream.flush()
-                os.fsync(stream.fileno())
+            with stage("media_write"):
+                with os.fdopen(fd, "wb") as stream:
+                    stream.write(content)
+                    stream.flush()
+                    os.fsync(stream.fileno())
             # os.rename is atomic on the same volume and refuses an existing target
             # on Windows, so a duplicate attempt can never replace factual media.
             os.rename(temporary, target)
-            actual = target.read_bytes()
-            actual_digest = hashlib.sha256(actual).hexdigest()
-            if len(actual) != len(content) or actual_digest != digest:
-                raise MediaIntegrityError("stored screenshot failed read-back verification")
+            with stage("media_hash_verification"):
+                actual = target.read_bytes()
+                actual_digest = hashlib.sha256(actual).hexdigest()
+                if len(actual) != len(content) or actual_digest != digest:
+                    raise MediaIntegrityError("stored screenshot failed read-back verification")
             return target, len(actual), actual_digest
         finally:
             if os.path.exists(temporary):

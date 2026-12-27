@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import warnings
 from pathlib import Path
 from urllib.parse import urlsplit
 from uuid import uuid4
@@ -13,6 +14,7 @@ from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.projection import ProjectionArtifact
 from tmo.domain.reconciliation import ReconciliationRecord
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
+from tmo.infrastructure.access_forensics import ForensicSession, Outcome
 
 
 class ReconciliationService:
@@ -64,6 +66,29 @@ class ReconciliationService:
         return not findings, tuple(findings)
 
     def reconcile(self, request_id: str) -> ReconciliationRecord:
+        history = [e for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
+        session_event = next((e.envelope for e in reversed(history)
+                              if e.envelope.event_type == "ForensicSessionCompleted"), None)
+        if session_event is None:
+            return self._reconcile(request_id)
+        payload = session_event.payload
+        session = ForensicSession(request_id, payload["attempt_id"], payload["correlation_id"],
+                                  payload["target_host"], self.clock)
+        session.session_id = payload["diagnostic_session_id"]
+        try:
+            with session.span("reconciliation"):
+                result = self._reconcile(request_id)
+            session.record("reconciliation_result", Outcome.SUCCESS,
+                           evidence={"outcome": result.outcome, "projection_id": str(result.projection_id)})
+            return result
+        finally:
+            try:
+                writes = session.writes(session_event.event_id, continuation=True)
+                self.event_store.append_many(writes)
+            except Exception:
+                warnings.warn("Reconciliation forensic evidence could not be persisted", RuntimeWarning)
+
+    def _reconcile(self, request_id: str) -> ReconciliationRecord:
         events = tuple(event for event in self.event_store.list_events()
                        if event.envelope.aggregate_id == request_id)
         projection = self.event_store.get_projection_for_request(request_id)
