@@ -1257,3 +1257,7 @@ Both httpbin physical captures and reconciliation succeeded. Phase 7 is PENDING_
 ## Phase 7 final approval
 
 Phase 7 PASS. Project Owner and separate AI Team Lead approved the corrected checkpoint. Independent regression passed 170/170. Phase 8 is eligible to start. See the Phase 7 gate and independent review.
+
+## Phase 8 initial checkpoint
+
+Phase 8 IN_PROGRESS. Daily +1 through +7 day projections use production admission and deterministic child identities. Local regression 171/171 PASS. Dedicated recovery integration tests and real elapsed-time certification remain outstanding. See [gate](phase-gates/PHASE_08_GATE.md).
