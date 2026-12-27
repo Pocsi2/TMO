@@ -15,7 +15,7 @@
 | Architecture traceability | Every harness requirement maps to a design component and gate | No network | Phase 1 in progress |
 | Unit | Clock boundary, event schema, DAG cycle rejection, projection determinism, immutable target, transitions, hashing, idempotency | TestClock in tests; no external network | `NOT_RUN` — source not implemented |
 | Persistence integration | SQLite migrations/transactions, event store, media store, read model rebuild, recovery | Temporary local files | `NOT_RUN` — source not implemented |
-| Temporal/scheduler | Window boundaries, missed windows, restart, duplicate/retry provenance, +1 to +7 day targets | TestClock in tests | Phase 2: core boundaries PASS (12 tests); restart and duplicate behavior await Phase 3 |
+| Temporal/scheduler | Window boundaries, missed windows, restart, duplicate/retry provenance, +1 to +7 day targets | TestClock in tests | Phase 2: core boundaries PASS (13 tests); restart and duplicate behavior await Phase 3 |
 | Projection | Same inputs/rule/render version yield same logical artifact; browser constructor never called | Test-only browser launch spy | `NOT_RUN` — source not implemented |
 | Reconciliation | Valid/invalid hashes, timely/late, URL redirect, unavailable, interrupted recovery | TestClock and local fixtures | `NOT_RUN` — source not implemented |
 | Observation integration | Isolated Playwright context, actual screenshot, stored hash, failure paths | Local controlled page and real browser | `NOT_RUN` — source not implemented |

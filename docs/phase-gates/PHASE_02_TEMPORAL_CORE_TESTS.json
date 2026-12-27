@@ -5,13 +5,13 @@
   "external_network": "NOT_USED",
   "failure_details": [],
   "failures": 0,
-  "finished_at_utc": "2026-12-27T04:23:45.546148+00:00",
+  "finished_at_utc": "2026-12-27T04:25:58.413719+00:00",
   "platform": "Windows-10-10.0.19045-SP0",
   "python_version": "3.14.11",
   "run_id": "PHASE_02_TEMPORAL_CORE_UNIT",
-  "started_at_utc": "2026-12-27T04:23:45.527082+00:00",
+  "started_at_utc": "2026-12-27T04:25:58.385023+00:00",
   "status": "PASS",
   "suite": "tests/unit/test_temporal_core.py",
   "test_clock_scope": "automated test module only",
-  "tests_run": 12
+  "tests_run": 13
 }

@@ -5,7 +5,7 @@
 - Active branch: `feature/phase-02-temporal-core`.
 - Last completed Phase 0 checkpoint: `0c0badd` on `feature/phase-00-discovery`.
 - Latest remote commit observed at handoff revision: `20ebedce8c144ac6b7fecf45f4d3db255717851d` (`feature/phase-01-architecture`); corrected checkpoint pending.
-- Last successful verification: Phase 2 temporal core, 12/12 unit tests, Python 3.14.11, recorded in `docs/phase-gates/PHASE_02_TEMPORAL_CORE_TESTS.json`.
+- Last successful verification: Phase 2 temporal core, 13/13 unit tests after constructor invariant fix, Python 3.14.11, recorded in `docs/phase-gates/PHASE_02_TEMPORAL_CORE_TESTS.json`.
 - Pending: independent review, final checkpoint and human Team Lead gate decision for Phase 2.
 - Known defects: none assessed; application does not exist in inspected workspace or remote root.
 - Blockers: none currently identified for Phase 1.

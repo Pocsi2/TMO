@@ -85,6 +85,34 @@ class TemporalCoreTests(unittest.TestCase):
                 window=CaptureWindow(TARGET, TARGET + timedelta(seconds=30)),
             )
 
+    def test_direct_request_construction_enforces_horizon_edges_and_rejects_outside(self) -> None:
+        request_id = CaptureRequest.create("https://example.test/", ANCHOR, TARGET).request_id
+        for delta in (timedelta(days=1), timedelta(days=7)):
+            target = ANCHOR + delta
+            request = CaptureRequest(
+                request_id=request_id,
+                original_url="https://example.test/",
+                accepted_at_utc=ANCHOR,
+                target_utc=target,
+                window=CaptureWindow(target - timedelta(seconds=10), target + timedelta(seconds=30)),
+            )
+            self.assertEqual(request.target_utc, target)
+
+        for delta in (
+            timedelta(minutes=1),
+            timedelta(days=1) - timedelta(microseconds=1),
+            timedelta(days=7) + timedelta(microseconds=1),
+        ):
+            target = ANCHOR + delta
+            with self.subTest(delta=delta), self.assertRaises(ValueError):
+                CaptureRequest(
+                    request_id=request_id,
+                    original_url="https://example.test/",
+                    accepted_at_utc=ANCHOR,
+                    target_utc=target,
+                    window=CaptureWindow(target - timedelta(seconds=10), target + timedelta(seconds=30)),
+                )
+
     def test_monotonic_clock_measures_only_elapsed_duration(self) -> None:
         clock: MonotonicClock = FakeMonotonicClock()
         started = clock.now_ns()

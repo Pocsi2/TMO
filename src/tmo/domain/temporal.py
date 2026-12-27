@@ -64,7 +64,7 @@ class CaptureRequest:
         if not self.original_url or self.original_url != self.original_url.strip():
             raise ValueError("original_url must be nonempty and have no surrounding whitespace")
         anchor = require_aware_utc(self.accepted_at_utc, "accepted_at_utc")
-        target = require_aware_utc(self.target_utc, "target_utc")
+        target = validate_product_target(anchor, self.target_utc)
         expected = CaptureWindow(target - WINDOW_BEFORE, target + WINDOW_AFTER)
         if self.window != expected:
             raise ValueError("capture window must match the frozen target and policy")
