@@ -36,3 +36,7 @@ Retention constraints are recorded and checked during planning. Automatic expiry
 ## Next action
 
 An independent Team Lead must review the checkpoint and evidence, record findings and an explicit decision. Keep Phase 6.3 pending and Phase 7 blocked until approval. Phase 7 also requires separate documented authorization for its external source and method.
+
+## Owner authorization
+
+Recorded 2026-12-27T22:24:08.940519+00:00. Project Owner APPROVED checkpoint b08cb67c9fc688b138d696d720deb4951fb244de. Independent technical review remains PENDING_REVIEW.

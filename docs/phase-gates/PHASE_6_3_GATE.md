@@ -152,3 +152,7 @@ Movement 14 user APPROVED at bd97169. Movement 15 awaits final independent revie
 ## Phase 6.3 final assessment
 
 Movement 14 user APPROVED. The [final assessment](PHASE_6_3_FINAL_REVIEW.md) records fresh local evidence and remaining independent review. Phase 6.3 remains PENDING_REVIEW. Phase 7 remains BLOCKED pending approval and external authorization.
+
+## Project Owner decision
+
+Recorded 2026-12-27T22:24:08.940519+00:00. Project Owner explicitly declared Phase 6.3 APPROVED and requested registration. Reviewed checkpoint: b08cb67c9fc688b138d696d720deb4951fb244de. Decision scope: owner authorization. Independent technical reviewer identity and findings remain unrecorded. Technical gate remains PENDING_REVIEW; Phase 7 remains BLOCKED.
