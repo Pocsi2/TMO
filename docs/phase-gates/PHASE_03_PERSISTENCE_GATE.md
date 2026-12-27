@@ -1,6 +1,6 @@
 # Phase 3 — Persistence and Recovery Gate
 
-**Status:** `IN_PROGRESS` — independent reviewer approved; awaiting human Team Lead decision.
+**Status:** `PASS` — human Team Lead approved Phase 4 on 2026-12-27 at 04:49 UTC.
 **Entry authorization:** Phase 2 `PASS`, human Team Lead `APPROVED — authorize Phase 3` on 2026-12-27 at 04:29 UTC.
 **Branch:** `feature/phase-03-persistence-recovery` (reviewed and remote verified at `065775a053357c1918edd1d30a352292b7445d27`).
 
@@ -18,7 +18,7 @@
 | Restart persistence and recovery inspection | PASS | Close/reopen retains events; incomplete and verified-unfinalized attempts classified without invented completion |
 | Full regression tests | PASS | `PHASE_03_PERSISTENCE_TESTS.json`; 32 tests PASS, 0 failures/errors, Python 3.14.11, SQLite 3.50.4, no external network |
 | Independent review | PASS | Reviewer approved at `065775a053357c1918edd1d30a352292b7445d27`; verified-media association and regression suite inspected |
-| Human Team Lead decision | PENDING | Required after final report and independent review |
+| Human Team Lead decision | PASS | User explicitly selected `APPROVED — authorize Phase 4` on 2026-12-27 at 04:49 UTC after reviewing the final gate evidence. |
 | GitHub checkpoint and verified remote SHA | PASS | Local and `origin/feature/phase-03-persistence-recovery` both at `065775a053357c1918edd1d30a352292b7445d27` |
 
 ## Verification evidence
@@ -43,7 +43,11 @@ STATUS: IN_PROGRESS
 IMPLEMENTATION: SQLite event store, migrations, transaction batches, idempotency, media metadata, read-model rebuild, and recovery inspection complete
 TESTS: PASS (32/32, including Phase 2 regression tests)
 INDEPENDENT REVIEW: APPROVED at 065775a053357c1918edd1d30a352292b7445d27
-TEAM LEAD: PENDING
+TEAM LEAD: Human user, acting as Team Lead
+REVIEW DECISION: APPROVED — authorize Phase 4
+REVIEW EVIDENCE: Independent reviewer approval at 065775a053357c1918edd1d30a352292b7445d27; final report checkpoint 92bd7a966a15a86633aaddba38f6e72df27af914
 GITHUB CHECKPOINT: PASS — 065775a053357c1918edd1d30a352292b7445d27
+NEXT PHASE: 4 — Deterministic Projection (authorized)
+ADVANCEMENT STATUS: PASS; Phase 4 authorized
 NEXT PHASE: 4 — Deterministic Projection (not authorized)
 ```

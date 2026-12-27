@@ -5,8 +5,8 @@
 | 0 | Repository discovery | `PASS` | `APPROVED` — human Project Owner as Team Lead, 2026-12-27 03:57 UTC | [Phase 0 report](phase-gates/PHASE_00_DISCOVERY_GATE.md); branch `feature/phase-00-discovery`; initial checkpoint `6b1e6e6b1405d2c12590b6124f6f91784f29a33b` |
 | 1 | Architecture | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:18 UTC | [Phase 1 report](phase-gates/PHASE_01_ARCHITECTURE_GATE.md); docs check 38/38; reviewed commit `435e9a7b40e10400554607cb3aae43811962b6b9`; final approval report pushed at `320bbf349983329734d6d059dc620c6da322c08a`. Runtime tests `NOT_RUN` because implementation begins in Phase 2. |
 | 2 | Temporal core | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:29 UTC | [Phase 2 report](phase-gates/PHASE_02_TEMPORAL_CORE_GATE.md); 13/13 temporal unit tests PASS; reviewed commit `72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd`; final review record at `962ac91cf3f57a87492fe868be1b674d9d24c000`. |
-| 3 | Persistence and recovery | `IN_PROGRESS` | Independent reviewer `APPROVED`; human Team Lead `PENDING` | [Phase 3 report](phase-gates/PHASE_03_PERSISTENCE_GATE.md); 32/32 tests PASS; reviewed and remotely verified checkpoint `065775a053357c1918edd1d30a352292b7445d27`. |
-| 4 | Deterministic projection | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 3 | Persistence and recovery | `PASS` | Independent reviewer and human Team Lead `APPROVED` — 2026-12-27 04:49 UTC | [Phase 3 report](phase-gates/PHASE_03_PERSISTENCE_GATE.md); 32/32 full regression tests PASS; reviewed commit `065775a053357c1918edd1d30a352292b7445d27`; final review record at `92bd7a966a15a86633aaddba38f6e72df27af914`. |
+| 4 | Deterministic projection | `IN_PROGRESS` | `NOT_RECORDED` | Phase 3 PASS authorized automatic advancement; Phase 4 backlog and gate report in progress. |
 | 5 | Factual observation | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 6 | Reconciliation | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 7 | Live Time.is integration | `NOT_STARTED` | `NOT_RECORDED` | — |
