@@ -74,3 +74,7 @@ Stage 7 user decision APPROVED recorded. Harness integration is ready for Stage 
 ## Phase 6.2 final assessment
 
 Stage 8 user decision APPROVED recorded. Final regression 99/99 PASS. The final gate remains BLOCKED pending section 8.2 per-fixture evidence, restart recovery verification and independent review. See [final assessment](phase-gates/PHASE_6_2_FINAL_REVIEW.md). Phase 7 remains gated.
+
+## Phase 6.2 corrective checkpoint
+
+The user authorized corrective work after the blocked final assessment. Per-fixture assertions and explicit interrupted-attempt recovery are verified locally. Regression 101/101 PASS and benchmark PASS. See [corrective gate](phase-gates/PHASE_6_2_CORRECTIVE_GATE.md). Independent final review is required. Phase 7 remains blocked.

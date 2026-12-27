@@ -13,7 +13,7 @@ from .export import forensic_document, identifier, utc_text
 from .privacy import origin_only
 
 REPORT_STAGES = ("browser_launch", "browser_context", "proxy_dns", "proxy_tcp_connect",
-                 "browser_tls_details", "navigation", "main_http_response", "resource_requested",
+                 "browser_tls_details", "tls_validation", "navigation", "main_http_response", "resource_requested",
                  "resource_response", "resource_failed", "page_error", "rendering", "screenshot",
                  "media_write", "media_hash_verification", "storage_and_hash_verification",
                  "reconciliation", "browser_context_close", "browser_close")

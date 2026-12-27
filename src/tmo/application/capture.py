@@ -300,6 +300,70 @@ class FactualCaptureWorkflow:
         self.event_store.append(completed)
         return result
 
+    def recover_interrupted_attempt(self, request_id: str, attempt_id: str, authorization_reference: str,
+                                    *, worker_stopped: bool = False) -> None:
+        """Close an abandoned attempt after its window and confirmed worker shutdown.
+
+        This records interruption only. It never creates an observation or changes a target.
+        """
+        import re
+        if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", authorization_reference) or worker_stopped is not True:
+            raise ValueError("documented authorization and stopped-worker confirmation required")
+        _, window, _ = self._scheduled_request(request_id)
+        now = self.clock.now_utc()
+        if now <= window.end_utc:
+            raise CaptureFailed("capture window is still open; recovery is deferred")
+        history = [e.envelope for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
+        attempt = [e for e in history if e.payload.get("attempt_id") == attempt_id]
+        if any(e.event_type == "CaptureRecoveryCompleted" for e in attempt):
+            return
+        if any(e.event_type in {"CaptureCompleted", "CaptureFailed", "CaptureWindowMissed", "MediaVerified"}
+               for e in attempt):
+            raise CaptureFailed("attempt is terminal or requires separate verified-media review")
+        started = next((e for e in reversed(attempt) if e.event_type == "CaptureStarted"), None)
+        if started is None:
+            raise CaptureFailed("no interrupted capture start found")
+        reservations = [e for e in attempt if e.event_type == "AccessAttemptReserved"]
+        released = {e.payload.get("reservation_id") for e in attempt if e.event_type == "AccessAttemptReleased"}
+        if any(datetime.fromisoformat(e.payload["expires_at_utc"]) >= now for e in reservations
+               if e.payload.get("reservation_id") not in released):
+            raise CaptureFailed("host reservation has not expired")
+        payload = {"attempt_id": attempt_id, "authorization_reference": authorization_reference,
+                   "reason": "interrupted_worker_confirmed_stopped"}
+        recovery = self._event(request_id, "CaptureRecoveryStarted", payload, now, causation_id=started.event_id,
+                               idempotency_key=f"interrupted-recovery:{started.event_id}")
+        failed = self._event(request_id, "CaptureFailed", {
+            "attempt_id": attempt_id, "stage": "INTERRUPTED", "error_type": "InterruptedCapture",
+            "error_message": "Capture worker stopped before completion",
+            "attempt_finished_at_utc": now.isoformat(),
+        }, now, causation_id=recovery.event_id)
+        writes = [EventWrite(recovery, (started.event_id,)), EventWrite(failed, (recovery.event_id,))]
+        for forensic in (e for e in attempt if e.event_type == "ForensicSessionStarted"):
+            session_id = forensic.payload.get("diagnostic_session_id")
+            if not any(e.event_type in {"ForensicSessionCompleted", "ForensicSessionInterrupted"}
+                       and e.payload.get("diagnostic_session_id") == session_id for e in attempt):
+                interrupted = self._event(request_id, "ForensicSessionInterrupted", {
+                    "attempt_id": attempt_id, "diagnostic_session_id": session_id,
+                    "reason": "worker_stopped_before_session_completion",
+                }, now, causation_id=failed.event_id)
+                writes.append(EventWrite(interrupted, (failed.event_id, forensic.event_id)))
+        for reservation in reservations:
+            if reservation.payload.get("reservation_id") not in released:
+                release = self._event(request_id, "AccessAttemptReleased", {
+                    "attempt_id": attempt_id, "endpoint": reservation.payload["endpoint"],
+                    "reservation_id": reservation.payload["reservation_id"],
+                }, now, causation_id=failed.event_id)
+                writes.append(EventWrite(release, (failed.event_id,)))
+        completed = self._event(request_id, "CaptureRecoveryCompleted", payload, now, causation_id=failed.event_id)
+        writes.append(EventWrite(completed, (failed.event_id,)))
+        try:
+            self.event_store.append_many(tuple(writes))
+        except IdempotencyConflict:
+            refreshed = [e.envelope for e in self.event_store.list_events()
+                         if e.envelope.aggregate_id == request_id and e.envelope.payload.get("attempt_id") == attempt_id]
+            if not any(e.event_type == "CaptureRecoveryCompleted" for e in refreshed):
+                raise
+
     async def capture_when_due(self, request_id: str, attempt_id: str,
                                *, trigger_event_id: UUID | None = None) -> ObservationArtifact | None:
         url, window, _ = self._scheduled_request(request_id)

@@ -4,7 +4,7 @@ import re
 from urllib.parse import urlsplit
 from uuid import UUID
 
-STAGES = frozenset({"browser_launch", "browser_context", "browser_tls_details", "navigation", "rendering",
+STAGES = frozenset({"browser_launch", "browser_context", "browser_tls_details", "tls_validation", "navigation", "rendering",
     "screenshot", "storage_and_hash_verification", "media_write", "media_hash_verification", "browser_context_close",
     "browser_close", "proxy_dns", "proxy_tcp_connect", "resource_requested", "resource_response", "resource_failed",
     "resource_finished", "page_error", "main_http_response", "access_failure", "capture_failure", "reconciliation",

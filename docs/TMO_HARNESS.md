@@ -1173,3 +1173,7 @@ Phase 7 requires documented permission for automated access and evidence retenti
 ## Phase 6.2 final gate
 
 Stages 0–8 have user-supplied approvals. Stage 9 assessment is BLOCKED on documented coverage gaps and pending independent review. Follow [the final assessment](phase-gates/PHASE_6_2_FINAL_REVIEW.md). Phase 7 execution remains prohibited until Phase 6.2 PASS and APPROVED and external access and retention permission are documented.
+
+## Phase 6.2 corrective review
+
+The user authorized corrective work following the blocked assessment. [Corrective evidence](phase-gates/PHASE_6_2_CORRECTIVE_GATE.md) records 101/101 local tests and a passing benchmark. Final independent review remains pending. Phase 7 requires Phase 6.2 PASS and APPROVED and documented permission for external access and retention.

@@ -1,6 +1,6 @@
 # Phase 6.2 — Access Forensics gate
 
-Overall `BLOCKED` following Stage 9 assessment. Stages 0–8 have user-supplied approvals. Final independent review is pending and mandatory evidence gaps remain. The master prompt requires each stage's approval before advancement.
+Overall `BLOCKED` pending independent final review. Stages 0–8 have user-supplied approvals. Corrective verification addresses the Stage 9 findings. The master prompt requires each stage's approval before advancement.
 
 | Stage | Status | Evidence |
 |---|---|---|
@@ -13,17 +13,17 @@ Overall `BLOCKED` following Stage 9 assessment. Stages 0–8 have user-supplied 
 | 6 — Reporting | PASS | [Stage 6 gate](PHASE_6_2_STAGE_6_GATE.md), 97/97 local tests PASS |
 | 7 — Performance and reliability | PASS | [Stage 7 gate](PHASE_6_2_STAGE_7_GATE.md), 99/99 local tests and benchmark PASS |
 | 8 — Harness | PASS | [Stage 8 gate](PHASE_6_2_STAGE_8_GATE.md) |
-| 9 — Final review | BLOCKED | [Final assessment](PHASE_6_2_FINAL_REVIEW.md), correction and independent review required |
+| 9 — Final review | BLOCKED | [Corrective gate](PHASE_6_2_CORRECTIVE_GATE.md), 101/101 tests PASS; independent review pending |
 
 Baseline HEAD `518087b08844603329e4cca55aa95c7e83488`. `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_BASELINE_TESTS.json` exited 0, 77 passed, 0 failed or skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. This was the baseline before forensic tests. Stage 5 local regression now passes 94 tests. Stage 7 performance measurements are recorded in the Stage 7 gate. No external capture was executed.
 
-Next permitted action is correction of the documented coverage gaps followed by independent final review. Phase 7 remains blocked.
+Next permitted action is independent final review of the corrective evidence. Phase 7 remains blocked.
 
 ## Implementation evidence
 
 Created `infrastructure/access_forensics/` for bounded sessions, assessment, privacy, exports and reporting. Modified capture and reconciliation orchestration, the pinned egress proxy and media storage instrumentation. Reused the SQLite event store, access resilience policy, clocks, projection and media contracts.
 
-Interfaces include `ForensicSession`, `stage`, `ForensicExports` and `ForensicReporter`. Events include `ForensicSessionStarted`, `DiagnosticEvidenceRecorded`, `ForensicSessionCompleted`, `AccessFailureFingerprintGenerated` and `RootCauseAssessmentRecorded`. Existing SQLite event storage carries these additive events. No database migration was introduced. The test extra pins cryptography for ephemeral local TLS fixtures. Diagnostic collection defaults to enabled and the benchmark can disable it.
+Interfaces include `ForensicSession`, `stage`, `ForensicExports` and `ForensicReporter`. Events include `CaptureRecoveryStarted`, `CaptureRecoveryCompleted`, `ForensicSessionInterrupted`, `ForensicSessionStarted`, `DiagnosticEvidenceRecorded`, `ForensicSessionCompleted`, `AccessFailureFingerprintGenerated` and `RootCauseAssessmentRecorded`. Existing SQLite event storage carries these additive events. No database migration was introduced. The test extra pins cryptography for ephemeral local TLS fixtures. Diagnostic collection defaults to enabled and the benchmark can disable it.
 
 Documentation changes include the authoritative Harness, AGENTS.md, README, architecture, handoff, register, forensic design, ADR, baseline audit annotations and Phase 7 dependency. See [Stage 8](PHASE_6_2_STAGE_8_GATE.md).
 
@@ -33,7 +33,7 @@ The clean local implementation checkpoint was `9b099585f42ea224e5f504a09f7d1adb5
 
 Final regression passed 99/99 on Windows 10, Python 3.14.11 and SQLite 3.50.4. The harness command exited 0. The Stage 7 benchmark exited 0 with provisional local budgets. Browser CPU and memory, physical disk writes and long-running workloads remain unmeasured.
 
-See [Stage 9 assessment](PHASE_6_2_FINAL_REVIEW.md) for mandatory coverage gaps and review status. Final PASS is withheld.
+The [Stage 9 assessment](PHASE_6_2_FINAL_REVIEW.md) records the original gaps. [Corrective verification](PHASE_6_2_CORRECTIVE_GATE.md) and the [scenario matrix](PHASE_6_2_CORRECTIVE_MATRIX.md) document the changes. Final PASS awaits independent review.
 
 ## Regression evidence index
 
@@ -64,3 +64,7 @@ Additional commands
 - `python scripts/benchmark_phase_6_2.py docs/phase-gates/PHASE_6_2_STAGE7_BENCHMARK.json` and `python scripts/benchmark_phase_6_2.py docs/phase-gates/PHASE_6_2_STAGE7_VERIFIED_BENCHMARK.json` exited 0. [Verified benchmark](PHASE_6_2_STAGE7_VERIFIED_BENCHMARK.json). Three paired samples per mode.
 - `python -m unittest integration.test_forensic_reliability -v` with `PYTHONPATH=src;tests` exited 0, 2 passed. Included in final regression.
 - External Phase 7 execution, independent final review and browser process resource measurement are NOT_RUN.
+
+## Corrective verification
+
+`python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_CORRECTIVE_REGRESSION.json` exited 0 with 101 passed, 0 failed, 0 errors and 0 skipped on Windows 10 / Python 3.14.11 / SQLite 3.50.4. The [corrective benchmark](PHASE_6_2_CORRECTIVE_BENCHMARK.json) and harness check exited 0. The [corrective gate](PHASE_6_2_CORRECTIVE_GATE.md) records limits and review status. Independent final review remains pending.

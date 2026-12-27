@@ -53,3 +53,7 @@ Run scripts/benchmark_phase_6_2.py with an explicit JSON report path for paired 
 ## Stage 8 governance
 
 The authoritative [Harness](TMO_HARNESS.md) includes Phase 6.2 in the phase sequence and records the Phase 7 dependency. Stage and final decisions are tracked in [the gate](phase-gates/PHASE_6_2_GATE.md).
+
+## Interrupted capture recovery
+
+`recover_interrupted_attempt` requires a documented authorization reference, stopped-worker confirmation and an expired capture window. It atomically records recovery, failure, interrupted forensic sessions and reservation release. It preserves the original target and cannot create a factual observation. Verified but unfinalized media requires separate review. See the [corrective matrix](phase-gates/PHASE_6_2_CORRECTIVE_MATRIX.md).

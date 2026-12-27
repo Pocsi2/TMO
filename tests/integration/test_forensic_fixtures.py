@@ -57,6 +57,60 @@ class ShortRedirects(HTTPRedirectHandler):
 
 
 class FixtureTests(unittest.IsolatedAsyncioTestCase):
+    def assert_capture_evidence(self, store, request, attempt, url, window, *, stage, outcome, completed,
+                                error_class=None):
+        """Common section 8.2 assertions on the reopened event history."""
+        import json
+        from tmo.infrastructure.access_forensics.privacy import clean_evidence
+        reopened = SQLiteEventStore(store.database_path)
+        history = [item for item in reopened.list_events() if item.envelope.aggregate_id == request]
+        events = [item.envelope for item in history]
+        original = next(e for e in events if e.event_type == "CaptureRequested")
+        scheduled = next(e for e in events if e.event_type == "CaptureScheduled")
+        target = (window.start_utc + timedelta(seconds=10)).isoformat()
+        self.assertEqual(original.payload["original_url"], url)
+        self.assertEqual(original.payload["target_utc"], target)
+        self.assertEqual(scheduled.payload["target_utc"], target)
+        self.assertEqual(scheduled.payload["window_end_utc"], window.end_utc.isoformat())
+        diagnostics = [e for e in events if e.event_type == "DiagnosticEvidenceRecorded"]
+        self.assertTrue(diagnostics)
+        self.assertEqual(len({e.payload["diagnostic_session_id"] for e in diagnostics}), 1)
+        for e in diagnostics:
+            self.assertEqual(e.correlation_id, request)
+            self.assertEqual(e.payload["attempt_id"], attempt)
+            self.assertEqual(e.payload["correlation_id"], request)
+            self.assertIsNotNone(e.occurred_at_utc.utcoffset())
+            start = datetime.fromisoformat(e.payload["started_at_utc"])
+            finish = datetime.fromisoformat(e.payload["finished_at_utc"])
+            self.assertEqual(start.utcoffset(), timedelta(0))
+            self.assertEqual(finish.utcoffset(), timedelta(0))
+            self.assertGreaterEqual(finish, start)
+            duration = e.payload["duration_ms"]
+            if duration is not None:
+                self.assertGreaterEqual(duration, 0)
+            evidence = e.payload["evidence"]
+            self.assertEqual(evidence, clean_evidence(evidence))
+        matches = [e for e in diagnostics if e.payload["stage"] == stage and e.payload["outcome"] == outcome]
+        self.assertTrue(matches, (stage, outcome))
+        if outcome in {"FAILURE", "TIMEOUT"}:
+            self.assertTrue(any(e.payload["error_class"] for e in matches))
+            if error_class:
+                self.assertTrue(any(e.payload["error_class"] == error_class for e in matches))
+        for e in events:
+            if e.event_type == "AccessFailureClassified" and e.payload.get("http_status"):
+                self.assertEqual(e.payload["category"], classify(e.payload["http_status"]).category)
+                if not classify(e.payload["http_status"]).transient:
+                    self.assertFalse(e.payload["retry_allowed"])
+        self.assertNotIn("secret", json.dumps([dict(e.payload) for e in diagnostics]))
+        ids = {e.event_id for e in events}
+        self.assertTrue(all(p in ids for item in history for p in item.causal_predecessors))
+        self.assertEqual(sum(e.event_type == "CaptureCompleted" for e in events), int(completed))
+        self.assertEqual(reopened.get_observation(request, attempt) is not None, completed)
+        if not completed:
+            self.assertTrue(any(e.event_type in {"CaptureFailed", "CaptureStarted"} for e in events))
+            self.assertNotIn("CaptureRetryScheduled", [e.event_type for e in events])
+        return events
+
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), FixtureHandler)
@@ -105,7 +159,7 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(TimeoutError):
             opener.open(self.base + "/slow", timeout=0.05)
 
-    def test_local_untrusted_tls_certificate_is_rejected(self):
+    async def test_local_untrusted_tls_certificate_is_rejected(self):
         # Ephemeral certificate and key never leave the temporary test directory.
         from cryptography import x509
         from cryptography.hazmat.primitives import hashes, serialization
@@ -132,8 +186,28 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
         thread.start()
         connection = HTTPSConnection("127.0.0.1", server.server_port, timeout=3)
         try:
-            with self.assertRaises(ssl.SSLCertVerificationError):
-                connection.request("GET", "/200")
+            from tmo.application.capture import CaptureFailed
+            from tmo.infrastructure.access_forensics import stage
+            class LocalTLSProbe:
+                viewport = (1280, 800)
+                async def capture(self, request, attempt, url, window, on_started):
+                    await on_started(datetime.now(timezone.utc))
+                    with stage("tls_validation"):
+                        await asyncio.to_thread(connection.request, "GET", "/200")
+                    raise AssertionError("untrusted certificate was accepted")
+            store = SQLiteEventStore(Path(self.tmp.name) / "tls.sqlite")
+            now = datetime.now(timezone.utc)
+            window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
+            request, attempt = str(uuid4()), str(uuid4())
+            url = f"https://127.0.0.1:{server.server_port}/200?token=secret"
+            _seed_scheduled_request(store, request, url, window)
+            with self.assertRaises(CaptureFailed) as raised:
+                await FactualCaptureWorkflow(CaptureWorker(LocalTLSProbe()), store).capture_when_due(request, attempt)
+            self.assertIsInstance(raised.exception.__cause__, ssl.SSLCertVerificationError)
+            events = self.assert_capture_evidence(store, request, attempt, url, window,
+                                                  stage="tls_validation", outcome="FAILURE", completed=False,
+                                                  error_class="SSLCertVerificationError")
+            self.assertTrue(any(e.payload.get("error_class") == "SSLCertVerificationError" for e in events))
         finally:
             connection.close()
             server.shutdown()
@@ -147,14 +221,19 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
         now = datetime.now(timezone.utc)
         window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
         failed, successful = str(uuid4()), str(uuid4())
+        failed_attempt, successful_attempt = str(uuid4()), str(uuid4())
         _seed_scheduled_request(store, failed, self.base + "/403", window)
         success_store = SQLiteEventStore(Path(self.tmp.name) / "success.sqlite")
         _seed_scheduled_request(success_store, successful, self.base + "/script", window)
         from tmo.infrastructure.access_resilience import AccessFailure
         with self.assertRaises(AccessFailure):
-            await workflow.capture_when_due(failed, str(uuid4()))
+            await workflow.capture_when_due(failed, failed_attempt)
         success_workflow = FactualCaptureWorkflow(CaptureWorker(service), success_store)
-        result = await success_workflow.capture_when_due(successful, str(uuid4()))
+        result = await success_workflow.capture_when_due(successful, successful_attempt)
+        self.assert_capture_evidence(store, failed, failed_attempt, self.base + "/403", window,
+                                     stage="access_failure", outcome="FAILURE", completed=False, error_class="AccessFailure")
+        self.assert_capture_evidence(success_store, successful, successful_attempt, self.base + "/script", window,
+                                     stage="page_error", outcome="FAILURE", completed=True, error_class="PageError")
         self.assertIsNotNone(result)
         reopened = SQLiteEventStore(Path(self.tmp.name) / "events.sqlite")
         for request in (failed, successful):
@@ -184,7 +263,7 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
     async def test_browser_http_matrix_preserves_requests_and_classifications(self):
         from tmo.infrastructure.access_resilience import AccessFailure
         from tmo.application.capture import CaptureFailed
-        routes = ["/200", "/redirect", "/loop"] + [f"/{s}" for s in (401, 404, 408, 429, 500, 502, 503, 504)]
+        routes = ["/200", "/redirect", "/loop"] + [f"/{s}" for s in (401, 403, 404, 408, 429, 500, 502, 503, 504)]
         for index, route in enumerate(routes):
             with self.subTest(route=route):
                 root = Path(self.tmp.name) / str(index)
@@ -194,15 +273,21 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                 now = datetime.now(timezone.utc)
                 window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
                 request, attempt = str(uuid4()), str(uuid4())
-                _seed_scheduled_request(store, request, self.base + route, window)
+                url = self.base + route + "?token=secret"
+                _seed_scheduled_request(store, request, url, window)
                 if route in {"/200", "/redirect"}:
                     self.assertIsNotNone(await workflow.capture_when_due(request, attempt))
                 else:
                     with self.assertRaises((AccessFailure, CaptureFailed)):
                         await workflow.capture_when_due(request, attempt)
+                stage = "navigation" if route in {"/200", "/redirect", "/loop"} else "access_failure"
+                outcome = "SUCCESS" if route in {"/200", "/redirect"} else "FAILURE"
+                self.assert_capture_evidence(store, request, attempt, url, window,
+                                             stage=stage, outcome=outcome, completed=outcome == "SUCCESS",
+                                             error_class="AccessFailure" if route[1:].isdigit() and int(route[1:]) >= 400 else None)
                 events = [e.envelope for e in SQLiteEventStore(root / "events.sqlite").list_events()]
                 original = next(e for e in events if e.event_type == "CaptureRequested")
-                self.assertEqual(original.payload["original_url"], self.base + route)
+                self.assertEqual(original.payload["original_url"], url)
                 self.assertEqual(original.payload["target_utc"], (window.start_utc + timedelta(seconds=10)).isoformat())
                 diagnostics = [e for e in events if e.event_type == "DiagnosticEvidenceRecorded"]
                 self.assertTrue(diagnostics)
@@ -220,6 +305,10 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                         self.assertEqual(failure.payload["category"], classify(status).category)
                         if status == 429:
                             self.assertEqual(failure.payload["retry_after_seconds"], "5")
+                        if status == 403:
+                            self.assertIn("AccessRecoveryRequired", [e.event_type for e in events])
+                            with self.assertRaises(CaptureFailed):
+                                await workflow.capture_when_due(request, str(uuid4()))
 
     async def test_injected_browser_and_storage_failures_are_not_observations(self):
         from tmo.application.capture import CaptureFailed
@@ -245,6 +334,9 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                 _seed_scheduled_request(store, request, self.base + "/200", window)
                 with inject(), self.assertRaises((CaptureFailed, AccessFailure)):
                     await workflow.capture_when_due(request, attempt)
+                self.assert_capture_evidence(store, request, attempt, self.base + "/200", window,
+                                             stage=stage, outcome="FAILURE", completed=False,
+                                             error_class="MediaIntegrityError" if stage == "storage_and_hash_verification" else "RuntimeError")
                 events = [e.envelope for e in SQLiteEventStore(root / "events.sqlite").list_events()
                           if e.envelope.aggregate_id == request]
                 self.assertIn("CaptureFailed", [e.event_type for e in events])
@@ -269,6 +361,8 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
                 _seed_scheduled_request(store, request, self.base + route, window)
                 with self.assertRaises(AccessFailure):
                     await workflow.capture_when_due(request, attempt)
+                self.assert_capture_evidence(store, request, attempt, self.base + route, window,
+                                             stage=stage, outcome="TIMEOUT", completed=False, error_class="TimeoutError")
                 events = [e.envelope for e in SQLiteEventStore(root / "events.sqlite").list_events()]
                 self.assertTrue(any(e.payload.get("stage") == stage and e.payload.get("outcome") == "TIMEOUT"
                                     for e in events))
@@ -300,6 +394,8 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
         events = [e.envelope for e in reopened.list_events()]
         self.assertIn("CaptureStarted", [e.event_type for e in events])
         self.assertTrue(any(e.payload.get("error_class") == "CancelledError" for e in events))
+        self.assert_capture_evidence(reopened, request, attempt, self.base + "/200", window,
+                                     stage="capture_failure", outcome="FAILURE", completed=False, error_class="CancelledError")
         self.assertNotIn("CaptureCompleted", [e.event_type for e in events])
         self.assertIsNone(reopened.get_observation(request, attempt))
         with self.assertRaisesRegex(CaptureFailed, "active or requires recovery"):
@@ -310,7 +406,7 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
         path = Path(self.tmp.name) / "process.sqlite"
         store = SQLiteEventStore(path)
         now = datetime.now(timezone.utc)
-        window = CaptureWindow(now - timedelta(seconds=35), now + timedelta(seconds=5))
+        window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
         request, attempt = str(uuid4()), str(uuid4())
         _seed_scheduled_request(store, request, self.base + "/200", window)
         root = Path(__file__).resolve().parents[2]
@@ -336,9 +432,28 @@ asyncio.run(FactualCaptureWorkflow(CaptureWorker(Interrupted()), SQLiteEventStor
         self.assertIn("CaptureStarted", [e.event_type for e in events])
         self.assertNotIn("CaptureCompleted", [e.event_type for e in events])
         self.assertIsNone(reopened.get_observation(request, attempt))
-        workflow = FactualCaptureWorkflow(CaptureWorker(None), reopened)
+        class RecoveryClock:
+            def now_utc(self):
+                return window.end_utc + timedelta(seconds=1)
+        workflow = FactualCaptureWorkflow(CaptureWorker(None), reopened, RecoveryClock())
+        with self.assertRaises(ValueError):
+            workflow.recover_interrupted_attempt(request, attempt, "operator-1")
         with self.assertRaises(CaptureFailed):
-            asyncio.run(workflow.capture_when_due(request, str(uuid4())))
+            FactualCaptureWorkflow(CaptureWorker(None), reopened).recover_interrupted_attempt(
+                request, attempt, "operator-1", worker_stopped=True)
+        self.assertEqual(reopened.incomplete_attempts()[0].attempt_id, attempt)
+        workflow.recover_interrupted_attempt(request, attempt, "operator-1", worker_stopped=True)
+        workflow.recover_interrupted_attempt(request, attempt, "operator-1", worker_stopped=True)
+        recovered = [e.envelope for e in SQLiteEventStore(path).list_events()]
+        self.assertEqual(recovered[:len(events)], events)
+        self.assertEqual(sum(e.event_type == "CaptureRecoveryCompleted" for e in recovered), 1)
+        self.assertIn("ForensicSessionInterrupted", [e.event_type for e in recovered])
+        self.assertIn("AccessAttemptReleased", [e.event_type for e in recovered])
+        self.assertFalse(reopened.incomplete_attempts())
+        self.assertIsNone(reopened.get_observation(request, attempt))
+        self.assertIsNone(asyncio.run(workflow.capture_when_due(request, str(uuid4()))))
+        self.assertEqual(next(e for e in recovered if e.event_type == "CaptureRequested").payload["target_utc"],
+                         (window.start_utc + timedelta(seconds=10)).isoformat())
 
     async def test_injected_resolver_and_connect_failures_record_scoped_evidence(self):
         from tmo.infrastructure.access_forensics import ForensicSession, active_session
@@ -369,6 +484,47 @@ asyncio.run(FactualCaptureWorkflow(CaptureWorker(Interrupted()), SQLiteEventStor
         store.append_many(session.writes(None, finish=True))
         self.assertEqual(len(SQLiteEventStore(store.database_path).list_events()), 5)
 
+    async def test_network_and_hash_faults_in_persisted_workflow(self):
+        from tmo.application.capture import CaptureFailed
+        from tmo.infrastructure.egress_proxy import PinnedEgressProxy
+        proxy = PinnedEgressProxy()
+        media = MediaStore(Path(self.tmp.name) / "media")
+        class FaultAdapter:
+            viewport = (1280, 800)
+            def __init__(self, fault):
+                self.fault = fault
+            async def capture(self, request, attempt, url, window, on_started):
+                await on_started(datetime.now(timezone.utc))
+                if self.fault == "dns":
+                    with patch.object(asyncio.get_running_loop(), "getaddrinfo",
+                                      new=AsyncMock(side_effect=socket.gaierror("fixture secret"))):
+                        await proxy._resolve_public("fixture.invalid", 443)
+                elif self.fault in {"refused", "timeout"}:
+                    error = ConnectionRefusedError() if self.fault == "refused" else TimeoutError()
+                    with patch("asyncio.open_connection", new=AsyncMock(side_effect=error)):
+                        await proxy._connect_pinned("127.0.0.1", 80)
+                else:
+                    with patch.object(Path, "read_bytes", return_value=b"corrupt"):
+                        media.store(request, attempt, b"original")
+                raise AssertionError("fault must prevent capture")
+        for fault, stage, outcome in (("dns", "proxy_dns", "FAILURE"),
+                                      ("refused", "proxy_tcp_connect", "FAILURE"),
+                                      ("timeout", "proxy_tcp_connect", "TIMEOUT"),
+                                      ("hash", "media_hash_verification", "FAILURE")):
+            with self.subTest(fault=fault):
+                store = SQLiteEventStore(Path(self.tmp.name) / fault / "events.sqlite")
+                now = datetime.now(timezone.utc)
+                window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
+                request, attempt = str(uuid4()), str(uuid4())
+                _seed_scheduled_request(store, request, self.base + "/200?token=secret", window)
+                with self.assertRaises(CaptureFailed):
+                    await FactualCaptureWorkflow(CaptureWorker(FaultAdapter(fault)), store).capture_when_due(request, attempt)
+                events = self.assert_capture_evidence(store, request, attempt, self.base + "/200?token=secret",
+                                                      window, stage=stage, outcome=outcome, completed=False,
+                                                      error_class={"dns": "gaierror", "refused": "ConnectionRefusedError",
+                                                                   "timeout": "TimeoutError", "hash": "MediaIntegrityError"}[fault])
+                self.assertTrue(any(e.event_type == "AccessFailureFingerprintGenerated" for e in events))
+
     def test_corrupted_media_readback_is_rejected(self):
         from tmo.infrastructure.media_store import MediaIntegrityError
         media = MediaStore(Path(self.tmp.name) / "media")
@@ -388,7 +544,8 @@ asyncio.run(FactualCaptureWorkflow(CaptureWorker(Interrupted()), SQLiteEventStor
         request = CaptureRequest.create(self.base + "/200?token=secret", target - timedelta(days=1), target)
         ProjectionService(store).commit_request(request)
         service = _LocalFixtureCapture(MediaStore(root / "media"), self.server.server_port)
-        await FactualCaptureWorkflow(CaptureWorker(service), store).capture_when_due(str(request.request_id), str(uuid4()))
+        attempt = str(uuid4())
+        observation = await FactualCaptureWorkflow(CaptureWorker(service), store).capture_when_due(str(request.request_id), attempt)
         reports = root / "diagnostics" / "reports" / str(request.request_id)
         self.assertEqual(len(list(reports.rglob("forensic_report.json"))), 1)
         result = ReconciliationService(store).reconcile(str(request.request_id))
@@ -400,3 +557,40 @@ asyncio.run(FactualCaptureWorkflow(CaptureWorker(Interrupted()), SQLiteEventStor
         self.assertEqual(updated["coverage"]["reconciliation"], "OBSERVED")
         self.assertTrue(updated["integrity"]["media_verifications"][0]["sha256"])
         self.assertNotIn("secret", json.dumps(updated))
+        # A modified artifact must not reconcile successfully.
+        Path(observation.media_path).write_bytes(b"corrupted fixture")
+        failed = ReconciliationService(SQLiteEventStore(root / "events.sqlite")).reconcile(str(request.request_id))
+        self.assertEqual(failed.outcome, "INTEGRITY_FAILURE")
+        self.assertEqual(failed.observation_id, observation.observation_id)
+        self.assertEqual(failed.target_timestamp_utc, request.target_utc)
+        events = [e.envelope for e in SQLiteEventStore(root / "events.sqlite").list_events()
+                  if e.envelope.aggregate_id == str(request.request_id)]
+        self.assertTrue(any(e.payload.get("stage") == "reconciliation" for e in events))
+        self.assertTrue(any(e.payload.get("evidence", {}).get("outcome") == "INTEGRITY_FAILURE" for e in events))
+        self.assertEqual(sum(e.event_type == "CaptureCompleted" for e in events), 1)
+        self.assertEqual(next(e for e in events if e.event_type == "CaptureRequested").payload["target_utc"],
+                         request.target_utc.isoformat())
+
+    def test_reconciliation_without_projection_preserves_request(self):
+        from tmo.application.reconciliation import ReconciliationService
+        store = SQLiteEventStore(Path(self.tmp.name) / "missing-projection.sqlite")
+        now = datetime.now(timezone.utc)
+        window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
+        request = str(uuid4())
+        _seed_scheduled_request(store, request, self.base + "/200?token=secret", window)
+        original = store.list_events()
+        service = ReconciliationService(store)
+        result = service.reconcile(request)
+        self.assertEqual(result.outcome, "RECONCILIATION_FAILED")
+        self.assertIsNone(result.observation_id)
+        self.assertEqual(service.reconcile(request).reconciliation_id, result.reconciliation_id)
+        reopened = SQLiteEventStore(store.database_path)
+        history = reopened.list_events()
+        self.assertEqual(history[:len(original)], original)
+        failure = history[-1].envelope
+        self.assertEqual(failure.event_type, "ReconciliationFailed")
+        self.assertEqual(failure.correlation_id, request)
+        self.assertEqual(failure.occurred_at_utc.utcoffset(), timedelta(0))
+        self.assertEqual(failure.payload["observation_integrity_status"], "NOT_APPLICABLE")
+        self.assertNotIn("secret", str(dict(failure.payload)))
+        self.assertEqual(history[0].envelope.payload["target_utc"], (window.start_utc + timedelta(seconds=10)).isoformat())

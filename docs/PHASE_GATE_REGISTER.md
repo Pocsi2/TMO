@@ -11,7 +11,7 @@
 | 6 | Reconciliation | `PASS` | Human Team Lead `APPROVED — authorize Phase 7` — 2026-12-27 | 65/65 PASS (Windows 10, Python 3.14.11, SQLite 3.50.4; no external network); independent review approved implementation SHA `1c3e4d2edf4f414f432e2b64add823e035a34a33` and report SHA `03c7eedffb6f1ff70a6a63931c9f999e0e3989bc`; final approval checkpoint and merge follow. See [backlog](PHASE_06_BACKLOG.md) and [gate report](phase-gates/PHASE_06_RECONCILIATION_GATE.md). |
 | 6.1 (historical) | Corrective reconciliation audit | `PASS` | Project Owner as supervisor `APPROVED — authorize Phase 7`, 2026-12-27 07:48 UTC | [Corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md); 67/67 local tests PASS. Decision message “proceed with Phase 7”. |
 | 6.1 (HTTP) | HTTP access resilience | `PENDING_REVIEW` | Project Owner authorized advancement; independent review unrecorded | [Audit](phase-gates/PHASE_06_1_AUDIT.md); 77 local tests PASS. |
-| 6.2 | Access forensics and deep observability | `BLOCKED` | Stages 0–8 user-supplied `APPROVED`; final gate BLOCKED on coverage and review | [Baseline audit](audits/PHASE_6_2_BASELINE_AUDIT.md); [gate](phase-gates/PHASE_6_2_GATE.md). |
+| 6.2 | Access forensics and deep observability | `BLOCKED` | Stages 0–8 user-supplied `APPROVED`; corrective verification 101/101 PASS, final independent review pending | [Baseline audit](audits/PHASE_6_2_BASELINE_AUDIT.md); [gate](phase-gates/PHASE_6_2_GATE.md). |
 | 7 | Live time reference | `BLOCKED` | `NOT_RECORDED` | [Gate](phase-gates/PHASE_07_GATE.md); historical Time.is failure preserved, Timeanddate capture permission outstanding. |
 | 8 | Long-horizon scheduling | `NOT_STARTED` | `NOT_RECORDED` | — |
 | 9 | Windows GUI | `NOT_STARTED` | `NOT_RECORDED` | — |
