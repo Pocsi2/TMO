@@ -1216,3 +1216,7 @@ Movement 12 user APPROVED at 0654f60. Movement 13 external source policy matrix 
 Movement 13 user APPROVED at 6c8cc7d. Movement 14 documentation integration awaits review. Earlier movement status entries describe their historical checkpoints. The [Phase 6.3 gate](phase-gates/PHASE_6_3_GATE.md) and [register](PHASE_GATE_REGISTER.md) contain current decisions.
 
 Run `python scripts/check_phase_6_3_docs.py` and `python scripts/check_phase_6_3_source_matrix.py` for offline checks. Use the shared capture fence, typed evidence, verified manifests and read-only history. Time.is automation remains prohibited and Calendarr authorization remains unknown. Phase 7 uses the separately gated timeanddate candidate only after Phase 6.3 PASS, independent APPROVED and documented external permission. Phase 8 remains gated.
+
+## Phase 6.3 final assessment
+
+Movement 14 user APPROVED. The [final assessment](phase-gates/PHASE_6_3_FINAL_REVIEW.md) records fresh local evidence and remaining independent review. Phase 6.3 remains PENDING_REVIEW. Phase 7 remains BLOCKED pending approval and external authorization.

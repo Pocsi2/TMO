@@ -31,7 +31,8 @@ def checks(root=ROOT):
     harness = (root / "docs/TMO_HARNESS.md").read_text(encoding="utf-8")
     results["phase_7_blocked"] = bool(re.search(r"^\| 7 \|.*`BLOCKED`", register, re.M))
     results["phase_6_3_pending"] = bool(re.search(r"^\| 6\.3 \|.*`PENDING_REVIEW`", register, re.M))
-    results["movement_14_pending"] = bool(re.search(r"^\| 14 .* PENDING_REVIEW ", gate, re.M))
+    results["movement_14_approved"] = bool(re.search(r"^\| 14 .* PASS \| User APPROVED", gate, re.M))
+    results["movement_15_pending"] = bool(re.search(r"^\| 15 .* PENDING_REVIEW ", gate, re.M))
     results["harness_external_boundary"] = all(x in harness for x in
         ("Phase 6.3 PASS", "independent APPROVED", "timeanddate", "Phase 8"))
     return results

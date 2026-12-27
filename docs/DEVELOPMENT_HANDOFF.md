@@ -138,3 +138,7 @@ Movement 12 user APPROVED at 0654f60. External validation planning awaits review
 ## Phase 6.3 - Movement 14
 
 Movement 13 user APPROVED at 6c8cc7d. Documentation integration awaits independent review. Run the documentation and source-matrix checks and inspect the [gate](phase-gates/PHASE_6_3_GATE.md). Movement 15 final assessment follows approval. Phase 7 remains blocked.
+
+## Phase 6.3 final assessment
+
+Movement 14 user APPROVED. The [final assessment](phase-gates/PHASE_6_3_FINAL_REVIEW.md) records fresh local evidence and remaining independent review. Phase 6.3 remains PENDING_REVIEW. Phase 7 remains BLOCKED pending approval and external authorization.

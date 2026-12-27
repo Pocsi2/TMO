@@ -129,11 +129,12 @@ def main():
     passed = result.wasSuccessful() and all(s["status"] == "PASS" for s in scenarios.values())
     report = {"status": "PASS" if passed else "FAIL", "git_head": head, "working_tree": status,
               "started_at_utc": started, "finished_at_utc": datetime.now(timezone.utc).isoformat(),
-              "command": "python scripts/run_phase_6_3_matrix.py", "python": platform.python_version(),
+              "command": "python scripts/run_phase_6_3_matrix.py" + (" " + sys.argv[1] if len(sys.argv) > 1 else ""),
+              "python": platform.python_version(),
               "platform": platform.platform(), "sqlite": sqlite3.sqlite_version, "tests_run": result.testsRun,
               "failures": len(result.failures), "errors": len(result.errors), "skipped": len(result.skipped),
               "external_network": "NOT_USED", "scenarios": scenarios}
-    path = ROOT / "docs/phase-gates/PHASE_6_3_MOVEMENT_11_MATRIX.json"
+    path = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "docs/phase-gates/PHASE_6_3_MOVEMENT_11_MATRIX.json"
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(f"{report['status']}: {len(scenarios)} scenarios; {result.testsRun} tests")
     return 0 if passed else 1

@@ -1,6 +1,6 @@
 # Phase 6.3 — Multi-provider observation gate
 
-Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 was approved by the user. Movement 14 awaits independent Team Lead review. Phase 7 remains BLOCKED.
+Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 was approved by the user. Movement 2 was approved by the user. Movement 3 was approved by the user. Movement 4 was approved by the user. Movement 5 was approved by the user. Movement 6 was approved by the user. Movement 7 was approved by the user. Movement 8 was approved by the user. Movement 9 was approved by the user. Movement 10 was approved by the user. Movement 11 was approved by the user. Movement 12 was approved by the user. Movement 13 was approved by the user. Movement 14 was approved by the user. Movement 15 awaits final independent Team Lead review. Phase 7 remains BLOCKED.
 
 | Movement | Status | Evidence and decision |
 |---|---|---|
@@ -18,8 +18,8 @@ Overall status PENDING_REVIEW. Movement 0 was approved by the user. Movement 1 w
 | 11 — Controlled matrix | PASS | User APPROVED checkpoint 92e688f; 55/55 scenarios and 161/161 regression. |
 | 12 — Performance | PASS | User APPROVED checkpoint 0654f60; benchmark and 161/161 regression. |
 | 13 — External validation plan | PASS | User APPROVED checkpoint 6c8cc7d; 163/163 regression. |
-| 14 — Documentation integration | PENDING_REVIEW | Documentation synchronization and offline checks; evidence below. |
-| 15 | NOT_STARTED | Final assessment follows review. |
+| 14 — Documentation integration | PASS | User APPROVED checkpoint bd97169; 163/163 regression. |
+| 15 — Final assessment | PENDING_REVIEW | Final evidence and independent approval outstanding. |
 
 ## Movement 1 evidence
 
@@ -147,4 +147,8 @@ README, architecture, the authoritative Harness, phase register and handoff refl
 
 The documentation, source-matrix and Phase 6.2 harness checks passed. [Full regression](PHASE_6_3_MOVEMENT_14_REGRESSION.json) passed 163/163 with zero failures, errors or skips and records the base commit, working tree and environment.
 
-Movement 14 awaits independent review. Phase 7 remains BLOCKED pending the final Phase 6.3 gate and documented external permission.
+Movement 14 user APPROVED at bd97169. Movement 15 awaits final independent review. Phase 7 remains BLOCKED pending the final Phase 6.3 gate and documented external permission.
+
+## Phase 6.3 final assessment
+
+Movement 14 user APPROVED. The [final assessment](PHASE_6_3_FINAL_REVIEW.md) records fresh local evidence and remaining independent review. Phase 6.3 remains PENDING_REVIEW. Phase 7 remains BLOCKED pending approval and external authorization.

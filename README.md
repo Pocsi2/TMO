@@ -23,6 +23,6 @@ The application must distinguish `PROJECTION → OBSERVATION → RECONCILIATION`
 
 ## Phase 6.3
 
-Movement 13 has user approval. Movement 14 documentation integration awaits review. The [gate](docs/phase-gates/PHASE_6_3_GATE.md) records decisions and evidence. Phase 7 remains blocked pending the final Phase 6.3 gate and separate external permission.
+Movement 14 has user approval. The [final assessment](docs/phase-gates/PHASE_6_3_FINAL_REVIEW.md) awaits independent Team Lead review. The [gate](docs/phase-gates/PHASE_6_3_GATE.md) records decisions and evidence. Phase 7 remains blocked pending the final Phase 6.3 gate and separate external permission.
 
 Run `python scripts/check_phase_6_3_docs.py` for the documentation check. The [controlled matrix](docs/phase-gates/PHASE_6_3_MOVEMENT_11_MATRIX.json), [Windows benchmark](docs/phase-gates/PHASE_6_3_MOVEMENT_12_BENCHMARK.json) and [source review](docs/phase-gates/PHASE_6_3_MOVEMENT_13_SOURCE_MATRIX.json) contain local evidence. External candidates remain gated.
