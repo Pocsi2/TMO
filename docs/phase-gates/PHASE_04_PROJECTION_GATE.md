@@ -1,8 +1,8 @@
 # Phase 4 — Deterministic Projection Gate
 
-**Status:** `IN_PROGRESS` — implementation and tests complete; independent and human Team Lead reviews pending.
+**Status:** `IN_PROGRESS` — independent reviewer approved; awaiting human Team Lead decision.
 **Entry authorization:** Phase 3 `PASS`, human Team Lead `APPROVED — authorize Phase 4` on 2026-12-27 at 04:49 UTC.
-**Branch:** `feature/phase-04-deterministic-projection`.
+**Branch:** `feature/phase-04-deterministic-projection` (reviewed and remote verified at `88410284d17d0edda4e85fe0a5b4ea3fd3a64410`).
 
 ## Acceptance criteria
 
@@ -17,9 +17,9 @@
 | Immediate atomic request/schedule/projection workflow | PASS | `ProjectionService.commit_request` writes three events, causal edges, and artifact in one transaction |
 | Idempotent retry and changed-input rejection | PASS | Same request returns committed artifact without duplicates; changed target/evidence conflicts |
 | Mandatory full regression suite | PASS | `PHASE_04_PROJECTION_TESTS.json`, 44 tests PASS, no external network |
-| Independent review | IN_PROGRESS | Pending independent reviewer |
+| Independent review | PASS | Reviewer approved at `88410284d17d0edda4e85fe0a5b4ea3fd3a64410`; engine, persistence, retries, rollback, and test evidence verified |
 | Human Team Lead decision | PENDING | Required after final report and independent review |
-| GitHub checkpoint and verified remote SHA | IN_PROGRESS | Pending final checkpoint after review |
+| GitHub checkpoint and verified remote SHA | PASS | Local and `origin/feature/phase-04-deterministic-projection` both at `88410284d17d0edda4e85fe0a5b4ea3fd3a64410` |
 
 ## Verification evidence
 
@@ -39,8 +39,8 @@ PHASE: 4 — DETERMINISTIC PROJECTION
 STATUS: IN_PROGRESS
 IMPLEMENTATION: Projection engine, service, persistence, and atomic immediate commit complete
 TESTS: PASS (44/44, including prior phase regressions)
-INDEPENDENT REVIEW: PENDING
+INDEPENDENT REVIEW: APPROVED at 88410284d17d0edda4e85fe0a5b4ea3fd3a64410
 TEAM LEAD: PENDING
-GITHUB CHECKPOINT: PENDING
+GITHUB CHECKPOINT: PASS — 88410284d17d0edda4e85fe0a5b4ea3fd3a64410
 NEXT PHASE: 5 — Factual Observation (not authorized)
 ```
