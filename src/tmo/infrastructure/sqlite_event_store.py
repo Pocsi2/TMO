@@ -13,6 +13,7 @@ from uuid import UUID
 from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata, PersistedEvent
 from tmo.domain.projection import ProjectionArtifact
+from tmo.domain.observation import ObservationArtifact
 
 
 class IdempotencyConflict(ValueError):
@@ -39,7 +40,7 @@ class IncompleteAttempt:
 
 
 class SQLiteEventStore:
-    CURRENT_SCHEMA_VERSION = 4
+    CURRENT_SCHEMA_VERSION = 5
 
     def __init__(
         self,
@@ -126,6 +127,20 @@ class SQLiteEventStore:
                     "causal_dependencies_json TEXT NOT NULL, logical_digest TEXT NOT NULL CHECK(length(logical_digest) = 64))",
                     "CREATE INDEX projection_artifacts_request ON projection_artifacts(request_id)",
                 ),
+                5: (
+                    "CREATE TABLE observation_artifacts ("
+                    "event_id TEXT PRIMARY KEY REFERENCES events(event_id), "
+                    "observation_id TEXT NOT NULL UNIQUE, request_id TEXT NOT NULL, attempt_id TEXT NOT NULL, "
+                    "original_url TEXT NOT NULL, final_url TEXT NOT NULL, attempt_started_at_utc TEXT NOT NULL, "
+                    "captured_at_utc TEXT NOT NULL, capture_finished_at_utc TEXT NOT NULL, "
+                    "browser_version TEXT NOT NULL, viewport_width INTEGER NOT NULL CHECK(viewport_width > 0), "
+                    "viewport_height INTEGER NOT NULL CHECK(viewport_height > 0), "
+                    "image_width INTEGER NOT NULL CHECK(image_width > 0), image_height INTEGER NOT NULL CHECK(image_height > 0), "
+                    "image_format TEXT NOT NULL CHECK(image_format = 'PNG'), byte_size INTEGER NOT NULL CHECK(byte_size > 0), "
+                    "sha256 TEXT NOT NULL CHECK(length(sha256) = 64), media_path TEXT NOT NULL, "
+                    "status TEXT NOT NULL CHECK(status = 'OBSERVED'))",
+                    "CREATE UNIQUE INDEX observation_attempt ON observation_artifacts(request_id, attempt_id)",
+                ),
             }
             for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):
                 if version in applied:
@@ -170,8 +185,9 @@ class SQLiteEventStore:
         causal_predecessors: Iterable[UUID] = (),
         media: MediaMetadata | None = None,
         projection: ProjectionArtifact | None = None,
+        observation: ObservationArtifact | None = None,
     ) -> PersistedEvent:
-        return self.append_many((EventWrite(envelope, tuple(causal_predecessors), media, projection),))[0]
+        return self.append_many((EventWrite(envelope, tuple(causal_predecessors), media, projection, observation),))[0]
 
     def append_many(self, writes: Iterable[EventWrite]) -> tuple[PersistedEvent, ...]:
         """Append a causal batch as one indivisible SQLite transaction."""
@@ -221,6 +237,17 @@ class SQLiteEventStore:
                     raise ValueError("projection causal dependencies must match event causal edges")
             if write.media is not None and write.projection is not None:
                 raise ValueError("one event cannot bind both media and projection artifacts")
+            if write.observation is not None and envelope.event_type != "CaptureCompleted":
+                raise ValueError("observation artifact must be committed with CaptureCompleted")
+            if envelope.event_type == "CaptureCompleted":
+                if write.observation is None:
+                    raise ValueError("CaptureCompleted requires an atomic factual observation artifact")
+                if write.observation.request_id != envelope.aggregate_id:
+                    raise ValueError("observation request_id must match event aggregate_id")
+                if dict(envelope.payload) != write.observation.to_payload():
+                    raise ValueError("CaptureCompleted payload must exactly describe its observation")
+            if write.observation is not None and (write.media is not None or write.projection is not None):
+                raise ValueError("one event cannot bind multiple artifact kinds")
 
         connection = self._connect()
         try:
@@ -247,6 +274,7 @@ class SQLiteEventStore:
         payload_json = self._payload_json(dict(envelope.payload))
         media = write.media
         projection = write.projection
+        observation = write.observation
         if envelope.idempotency_key is not None:
             existing = connection.execute(
                 "SELECT * FROM events WHERE aggregate_id = ? AND idempotency_key = ?",
@@ -288,12 +316,29 @@ class SQLiteEventStore:
                 current_projection = self._projection_for_event(connection, existing["event_id"])
                 if current_projection != projection:
                     raise IdempotencyConflict("idempotent retry supplied different projection artifact")
+                if self._observation_for_event(connection, existing["event_id"]) != observation:
+                    raise IdempotencyConflict("idempotent retry supplied different observation artifact")
                 return existing["event_id"]
 
         if connection.execute(
             "SELECT 1 FROM events WHERE event_id = ?", (str(envelope.event_id),)
         ).fetchone():
             raise DuplicateEvent(f"event ID already exists: {envelope.event_id}")
+
+        if envelope.event_type == "CaptureCompleted" and observation is not None:
+            verified = connection.execute(
+                "SELECT e.event_id, m.sha256, m.byte_size FROM events e "
+                "JOIN media_metadata m ON m.event_id = e.event_id "
+                "WHERE e.aggregate_id = ? AND e.event_type = 'MediaVerified' AND m.attempt_id = ? "
+                "ORDER BY e.append_sequence DESC LIMIT 1",
+                (envelope.aggregate_id, observation.attempt_id),
+            ).fetchone()
+            if verified is None:
+                raise ValueError("CaptureCompleted requires a prior verified media event for the same attempt")
+            if verified["sha256"] != observation.sha256 or int(verified["byte_size"]) != observation.byte_size:
+                raise ValueError("CaptureCompleted observation must match verified media hash and size")
+            if UUID(verified["event_id"]) not in predecessor_ids:
+                raise ValueError("CaptureCompleted must causally depend on its MediaVerified event")
 
         for predecessor in predecessor_ids:
             if connection.execute(
@@ -321,6 +366,8 @@ class SQLiteEventStore:
             self._insert_media(connection, str(envelope.event_id), media)
         if projection is not None:
             self._insert_projection(connection, str(envelope.event_id), projection)
+        if observation is not None:
+            self._insert_observation(connection, str(envelope.event_id), observation)
         return str(envelope.event_id)
 
     @staticmethod
@@ -481,6 +528,56 @@ class SQLiteEventStore:
             causal_dependencies=tuple(UUID(item) for item in json.loads(row["causal_dependencies_json"])),
             logical_digest=row["logical_digest"],
         )
+
+    @staticmethod
+    def _insert_observation(
+        connection: sqlite3.Connection, event_id: str, observation: ObservationArtifact
+    ) -> None:
+        connection.execute(
+            "INSERT INTO observation_artifacts(event_id, observation_id, request_id, attempt_id, original_url, final_url, "
+            "attempt_started_at_utc, captured_at_utc, capture_finished_at_utc, browser_version, viewport_width, viewport_height, "
+            "image_width, image_height, image_format, byte_size, sha256, media_path, status) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'OBSERVED')",
+            (event_id, str(observation.observation_id), observation.request_id, observation.attempt_id,
+             observation.original_url, observation.final_url,
+             SQLiteEventStore._format_utc(observation.attempt_started_at_utc),
+             SQLiteEventStore._format_utc(observation.captured_at_utc),
+             SQLiteEventStore._format_utc(observation.capture_finished_at_utc),
+             observation.browser_version, observation.viewport_width, observation.viewport_height,
+             observation.image_width, observation.image_height, observation.image_format.upper(), observation.byte_size,
+             observation.sha256, observation.media_path),
+        )
+
+    def _observation_for_event(
+        self, connection: sqlite3.Connection, event_id: str
+    ) -> ObservationArtifact | None:
+        row = connection.execute(
+            "SELECT * FROM observation_artifacts WHERE event_id = ?", (event_id,)
+        ).fetchone()
+        if row is None:
+            return None
+        return ObservationArtifact(
+            observation_id=UUID(row["observation_id"]), request_id=row["request_id"], attempt_id=row["attempt_id"],
+            original_url=row["original_url"], final_url=row["final_url"],
+            attempt_started_at_utc=self._parse_utc(row["attempt_started_at_utc"]),
+            captured_at_utc=self._parse_utc(row["captured_at_utc"]),
+            capture_finished_at_utc=self._parse_utc(row["capture_finished_at_utc"]),
+            browser_version=row["browser_version"], viewport_width=int(row["viewport_width"]),
+            viewport_height=int(row["viewport_height"]), image_width=int(row["image_width"]),
+            image_height=int(row["image_height"]), image_format=row["image_format"], byte_size=int(row["byte_size"]),
+            sha256=row["sha256"], media_path=row["media_path"],
+        )
+
+    def get_observation(self, request_id: str, attempt_id: str) -> ObservationArtifact | None:
+        connection = self._connect()
+        try:
+            row = connection.execute(
+                "SELECT event_id FROM observation_artifacts WHERE request_id = ? AND attempt_id = ?",
+                (request_id, attempt_id),
+            ).fetchone()
+            return self._observation_for_event(connection, row["event_id"]) if row else None
+        finally:
+            connection.close()
 
     def incomplete_attempts(self) -> tuple[IncompleteAttempt, ...]:
         """Classify interrupted attempts without inventing a terminal event."""

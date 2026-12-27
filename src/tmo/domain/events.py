@@ -11,6 +11,7 @@ from typing import Mapping
 from uuid import UUID
 
 from tmo.domain.projection import ProjectionArtifact
+from tmo.domain.observation import ObservationArtifact
 
 
 def _utc(value: datetime, field: str) -> datetime:
@@ -60,6 +61,7 @@ class EventWrite:
     causal_predecessors: tuple[UUID, ...] = ()
     media: "MediaMetadata | None" = None
     projection: ProjectionArtifact | None = None
+    observation: ObservationArtifact | None = None
 
 
 @dataclass(frozen=True, slots=True)

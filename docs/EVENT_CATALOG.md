@@ -8,20 +8,22 @@ Events are append-only and have unique IDs. Event schema version starts at 1. `o
 | `CaptureScheduled` | Target, frozen window start/end, schedule policy version | `CaptureRequested` | Exactly one initial schedule per request; same atomic transaction as request/projection |
 | `ProjectionGenerated` | Projection ID, algorithm/renderer versions, logical digest, provenance refs | `CaptureRequested` and `CaptureScheduled` | Immediate; no browser/network operation; artifact and event committed atomically with request and schedule |
 | `CaptureDue` | Attempt ID, due/window check timestamp | `CaptureScheduled` | Only inside window |
-| `CaptureStarted` | Attempt ID, browser/Playwright version, viewport, start UTC | `CaptureDue` or retry schedule | One attempt start per attempt ID |
+| `CaptureStarted` | Attempt ID, Playwright version, viewport, physical start UTC | `CaptureDue` or retry schedule | One attempt start per attempt ID; start is within frozen window |
 | `MediaCaptured` | Attempt ID, capture UTC, final URL, format/dimensions, temporary artifact ref | `CaptureStarted` | Actual Playwright screenshot bytes required |
 | `MediaStored` | Attempt ID, durable path, size, write completion UTC | `MediaCaptured` | Atomic disk write completed |
 | `MediaVerified` | Attempt ID, SHA-256, verified size, `verification_result=PASS`; atomic media path/size/hash/capture timestamp metadata | `MediaStored` | Hash is calculated from stored bytes; event and matching metadata commit together |
-| `CaptureCompleted` | Attempt ID, outcome, start/capture/finish UTC, duration | `MediaVerified` or failure event | Success only with verified artifact |
+| `CaptureCompleted` | Exact immutable `ObservationArtifact` payload including attempt, original/final URL, actual capture UTC, browser/viewport, PNG dimensions, size, SHA-256, and durable path | `MediaVerified` | Success only with a verified on-disk PNG; artifact row and event commit atomically |
 | `ProjectionReconciled` | Reconciliation ID, projection/observation IDs, result/version, findings | `ProjectionGenerated` and `CaptureCompleted` | New record; neither artifact changes |
 | `CaptureWindowMissed` | Frozen window, detection UTC, reason | `CaptureScheduled` | No fabricated/backdated observation |
 | `CaptureFailed` | Attempt ID, stage, error category/message, start/finish | `CaptureDue` or `CaptureStarted` | Failed attempt remains in history |
-| `CaptureRetryScheduled` | New attempt ID, policy, retry time, prior attempt ID | `CaptureFailed` | Retry provenance retained; target unchanged |
+| `CaptureRetryScheduled` | New attempt ID, policy, retry time, prior attempt ID | `CaptureFailed` | Retry provenance retained; the next `CaptureDue` causally depends on this event; retry time must remain inside the original window |
 | `CaptureRecoveryStarted` | Recovery run ID, prior interrupted state | Prior incomplete attempt | Recovery is idempotent |
 | `CaptureRecoveryCompleted` | Recovery run ID, recovered result | `CaptureRecoveryStarted` | No duplicate capture or completion |
 | `ReconciliationFailed` | Reconciliation ID, referenced artifacts, failure category | `CaptureCompleted` | Original artifacts remain queryable |
 
 Events are not updated to reflect later state. Derived status is a read-model projection of the event stream. For events that involve a filesystem artifact and SQLite event, recovery tests define the atomic boundary and incomplete-write classification.
+
+Phase 5 adds schema migration 5 and the `observation_artifacts` table. A `CaptureCompleted` event cannot be appended without an exactly matching factual observation artifact causally dependent on a verified media event for the same attempt. Screenshot bytes are written to a temporary file, flushed, atomically renamed without replacing an existing attempt path, then reread and hashed. The filesystem write and SQLite transaction cannot share one atomic commit; an orphaned file after a database failure is not an observation and is recoverable by reconciliation/cleanup.
 
 ## Atomic request acceptance and replay
 

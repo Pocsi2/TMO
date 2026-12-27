@@ -13,12 +13,12 @@
 | Layer | Required evidence | Clock/network | Current status |
 |---|---|---|---|
 | Architecture traceability | Every harness requirement maps to a design component and gate | No network | Phase 1 approved; implementation gates active |
-| Unit | Clock boundary, event schema, DAG cycle rejection, projection determinism, immutable target, transitions, hashing, idempotency | TestClock in tests; no external network | Phase 4 full suite: 44 tests PASS |
+| Unit | Clock boundary, event schema, DAG cycle rejection, projection determinism, immutable target, transitions, hashing, idempotency, egress guard | TestClock in tests; no external network | Phase 5 regression: 60 tests PASS |
 | Persistence integration | SQLite migrations/transactions, event store, media metadata, read model rebuild, recovery | Temporary workspace-local SQLite files | Phase 3: 32 tests PASS; media bytes and atomic filesystem write are Phase 5 |
 | Temporal/scheduler | Window boundaries, missed windows, restart, duplicate/retry provenance, +1 to +7 day targets | TestClock in tests | Phase 2: core boundaries PASS (13 tests); restart and duplicate behavior await Phase 3 |
 | Projection | Same inputs/rule/render version yield same logical artifact; browser constructor never called | Test-only dependency inspection; no network | Phase 4: deterministic digest, provenance, persistence, and browser separation PASS |
 | Reconciliation | Valid/invalid hashes, timely/late, URL redirect, unavailable, interrupted recovery | TestClock and local fixtures | `NOT_RUN` — source not implemented |
-| Observation integration | Isolated Playwright context, actual screenshot, stored hash, failure paths | Local controlled page and real browser | `NOT_RUN` — source not implemented |
+| Observation integration | Isolated Playwright context, actual screenshot, stored hash, capture-window gate, durable event chain, failure/retry, redirect/subresource policy | Controlled local page and real Chromium; no external website | Phase 5: included in 60-test PASS; see `PHASE_05_OBSERVATION_TESTS.json` |
 | GUI/E2E | Request to immediate projection; visible distinction; responsive capture and restart recovery | Windows desktop | `NOT_RUN` — source not implemented |
 | Live `TIME_IS_RECONCILIATION_E2E` | Single actual T0; +150/+210 sec captures; no browser during projection; timestamps, hashes, reconciliation, restart | PhysicalClock + external Time.is | `NOT_RUN` — not invoked |
 | Resource | Startup, Python + browser subprocess RAM, storage growth at documented workload | Windows host | `BLOCKED` — available RAM not measured |

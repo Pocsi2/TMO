@@ -7,6 +7,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite, MediaMetadata
+from tmo.domain.observation import ObservationArtifact
 from tmo.domain.projection import ProjectionEngine
 from tmo.domain.temporal import CaptureRequest
 from tmo.infrastructure.sqlite_event_store import (
@@ -77,13 +78,15 @@ class SQLiteEventStoreTests(unittest.TestCase):
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4])
+        self.assertEqual(versions, [1, 2, 3, 4, 5])
         self.assertEqual(journal_mode.lower(), "wal")
 
     def test_store_upgrades_a_version_one_database(self) -> None:
         connection = sqlite3.connect(self.database_path)
         try:
             connection.execute("DELETE FROM schema_migrations WHERE version > 1")
+            connection.execute("DROP INDEX observation_attempt")
+            connection.execute("DROP TABLE observation_artifacts")
             connection.execute("DROP TABLE projection_artifacts")
             connection.execute("DROP TABLE media_metadata")
             connection.execute("DROP TABLE request_status")
@@ -96,8 +99,8 @@ class SQLiteEventStoreTests(unittest.TestCase):
             versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY version")]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4])
-        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 4)
+        self.assertEqual(versions, [1, 2, 3, 4, 5])
+        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 5)
 
     def test_store_refuses_unknown_future_schema(self) -> None:
         connection = sqlite3.connect(self.database_path)
@@ -326,10 +329,31 @@ class SQLiteEventStoreTests(unittest.TestCase):
             "verification_result": "PASS",
         }), media=recovery_media)
         self.store.append(self.make_event("CaptureStarted", payload={"attempt_id": "done"}))
-        self.store.append(self.make_event("CaptureCompleted", payload={"attempt_id": "done"}))
+        self.store.append(self.make_event("CaptureFailed", payload={"attempt_id": "done"}))
         reopened = SQLiteEventStore(self.database_path, self.clock)
         found = {(item.attempt_id, item.recovery_kind) for item in reopened.incomplete_attempts()}
         self.assertEqual(found, {("plain", "INTERRUPTED"), ("verified", "VERIFIED_UNFINALIZED")})
+
+    def test_capture_completed_requires_and_persists_factual_observation(self) -> None:
+        observation = ObservationArtifact(
+            uuid4(), "request-1", "attempt-observed", "https://example.com", "https://example.com/",
+            T0 - timedelta(seconds=1), T0, T0 + timedelta(seconds=1), "Chromium 1208",
+            1280, 800, 1280, 800, "PNG", 40, GOOD_HASH, "media/attempt-observed.png",
+        )
+        completed = self.make_event("CaptureCompleted", payload=observation.to_payload())
+        with self.assertRaisesRegex(ValueError, "requires an atomic factual observation"):
+            self.store.append(completed)
+        verified = self.make_event("MediaVerified", payload={
+            "attempt_id": "attempt-observed", "sha256": GOOD_HASH, "verified_size": 40,
+            "verification_result": "PASS",
+        })
+        self.store.append(verified, media=MediaMetadata(
+            "request-1", "attempt-observed", "media/attempt-observed.png", 40, GOOD_HASH, T0,
+        ))
+        with self.assertRaisesRegex(ValueError, "causally depend"):
+            self.store.append(completed, observation=observation)
+        self.store.append(completed, causal_predecessors=(verified.event_id,), observation=observation)
+        self.assertEqual(self.store.get_observation("request-1", "attempt-observed"), observation)
 
     def test_non_json_event_payload_is_rejected_before_persistence(self) -> None:
         with self.assertRaises((TypeError, ValueError)):
