@@ -22,8 +22,8 @@
 ## Verification evidence
 
 Run: `python scripts/run_phase02_tests.py`  
-Result: **PASS — 13 tests, 0 failures, 0 errors**  
-Environment: Python 3.14.11, Windows 10, no external network.  
+Result: **PASS — 13 tests, 0 failures, 0 errors**
+Environment: Python 3.14.11, Windows 10, no external network.
 Machine report: [Phase 2 test run](PHASE_02_TEMPORAL_CORE_TESTS.json).
 
 The initial discovery attempt with `unittest discover -s tests` found zero tests because `tests/unit` was not a package. The package marker was added. Independent review then found an invariant bypass in direct construction; `__post_init__` now enforces the horizon and direct-construction tests cover exact edges and outside values. The corrected run executed all thirteen tests successfully. Zero tests is not counted as a passing run.
