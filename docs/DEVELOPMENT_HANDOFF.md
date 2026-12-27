@@ -41,3 +41,6 @@ Base 9884b0fd. Phase 6.1 local regression 77/77 PASS; owner authorization record
 
 ## Phase 6.2 Stage 0
 Baseline audit complete at HEAD 518087b. Local regression 77/77 PASS. Stage 0 awaits independent Team Lead approval; implementation has not begun. See audits/PHASE_6_2_BASELINE_AUDIT.md and phase-gates/PHASE_6_2_GATE.md. Phase 7 remains blocked.
+
+## Stage 1 review checkpoint
+Stage 0 user decision APPROVED recorded. Stage 1 design and ADR await Team Lead review. Stages 2–8 are gated. See PHASE_6_2_ACCESS_FORENSICS.md and PHASE_6_2_GATE.md.

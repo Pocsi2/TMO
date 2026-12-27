@@ -2,7 +2,7 @@
 
 ## Stage 0 — Repository discovery
 
-Status `PENDING_REVIEW`. Baseline author is the implementation agent. Independent Team Lead review is required before implementation. Project Owner authorization to execute Phase 6.2 does not establish independent approval.
+Status `PASS` on the user-supplied Stage 0 Team Lead decision `APPROVED`, provided in response to the request for independent baseline review. Baseline author is the implementation agent. No separate reviewer identity or detailed findings were supplied.
 
 Repository `read-and-follow-docs-tmo-harness`, branch `feature/phase-07-live-verification`, HEAD `518087b08844603329e4cca55aa95c7e83488`. Working tree initially clean. Remote `origin` is configured. No push performed. The only new baseline artifacts are documentation and the local test report.
 
@@ -55,4 +55,4 @@ Expected edits include `application/capture.py`, `application/reconciliation.py`
 
 ## Gate decision
 
-Stage 0 independent review and approval are `NOT_RECORDED`. Request review of this baseline, capture graph, evidence and proposed boundaries. Stage 1 and implementation remain gated until the Stage 0 approval is recorded.
+Stage 0 decision `APPROVED`, supplied by the user in the review conversation. Scope was the baseline, capture graph, evidence and proposed boundaries. Stage 1 design is authorized. Implementation requires its own stage gate.

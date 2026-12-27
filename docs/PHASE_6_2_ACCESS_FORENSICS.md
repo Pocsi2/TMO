@@ -1,0 +1,33 @@
+# Phase 6.2 — Access forensics architecture
+
+## Stage 1 design
+
+The forensic collector observes the existing capture and reconciliation paths. It never schedules work, changes access policy, rewrites artifacts or determines factual success. Projection and replay remain independent of the collector. Implementation is gated on Stage 1 approval.
+
+## Identity and contract
+
+Use the existing request ID as `capture_id`, the existing attempt ID as `attempt_id`, and the existing event correlation ID as `correlation_id`. Allocate one `diagnostic_session_id` per attempt, persisted with its start event. Retries receive new attempt/session IDs linked to the prior attempt. Reconciliation links to the same session and existing projection, observation and reconciliation IDs where available.
+
+Each diagnostic record contains schema version, event ID, the four identities, stage, UTC start and finish, monotonic duration in milliseconds when measured, outcome, error class, confidence, sanitized host, and evidence references. Missing timestamps and measurements remain null. Stages cover preparation, proxy DNS/connect, browser launch/context/navigation, resources, rendering, screenshot, storage, verification, access policy and reconciliation.
+
+Outcomes are `SUCCESS`, `FAILURE`, `TIMEOUT`, `PARTIAL`, `NOT_OBSERVED`, `NOT_SUPPORTED` and `NOT_APPLICABLE`. Confidence is `CONFIRMED`, `INFERRED`, `OBSERVED`, `UNKNOWN` or `NOT_OBSERVED`. An HTTP 403 confirms the response status and leaves its underlying cause unknown. Independent DNS/TCP probes, if ever enabled, must be identified separately from the proxy/browser path. No extra probes are required by this design.
+
+## Collection boundaries
+
+Instrument existing proxy resolution and connection operations where observable. A proxy-generated 403 must carry distinct local provenance. Browser listeners attach before navigation and distinguish main documents from subresources, page errors and request failures. Browser launch and cleanup are measured directly. TLS details unavailable from Playwright remain `NOT_SUPPORTED` or `NOT_OBSERVED`.
+
+Callbacks enqueue bounded, sanitized records only. Flush outside callbacks and avoid synchronous SQLite or hashing on the browser event loop. Record overflow as partial coverage. Wrap actual screenshot, media write/readback and reconciliation operations with stage timing. Preserve the original exception if diagnostics fail.
+
+## Persistence and reporting
+
+Use the existing append-only SQLite event store and causal references. Proposed events are `ForensicSessionStarted`, `DiagnosticEvidenceRecorded`, `AccessFailureFingerprintGenerated`, `RootCauseAssessmentRecorded` and `ForensicSessionCompleted`. Use stable idempotency keys for retries and preserve incomplete sessions across restart. A session report is a read model, with sanitized JSON and Markdown exports. Never embed screenshot bytes or response bodies in events.
+
+Fingerprint canonical sanitized host, stage, status, error class and relevant policy state. Exclude timestamps, secrets and per-request IDs from the stable digest. Reports distinguish direct observations, inferred causes and unavailable evidence. Existing access policy controls retry eligibility and authorization.
+
+## Privacy and retention
+
+Allowlist bounded header values and strip URL credentials, query and fragment. Prefer origin-only URLs. Exclude cookies, authorization, session values, bodies, console text containing arbitrary data and credentials. Do not log raw exceptions. Bound each record and session buffer; record truncation explicitly. Diagnostic export requires an explicit local destination. Retention may prune derived exports under a configured policy, while immutable event history and factual artifacts retain their existing rules. Do not store private exports in Git.
+
+## Verification
+
+Use controlled local fixtures for the 30 scenarios in the master prompt, separating real transport failures from simulated classification tests. Measure enabled/disabled capture latency, memory, event count and SQLite writes before setting performance budgets. Run fresh regression and document omissions. No external captures or access-control bypasses are authorized in this phase.
