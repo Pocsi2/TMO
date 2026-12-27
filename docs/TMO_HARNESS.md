@@ -1,0 +1,1207 @@
+
+
+# TMO — Complete Technical Engineering Harness
+## Deterministic Temporal Projection, Factual Observation, Reconciliation and GitHub Continuity
+
+**Project:** Temporal Media Oracle (TMO)  
+**Target:** Windows desktop MVP  
+**Development model:** Agile engineering with sequential phase gates  
+**Delivery:** Validated Windows executable (`.exe`)  
+**Repository:** GitHub, private by default
+
+---
+
+# 1. ENGINEERING MISSION
+
+Build a Windows desktop application capable of scheduling, projecting, observing, storing, verifying and reconciling time-dependent media captures.
+
+The application must distinguish between:
+
+1. **PROJECTION:** An immediate, deterministic representation of a scheduled temporal request.
+2. **OBSERVATION:** A factual capture performed when its physical capture window arrives.
+3. **RECONCILIATION:** A verifiable comparison between the projected artifact and the factual observation.
+4. **REPLAY:** A read-only reconstruction of historical system state from recorded events.
+
+The system must not pretend to know future website content. A projection represents the temporal request, its known inputs, available evidence, causal relationships and versioned rendering rules. It is not a factual screenshot of a future web page.
+
+The MVP must be functional on a resource-constrained Windows computer, targeting approximately 4 GB of RAM.
+
+**Primary deliverable:** A working, packaged and validated Windows `.exe`, supported by source code, tests, technical documentation and a reproducible GitHub development history.
+
+---
+
+# 2. NON-NEGOTIABLE ENGINEERING RULES
+
+These requirements override implementation convenience.
+
+## 2.1 Temporal integrity
+
+- Use `PhysicalClock` based on UTC for real-world timestamps.
+- Use `MonotonicClock` for elapsed durations and timeout measurements.
+- Use `TestClock` exclusively in automated tests.
+- Never use a virtualized clock as a production source of factual time.
+- Store timestamps in UTC and convert to local time only for presentation.
+- Keep scheduled target timestamps immutable after request commitment.
+- Derive all related scheduled events from a clearly recorded temporal anchor.
+- Preserve the difference between target time, execution time, observation time and processing time.
+
+## 2.2 Projection integrity
+
+- Generate a projection immediately after a valid request is committed.
+- Projection generation must not launch a browser or execute a factual capture.
+- Projections must be reproducible from the same inputs, rules and renderer versions.
+- Never fabricate future website content, screenshots, observations or evidence.
+- Mark unobserved projections clearly.
+- Record the projection algorithm version and all relevant input references.
+- Preserve the original projection after reconciliation.
+
+## 2.3 Observation integrity
+
+- An observation must originate from an actual capture operation.
+- Never substitute a projection, cached preview or generated placeholder for factual evidence.
+- Record actual capture timestamps independently of timestamps displayed by the captured website.
+- Store the original URL and final navigated URL.
+- Record browser version, viewport dimensions, capture outcome and relevant environment metadata.
+- Calculate SHA-256 for every stored media artifact.
+- Verify the stored artifact against its recorded hash.
+- Preserve failed and incomplete attempts in the event history.
+
+## 2.4 Replay integrity
+
+- `seek()` and historical replay must be read-only.
+- Replay must never trigger a browser, schedule a new capture or modify factual event history.
+- Historical state must be reconstructed from persisted events.
+- Replaying an event sequence must not duplicate side effects.
+- Read models may be rebuilt from the Event Store without changing the original event records.
+
+## 2.5 Product restrictions
+
+- Do not introduce a simulated product mode, simulated media state, simulated observation, or simulated capture.
+- Do not rename or reintroduce a prohibited mode under another label.
+- Do not present test fixtures as factual production observations.
+- Do not use `TestClock` outside automated testing.
+- Do not claim that a future capture has occurred before physical observation.
+- Do not silently convert failed captures into successful results.
+- Do not silently discard events, evidence, hashes or failed attempts.
+- Do not automatically overwrite original media artifacts.
+- Do not mark unexecuted, skipped, blocked or inconclusive tests as PASS.
+
+## 2.6 Honest engineering
+
+- Never invent test results, logs, approvals, commits, reviewers or execution evidence.
+- Never claim that an executable works without actually testing it.
+- Never claim independent review when the reviewer is the same agent or process that implemented the work.
+- Never conceal technical debt, known limitations or unresolved defects.
+- Never remove a failing test simply to achieve a passing report.
+- Never weaken acceptance criteria without a documented change request and approval.
+
+---
+
+# 3. TECHNICAL ARCHITECTURE
+
+Use a modular architecture with clear separation of domain, application, infrastructure and presentation.
+
+## 3.1 Proposed technology stack
+
+| Component | Technology |
+|---|---|
+| Primary language | Python |
+| Persistence | SQLite |
+| Browser automation | Playwright |
+| Desktop GUI | PySide6 |
+| Packaging | PyInstaller |
+| Integrity | SHA-256 |
+| Version control | Git |
+| Remote repository | GitHub |
+| Automated CI | GitHub Actions |
+| Testing | pytest |
+
+Validate Windows compatibility and dependency versions during Phase 0. Pin production dependencies and document the supported Python version.
+
+## 3.2 Proposed repository structure
+
+```text
+TMO/
+│
+├── AGENTS.md
+├── README.md
+├── pyproject.toml
+├── requirements.txt
+├── requirements-dev.txt
+├── .gitignore
+│
+├── src/
+│   └── tmo/
+│       ├── domain/
+│       │   ├── events.py
+│       │   ├── capture.py
+│       │   ├── temporal.py
+│       │   ├── projection.py
+│       │   ├── observation.py
+│       │   ├── reconciliation.py
+│       │   └── causal_graph.py
+│       │
+│       ├── application/
+│       │   ├── service.py
+│       │   ├── scheduler.py
+│       │   ├── projection_service.py
+│       │   ├── observation_service.py
+│       │   ├── reconciliation_service.py
+│       │   └── replay_service.py
+│       │
+│       ├── infrastructure/
+│       │   ├── database.py
+│       │   ├── event_store.py
+│       │   ├── media_storage.py
+│       │   ├── playwright_edge.py
+│       │   ├── edge_network_guard.py
+│       │   └── integrity.py
+│       │
+│       ├── presentation/
+│       │   ├── main_window.py
+│       │   ├── timeline.py
+│       │   ├── projection_viewer.py
+│       │   ├── observation_viewer.py
+│       │   ├── reconciliation_viewer.py
+│       │   └── system_monitor.py
+│       │
+│       └── main.py
+│
+├── tests/
+│   ├── unit/
+│   ├── integration/
+│   ├── end_to_end/
+│   ├── recovery/
+│   ├── temporal/
+│   └── fixtures/
+│
+├── scripts/
+│   ├── run_tests.py
+│   ├── build_windows.py
+│   └── verify_release.py
+│
+├── docs/
+│   ├── ARCHITECTURE.md
+│   ├── TEMPORAL_MODEL.md
+│   ├── EVENT_CATALOG.md
+│   ├── DATA_PROVENANCE.md
+│   ├── TEST_STRATEGY.md
+│   ├── PHASE_GATE_REGISTER.md
+│   ├── GITHUB_WORKFLOW.md
+│   ├── KNOWN_LIMITATIONS.md
+│   ├── FINAL_DELIVERY_REPORT.md
+│   │
+│   └── phase-gates/
+│       ├── PHASE_00_GATE.md
+│       ├── PHASE_01_GATE.md
+│       └── ...
+│
+├── .github/
+│   └── workflows/
+│       └── ci.yml
+│
+└── releases/
+```
+
+The actual structure may evolve, but architectural changes must be documented and approved through change control.
+
+---
+
+# 4. TEMPORAL MODEL
+
+## 4.1 Clock responsibilities
+
+**PhysicalClock**
+- Provides actual UTC time.
+- Used for production scheduling and factual timestamps.
+
+**MonotonicClock**
+- Measures elapsed time.
+- Used for timeouts, durations and bounded waiting.
+
+**TestClock**
+- Used only in automated tests.
+- Allows deterministic testing of future and historical temporal scenarios.
+- Must never be exposed as a production clock selection.
+
+## 4.2 Capture request
+
+Implement:
+
+`commit_capture(URL, target_datetime)`
+
+The operation must:
+
+1. Validate the URL and target.
+2. Obtain one immutable UTC temporal anchor.
+3. Create a unique request ID.
+4. Persist the request and its target.
+5. Emit `CaptureRequested`.
+6. Emit `CaptureScheduled`.
+7. Generate the projection immediately.
+8. Persist the projection and its provenance.
+9. Return the request status without waiting for physical capture.
+
+A request must remain recoverable after application restart.
+
+## 4.3 Event sequence
+
+Implement and persist the following lifecycle:
+
+```text
+CaptureRequested
+       |
+CaptureScheduled
+       |
+ProjectionGenerated
+       |
+CaptureDue
+       |
+CaptureStarted
+       |
+MediaCaptured
+       |
+MediaStored
+       |
+MediaVerified
+       |
+CaptureCompleted
+       |
+ProjectionReconciled
+```
+
+Failure and recovery events:
+
+```text
+CaptureWindowMissed
+CaptureFailed
+CaptureRetryScheduled
+CaptureRecoveryStarted
+CaptureRecoveryCompleted
+ReconciliationFailed
+```
+
+Events must have unique IDs, timestamps, request references and sufficient metadata for reconstruction.
+
+---
+
+# 5. EVENT SOURCING AND CAUSAL DEPENDENCIES
+
+Implement an append-oriented Event Store using SQLite.
+
+Each event must include, at minimum:
+
+- Event ID.
+- Event type.
+- Aggregate/request ID.
+- UTC timestamp.
+- Event schema version.
+- Payload.
+- Causal references.
+- Correlation ID.
+- Idempotency key where applicable.
+
+## 5.1 DAG
+
+Use a Directed Acyclic Graph for causal dependencies between events and processing operations.
+
+The DAG must:
+
+- Represent dependency relationships.
+- Reject invalid causal cycles.
+- Preserve causal references.
+- Support topological ordering where required.
+- Distinguish event chronology from causal dependency.
+
+Do not assume that every temporal relationship is a DAG. If a domain relationship requires cycles, model it separately instead of forcing it into the causal graph.
+
+## 5.2 CQRS
+
+Separate:
+
+- Write model: immutable event history.
+- Read models: timeline, request status, media catalog, reconciliation results and system monitor.
+
+Read models must be rebuildable from the event history.
+
+## 5.3 Idempotency
+
+Repeated processing of the same event must not:
+
+- Create duplicate captures.
+- Duplicate stored artifacts.
+- Duplicate completed requests.
+- Generate contradictory reconciliation records.
+
+Implement idempotency keys and recovery tests.
+
+---
+
+# 6. DETERMINISTIC PROJECTION ENGINE
+
+Build a projection engine that creates an immediate representation of a future capture request.
+
+The projection must contain:
+
+- Request ID.
+- Original URL.
+- Immutable target timestamp.
+- Projection creation timestamp.
+- Temporal anchor.
+- Projection status.
+- Projection algorithm version.
+- Renderer version.
+- Known evidence references.
+- Applicable causal dependencies.
+- Integrity metadata.
+
+The projection must be clearly marked as unobserved.
+
+Do not create a fake screenshot of the future website.
+
+If a projection uses a visual representation, it must communicate the request's temporal structure and known information, not invent the future page contents.
+
+Determinism requirements:
+
+- Same normalized inputs.
+- Same algorithm version.
+- Same rendering rules.
+- Controlled rendering environment.
+
+These must produce equivalent logical projections.
+
+Byte-identical rendering is only required when fonts, assets, renderer and dependencies are controlled and documented.
+
+Tests must verify reproducibility, immutability and persistence.
+
+---
+
+# 7. FACTUAL OBSERVATION ENGINE
+
+Implement Playwright-based capture.
+
+Requirements:
+
+- One browser worker by default.
+- Isolated browser context per capture.
+- Bounded navigation and wait conditions.
+- Configurable timeout and retry policy.
+- Original and final URL tracking.
+- Actual UTC capture timestamp.
+- Screenshot dimensions and format.
+- SHA-256 calculation.
+- Durable media storage.
+- Post-storage hash verification.
+- Error and recovery event recording.
+
+Never allow a timeout or failed navigation to produce a successful observation.
+
+Never silently reuse an old screenshot as a new observation.
+
+Every retry must be traceable to the original request.
+
+---
+
+# 8. RECONCILIATION ENGINE
+
+Compare the projection with the actual observation.
+
+The reconciliation record must include:
+
+- Request ID.
+- Projection artifact ID.
+- Observation artifact ID.
+- Projection algorithm version.
+- Observation timestamp.
+- Target timestamp.
+- Actual capture timestamp.
+- Temporal deviation.
+- Observation integrity status.
+- Projection provenance.
+- Reconciliation outcome.
+- Failure reason, when applicable.
+
+Reconciliation must never erase or overwrite the projection.
+
+It must create a new record linking both artifacts.
+
+Distinguish at least:
+
+- Reconciled.
+- Reconciled with differences.
+- Pending observation.
+- Observation unavailable.
+- Integrity failure.
+- Reconciliation failed.
+
+The application must explain why a reconciliation result was produced.
+
+---
+
+# 9. MEDIA STATUS MODEL
+
+Use these product-level media states:
+
+| State | Meaning |
+|---|---|
+| `PROJECTED` | A deterministic projection exists. |
+| `OBSERVED` | A factual capture exists and has been verified. |
+| `REPLAYED` | A historical representation has been reconstructed. |
+| `UNAVAILABLE` | The requested factual media could not be obtained. |
+
+Do not treat these states as interchangeable.
+
+The UI must always distinguish projected material from factual observations.
+
+---
+
+# 10. LIVE INTEGRATION TEST — TIME.IS
+
+Implement a specific end-to-end integration test against:
+
+`https://time.is/es/`
+
+Test identifier:
+
+`TIME_IS_RECONCILIATION_E2E`
+
+## 10.1 Temporal anchor
+
+At test start:
+
+`T0 = PhysicalClock.now_utc()`
+
+Capture targets:
+
+- Capture A: `T0 + 150 seconds`
+- Capture B: `T0 + 210 seconds`
+
+Both targets must derive from the same immutable T0.
+
+## 10.2 Required execution
+
+1. Submit both requests.
+2. Generate both projections immediately.
+3. Confirm both are persisted as `PROJECTED`.
+4. Confirm no browser was launched during projection.
+5. Wait for the physical capture windows.
+6. Execute factual Playwright captures.
+7. Record actual UTC timestamps.
+8. Separately record the time displayed by Time.is.
+9. Store screenshots.
+10. Calculate and verify SHA-256.
+11. Persist all events.
+12. Reconcile each projection with its corresponding observation.
+13. Verify restart recovery.
+14. Verify no duplicate capture occurred.
+
+Use a default capture window of 10 seconds before and 30 seconds after the target, configurable through documented settings.
+
+## 10.3 Required report
+
+Report:
+
+- T0.
+- Each target timestamp.
+- Actual capture timestamp.
+- Temporal deviation.
+- Browser outcome.
+- Screenshot path.
+- SHA-256.
+- Storage verification.
+- Reconciliation result.
+- Recovery result.
+- Final test status.
+
+A network, DNS, website, browser, timeout or capture-window failure must not be reported as PASS.
+
+The integration test must be explicitly invoked. It is not a substitute for unit tests and must not be silently replaced with mocks.
+
+---
+
+# 11. LONG-HORIZON TESTING
+
+Validate scheduling from +1 to +7 days.
+
+Required capabilities:
+
+- Persist future targets.
+- Restart the application.
+- Recover pending requests.
+- Preserve immutable targets.
+- Prevent duplicate scheduling.
+- Generate projections immediately.
+- Capture only when the physical window arrives.
+- Recover from missed windows.
+- Preserve the full event history.
+- Reconcile after factual observation.
+
+Automated tests using `TestClock` can verify temporal logic, recovery and scheduling behavior.
+
+They cannot certify that seven real days have physically elapsed.
+
+A separate operational test must establish real-time long-horizon behavior.
+
+---
+
+# 12. WINDOWS DESKTOP GUI
+
+Build a usable PySide6 desktop application.
+
+Required views:
+
+## Capture Request
+- URL input.
+- Target date and time.
+- Submit request.
+- Immediate projection confirmation.
+
+## Projection Viewer
+- Projection artifact.
+- Target time.
+- Projection provenance.
+- Clear unobserved status.
+
+## Timeline
+- Requests.
+- Scheduled events.
+- Capture events.
+- Failures.
+- Reconciliation events.
+
+## Observation Viewer
+- Factual screenshot.
+- Actual capture time.
+- URL metadata.
+- SHA-256 and integrity status.
+
+## Reconciliation Viewer
+- Projection and observation side by side.
+- Temporal deviation.
+- Differences.
+- Reconciliation outcome.
+
+## System Monitor
+- Scheduler status.
+- Browser worker status.
+- Pending requests.
+- Failed requests.
+- Database health.
+- Storage usage.
+- Memory usage.
+- Recovery status.
+
+The UI must remain responsive while capture operations run.
+
+---
+
+# 13. RESOURCE CONSTRAINTS
+
+Target environment: Windows computer with approximately 4 GB RAM.
+
+Requirements:
+
+- One browser worker by default.
+- Avoid unnecessary browser instances.
+- Use bounded queues.
+- Close browser contexts after capture.
+- Avoid keeping full-resolution images in memory unnecessarily.
+- Use disk-backed media storage.
+- Use SQLite transactions appropriately.
+- Monitor memory consumption, including browser subprocesses.
+- Record startup time and basic resource measurements.
+
+Document measured resource usage and known limitations.
+
+Do not claim compliance based only on estimated memory usage.
+
+---
+
+# 14. TEST STRATEGY
+
+Implement layered testing.
+
+## Unit tests
+- Clock behavior.
+- Event validation.
+- Causal graph.
+- Projection determinism.
+- Immutable targets.
+- State transitions.
+- SHA-256.
+- Idempotency.
+
+## Integration tests
+- SQLite persistence.
+- Event Store.
+- Media storage.
+- Recovery.
+- CQRS read models.
+- Scheduler.
+- Reconciliation.
+
+## End-to-end tests
+- Request submission.
+- Immediate projection.
+- Factual capture.
+- Media verification.
+- Reconciliation.
+- GUI workflows.
+
+## Regression tests
+Run the relevant existing suite after every meaningful change.
+
+## Recovery tests
+- Application restart.
+- Interrupted capture.
+- Incomplete media write.
+- Missed capture window.
+- Duplicate event delivery.
+- Database recovery.
+- Reconciliation recovery.
+
+## Test reporting
+
+Every test must be categorized:
+
+- `PASS`
+- `FAIL`
+- `BLOCKED`
+- `NOT_RUN`
+- `SKIPPED`
+
+Only executed and successful tests count as PASS.
+
+Maintain a machine-readable test report and a human-readable summary.
+
+---
+
+# 15. PHASED DEVELOPMENT PLAN
+
+Work through the following phases in order.
+
+| Phase | Scope |
+|---|---|
+| 0 | Discovery and environment validation |
+| 1 | Architecture and technical design freeze |
+| 2 | Temporal core and clock model |
+| 3 | Event Store, persistence and recovery |
+| 4 | Deterministic projection engine |
+| 5 | Factual observation engine |
+| 6 | Reconciliation engine |
+| 7 | Time.is live integration |
+| 8 | Long-horizon scheduling and recovery |
+| 9 | Windows GUI |
+| 10 | Windows packaging and executable |
+| 11 | Final release certification |
+
+A phase may contain multiple Agile sprints.
+
+Sprints organize implementation work; they do not replace the phase approval process.
+
+---
+
+# 16. PHASE GATE GOVERNANCE
+
+No phase is complete merely because its code has been written.
+
+## 16.1 Phase statuses
+
+Every phase must have exactly one current status:
+
+- `NOT_STARTED`
+- `IN_PROGRESS`
+- `PENDING_REVIEW`
+- `PASS`
+- `FAIL`
+- `BLOCKED`
+
+## 16.2 Review decisions
+
+The Team Lead must issue one of:
+
+- `APPROVED`
+- `REJECTED`
+- `RETURN_FOR_CORRECTION`
+
+## 16.3 Conditions required for PASS
+
+A phase can receive PASS only when:
+
+1. All mandatory scope items are implemented.
+2. All mandatory tests have been executed successfully.
+3. Regression tests have passed.
+4. No unresolved critical blocker remains.
+5. Required documentation has been updated.
+6. GitHub checkpoint has been committed and pushed, where remote access is available.
+7. Evidence is attached to the phase report.
+8. Team Lead review is recorded as APPROVED.
+
+A phase must not receive PASS if any mandatory test is `FAIL`, `BLOCKED`, `NOT_RUN` or `SKIPPED`.
+
+## 16.4 Team Lead review
+
+The Team Lead must review:
+
+- Requirements coverage.
+- Architecture compliance.
+- Code changes.
+- Test evidence.
+- Regression results.
+- Security implications.
+- Data integrity.
+- Documentation.
+- GitHub checkpoint.
+
+The reviewer must not merely repeat the implementer's conclusion.
+
+If the environment supports multiple agents, use a separate reviewer agent with access to the implementation, tests and reports.
+
+If an independent reviewer is unavailable, explicitly report that limitation. Do not pretend that self-review is independent.
+
+## 16.5 Phase transition
+
+Use this exact workflow:
+
+```text
+IMPLEMENTATION
+      |
+TEST EXECUTION
+      |
+REGRESSION TESTS
+      |
+PHASE REPORT
+      |
+PENDING_REVIEW
+      |
+TEAM LEAD REVIEW
+      |
+   APPROVED?
+    /     \
+  NO       YES
+  |         |
+FAIL /     PASS
+RETURN       |
+  |         |
+CORRECTIVE   |
+ACTIONS      |
+  |         |
+RETEST       |
+  |         |
+REVIEW       |
+  |         |
+  +----------+
+            |
+     NEXT PHASE
+```
+
+When a phase receives PASS and the required review is recorded, advance automatically to the next phase.
+
+The Project Owner delegates ordinary phase-to-phase advancement to this governance process. Do not ask the user to approve every routine phase transition.
+
+Stop only when a genuine blocker, missing authorization, destructive action, unresolved critical issue or unavailable independent review makes continuation unsafe or invalid.
+
+## 16.6 Mandatory phase reports
+
+Create:
+
+`docs/PHASE_GATE_REGISTER.md`
+
+And one report per phase:
+
+`docs/phase-gates/PHASE_XX_GATE.md`
+
+Every report must include:
+
+```text
+Phase:
+Scope:
+Current status:
+Implementation summary:
+Files changed:
+Tests executed:
+Tests passed:
+Tests failed:
+Tests blocked:
+Tests not run:
+Regression results:
+Known limitations:
+Git commit:
+GitHub push status:
+Evidence:
+Team Lead decision:
+Reviewer identity or role:
+Review findings:
+Corrective actions:
+Approval timestamp:
+Next phase authorization:
+```
+
+Preserve historical reports. Never overwrite a previous phase decision to hide a failure or correction.
+
+---
+
+# 17. GITHUB VERSION CONTROL AND DEVELOPMENT CONTINUITY
+
+GitHub is a mandatory part of the engineering workflow.
+
+The project must be recoverable and resumable from another development environment, computer or agent.
+
+## 17.1 Repository setup
+
+At the beginning of Phase 0:
+
+1. Inspect the current project directory.
+2. Inspect existing Git status and remotes.
+3. Preserve existing repository history if present.
+4. If Git is not initialized, initialize it.
+5. Create a GitHub repository named `TMO` if an appropriate repository does not already exist.
+6. Make the repository private by default.
+7. If GitHub authentication is unavailable, report the exact limitation and provide the user with the minimum required setup steps.
+8. Never create a public repository without explicit authorization.
+
+Use the authenticated GitHub CLI or another available authorized Git workflow.
+
+Do not request or expose personal access tokens in source files, prompts, logs or commits.
+
+## 17.2 Branch strategy
+
+Use:
+
+- `main`: stable, approved development.
+- `develop`: integration branch.
+- `feature/phase-XX-description`: phase-specific work.
+- `fix/description`: corrective work.
+- `release/version`: release preparation.
+
+Do not commit unfinished work directly to `main`.
+
+Do not rewrite published history or force-push unless explicitly authorized and technically necessary.
+
+## 17.3 Commit policy
+
+Commit at meaningful checkpoints:
+
+- Initial repository setup.
+- Architecture approval.
+- Each completed feature group.
+- Each test milestone.
+- Each phase review.
+- Each corrective action.
+- Windows packaging.
+- Release certification.
+
+Use descriptive commit messages, for example:
+
+```text
+phase-02: implement physical and monotonic clocks
+phase-03: add SQLite event persistence
+phase-04: implement deterministic projection engine
+phase-05: add factual Playwright capture
+phase-06: implement media reconciliation
+phase-07: add Time.is integration test
+phase-09: implement desktop timeline
+phase-10: package Windows executable
+phase-11: complete release certification
+```
+
+Every phase report must reference the relevant commit hash.
+
+## 17.4 Remote synchronization
+
+After each approved phase:
+
+1. Commit the completed phase.
+2. Push the branch to GitHub.
+3. Verify the remote contains the expected commit.
+4. Record the remote URL and commit hash in the phase report.
+5. Confirm the repository can be cloned or checked out from the remote.
+
+Push intermediate checkpoints when they materially improve recoverability, not only at the end of a phase.
+
+If a push fails, preserve the local commit and report the remote synchronization failure. Do not claim remote backup succeeded.
+
+## 17.5 GitHub Actions
+
+Create a CI workflow that runs on pull requests and relevant pushes.
+
+At minimum:
+
+- Install supported Python version.
+- Install pinned dependencies.
+- Run static checks.
+- Run unit tests.
+- Run integration tests that do not require external live services.
+- Generate test reports.
+- Preserve relevant artifacts.
+
+The Time.is live test must be an explicit workflow or manual operational test. Do not make ordinary CI depend on an external website being available.
+
+## 17.6 Security and repository hygiene
+
+The following must never be committed:
+
+- Passwords.
+- API keys.
+- Access tokens.
+- Browser session credentials.
+- Private personal data.
+- Unnecessary raw browsing data.
+- Local database files containing sensitive information.
+- Temporary files.
+- Unreviewed environment files.
+
+Implement `.gitignore` and, where available, secret scanning.
+
+Use GitHub Secrets or an equivalent secure mechanism for CI credentials.
+
+## 17.7 Continuation from another development point
+
+Maintain these files as the authoritative project continuity record:
+
+- `README.md`
+- `AGENTS.md`
+- `docs/ARCHITECTURE.md`
+- `docs/PHASE_GATE_REGISTER.md`
+- `docs/KNOWN_LIMITATIONS.md`
+- `docs/GITHUB_WORKFLOW.md`
+- Latest phase report.
+- Latest test report.
+
+At the start of every new development session or agent handoff:
+
+1. Read `AGENTS.md`.
+2. Read the README.
+3. Inspect current branch and Git status.
+4. Fetch and inspect the remote repository.
+5. Identify the latest approved phase.
+6. Read its gate report.
+7. Identify incomplete work and open corrective actions.
+8. Run the relevant baseline tests.
+9. Continue from the last verified checkpoint.
+
+Never assume that a previous agent's claimed progress is correct without inspecting the repository and evidence.
+
+Create a `docs/DEVELOPMENT_HANDOFF.md` after every phase. It must describe:
+
+- Current phase.
+- Last approved phase.
+- Active branch.
+- Latest commit.
+- Last successful test run.
+- Pending tasks.
+- Known defects.
+- Blockers.
+- Exact next action.
+
+This file must make it possible for a different agent to continue without relying on undocumented conversation history.
+
+---
+
+# 18. AGILE ENGINEERING WORKFLOW
+
+Use the task states:
+
+```text
+BACKLOG
+READY
+IN_PROGRESS
+TESTING
+REVIEW
+DONE
+BLOCKED
+REJECTED
+RETURNED_FOR_CORRECTION
+```
+
+Each task must have:
+
+- Unique ID.
+- Phase.
+- Description.
+- Acceptance criteria.
+- Dependencies.
+- Assigned functional role.
+- Test requirements.
+- Current status.
+- Evidence.
+- Related commit.
+
+## Functional engineering roles
+
+Assign these responsibilities, using agents or clearly separated work sessions where possible:
+
+1. Engineering Orchestrator.
+2. Technical Lead / Software Architect.
+3. Temporal Systems Engineer.
+4. Media and Projection Engineer.
+5. Infrastructure and Persistence Engineer.
+6. QA / Test Engineer.
+7. GUI and Release Engineer.
+8. Team Lead / Reviewer.
+9. Project Owner.
+
+A single agent may perform multiple implementation roles if necessary, but must not claim independent review when it reviews its own work.
+
+---
+
+# 19. WINDOWS EXECUTABLE AND RELEASE
+
+The final application must be packaged using PyInstaller.
+
+Required checks:
+
+- Clean build.
+- Correct application entry point.
+- Dependencies included.
+- Browser runtime requirements documented and validated.
+- Application launches on the target Windows environment.
+- Database initializes correctly.
+- Request and projection workflow works.
+- Observation workflow works.
+- Media verification works.
+- Reconciliation workflow works.
+- Restart recovery works.
+- GUI remains responsive.
+- No development-only dependency is required to launch the packaged application.
+
+The executable must be tested independently of the development Python environment.
+
+Create a release directory containing:
+
+- Executable.
+- Version information.
+- Release notes.
+- Test report.
+- Known limitations.
+- SHA-256 checksum.
+- Build instructions.
+- Installation and usage instructions.
+
+Do not certify the release merely because PyInstaller produced a file.
+
+---
+
+# 20. FINAL RELEASE CERTIFICATION
+
+Phase 11 must verify the complete system.
+
+The release cannot be certified until:
+
+- All required phase gates have PASS.
+- The architecture matches the approved design.
+- Required unit and integration tests pass.
+- Time.is live integration has an honest result.
+- Long-horizon limitations are explicitly documented.
+- Recovery and integrity tests pass.
+- GitHub contains the final source checkpoint.
+- Windows executable has been independently launched and tested.
+- Final test evidence is available.
+- Known limitations are documented.
+
+A test that requires real elapsed time must not be marked physically certified until that time has actually elapsed and the operational test has completed.
+
+## Final delivery report
+
+Create:
+
+`docs/FINAL_DELIVERY_REPORT.md`
+
+Include:
+
+1. Project version.
+2. Final Git commit.
+3. GitHub repository reference.
+4. Approved phase history.
+5. Test summary.
+6. Live integration result.
+7. Long-horizon result.
+8. Recovery result.
+9. SHA-256 verification.
+10. Windows executable path.
+11. Executable validation results.
+12. Resource measurements.
+13. Known limitations.
+14. Unresolved issues.
+15. Release certification decision.
+
+Final status must be one of:
+
+- `CERTIFIED`
+- `NOT_CERTIFIED`
+- `BLOCKED`
+
+Never label a partially completed or unverified build as certified.
+
+---
+
+# 21. EXECUTION INSTRUCTIONS
+
+Start with Phase 0.
+
+Do not attempt to implement the entire system in one uncontrolled code-generation step.
+
+For each phase:
+
+1. Inspect existing code and documentation.
+2. Identify the exact scope.
+3. Create or update the task backlog.
+4. Implement the phase.
+5. Run tests.
+6. Run regressions.
+7. Inspect failures.
+8. Correct defects.
+9. Update documentation.
+10. Create Git checkpoint.
+11. Push to GitHub when authenticated and authorized.
+12. Generate the phase report.
+13. Request Team Lead review.
+14. Record the review decision.
+15. Advance automatically only after valid PASS.
+
+Do not stop after producing an implementation plan. Continue through the authorized phases until the executable is built and the release decision is documented.
+
+Do not ask the user to approve ordinary phase transitions.
+
+Stop and request intervention only when an actual blocker requires user input, such as missing credentials, unavailable external authorization, destructive operations, unresolved critical design conflicts or a required independent reviewer that cannot be provided.
+
+When blocked:
+
+- Preserve all completed work.
+- Commit safe checkpoints.
+- Push when possible.
+- Document the blocker.
+- State exactly what is needed to resume.
+- Do not fabricate progress.
+
+---
+
+# 22. FIRST ACTION
+
+Begin by inspecting the current development environment and repository.
+
+Determine:
+
+- Whether the TMO repository already exists.
+- Whether Git is initialized.
+- Whether a GitHub remote exists.
+- Whether GitHub authentication is available.
+- Whether the Windows development environment meets the basic requirements.
+- Whether any previous implementation or tests can be recovered.
+
+Preserve existing work.
+
+Then produce:
+
+1. `docs/PHASE_GATE_REGISTER.md`
+2. `docs/ARCHITECTURE.md`
+3. `docs/GITHUB_WORKFLOW.md`
+4. `docs/DEVELOPMENT_HANDOFF.md`
+5. Phase 0 task backlog.
+6. Initial test and environment report.
+
+Submit Phase 0 for Team Lead review.
+
+**Do not begin Phase 1 until Phase 0 has a documented PASS.**
+
+The ultimate objective is not merely to generate code. It is to deliver a traceable, recoverable, tested and validated Windows application with a complete engineering history in GitHub.
