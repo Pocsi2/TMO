@@ -22,6 +22,13 @@ Evidence: [Phase 5 test run](PHASE_05_OBSERVATION_TESTS.json), command `python s
 
 Filesystem media and SQLite cannot participate in one atomic transaction. The media file is flushed, atomically renamed, then reread and hashed before its metadata can be committed. A file left behind by a later SQLite failure is an orphan, not a recorded observation. No live external site or future website content was used as evidence.
 
+## Independent review and remote checkpoint
+
+- Independent review: `APPROVED` for commit `dada93baf41c096748ca0942edf784f0cbf5f0a7`.
+- Local `HEAD` and GitHub `refs/heads/feature/phase-05-factual-observation` were both verified at that SHA.
+- `git diff --check HEAD^ HEAD` passed; the working tree was clean at review.
+- Fresh test evidence in the reviewed commit: 60/60 PASS, no external network used.
+
 ## Gate outcome
 
-Pending final clean test run, independent review, verified remote checkpoint, and human Team Lead decision.
+Independent review and mandatory tests are complete. Human Team Lead decision is pending.
