@@ -457,7 +457,7 @@ The UI must always distinguish projected material from factual observations.
 
 # 10. PHASE 7 — DUAL-TIME WEB CAPTURE
 
-Use https://httpbin.org/html under the corrective specification at the end of this Harness. Phase 6.3 independent approval is required before live execution. Review applicable source policies before capture. Historical Time.is and Timeanddate records remain unchanged.
+Use https://httpbin.org/html under the corrective specification at the end of this Harness. Phase 6.3 independent approval is required before live execution. Ordinary public screenshots need no separate permission or formal policy review. Historical Time.is and Timeanddate records remain unchanged.
 
 # 11. LONG-HORIZON TESTING
 
@@ -1226,7 +1226,7 @@ Project immediately, schedule two physical observations, verify and preserve act
 
 ### Entry and source policy
 
-Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Review applicable terms and robots directives for /html. Ordinary low-volume screenshots and local retention are permitted by this project when applicable policies contain no relevant restriction. A separate express grant is unnecessary in that case. Record the policy findings and retention plan. If restrictions prohibit the intended use or applicability remains uncertain, stop external capture and report BLOCKED. No alternative sites or bypass techniques.
+Phase 6.2 and 6.3 require recorded independent approval and PASS. Project Owner approval is recorded separately. Ordinary low-volume screenshots of public pages and local storage need no separate permission, formal policy review or retention plan. Respect applicable access restrictions and server responses. Do not bypass access controls or substitute other sites.
 
 ### Execution contract
 
@@ -1244,4 +1244,4 @@ Audit reusable components, validate source policy, implement minimal integration
 
 Report URL policy, connectivity, browser navigation, projection, both offsets, both observations, persistence, SHA-256, duplicate protection, restart recovery, reconciliation, replay, regression and Team Lead review separately. Use PASS, FAIL, BLOCKED, NOT_RUN or PENDING_REVIEW. Local fixtures cannot prove external capture. Phase 7 requires both authorized factual observations and independent approval. Phase 8 remains gated.
 
-Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review and source policy assessment under the revised rule.
+Readiness evidence is in [the audit](audits/PHASE_7_DUAL_TIME_READINESS.md). Current execution remains BLOCKED pending independent Phase 6.3 review.

@@ -34,7 +34,7 @@ def checks(root=ROOT):
     results["movement_14_approved"] = bool(re.search(r"^\| 14 .* PASS \| User APPROVED", gate, re.M))
     results["movement_15_pending"] = bool(re.search(r"^\| 15 .* PENDING_REVIEW ", gate, re.M))
     results["harness_external_boundary"] = all(x in harness for x in
-        ("Phase 6.3 PASS", "independent APPROVED", "https://httpbin.org/html", "Phase 8", "applicable policies contain no relevant restriction"))
+        ("Phase 6.3 PASS", "independent APPROVED", "https://httpbin.org/html", "Phase 8", "no separate permission, formal policy review or retention plan"))
     return results
 
 
