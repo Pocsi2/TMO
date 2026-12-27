@@ -21,3 +21,7 @@ Connect the desktop to an operational capture dispatcher and recovery controls, 
 The reviewer returned RETURN_FOR_CORRECTION for cabfe9c. Preview now requires a completed capture reference and matching SHA-256, loads verified bytes, and clears stale images. The desktop provides explicit per-request capture opt-in, a bounded single-worker dispatcher using the existing browser provider and capture fence, and read-only recovery inspection. Comparison detail displays the original projection target and digest alongside recorded evidence.
 
 [Corrective regression](PHASE_09_CORRECTIVE_FINAL_REGRESSION.json) passed 175/175. Tests cover corrupt and stale previews, navigation and opt-in dispatch selection. No live desktop capture was performed during these tests. Native display scaling, keyboard accessibility and visual quality still need Windows interactive verification. Recovery inspection does not automatically retry uncertain captures. Independent re-review remains pending; Phase 10 is gated.
+
+## Expert corrective plan
+
+The reviewer and Windows/Qt expert recommendations are incorporated into the Harness and DevGuide. Execute P0 through P3, record test evidence and request independent re-review. Phase 9 remains IN_PROGRESS.

@@ -1277,3 +1277,30 @@ Phase 8 PASS. Project Owner and separate AI Team Lead approved the revised scope
 ## Phase 9 desktop checkpoint
 
 Phase 9 IN_PROGRESS. PySide6 workspace and local projection submission are available through scripts/run_tmo_desktop.py after installing the desktop extra. Regression 173/173 PASS. Operational dispatch, recovery controls, native Windows verification and review remain pending. See the Phase 9 gate.
+
+
+## Phase 9 corrective execution — Windows/Qt reliability
+
+The independent AI reviewer returned RETURN_FOR_CORRECTION at a169566. The separate Windows/Qt expert recommends durable outcomes and safe recovery before native visual validation. Phase 9 remains IN_PROGRESS and Phase 10 stays gated.
+
+### P0 — Durable dispatcher outcomes
+
+Extend the existing dispatcher and SQLite Event Store. Record missed windows and dispatch failures once per capture with original target, window, actual UTC and a sanitized reason. Check the capture fence before classifying a request as missed. Persist outcomes across restart and expose them in Diagnostics and Recovery. Keep credentials and raw exceptions out of the UI. Test repeated polling and restart without duplicate events.
+
+### P1 — Recovery and reconciliation
+
+Reuse CaptureFence.inspect and recover_media. Add explicit evidence verification and operator disposition actions. Permit retry only for a classified failure with the existing authorized recovery lineage, same provider and original open window. Block uncertain, completed and expired captures from automatic retry. Record authorization and outcome durably. Display target UTC, actual capture UTC, deviation and integrity outcome beside the projection.
+
+Test restart after missed, failed, claimed, staged and completed captures. Verify corruption rejection, denied authorization, idempotent recovery and no duplicate browser launches. Preserve SHA-verified previews and clear stale images.
+
+### P2 — Qt lifecycle
+
+Keep browser execution off the GUI thread. Deliver sanitized worker outcomes to the UI through queued signals or bounded polling. Avoid full history scans every second. On shutdown cancel only unstarted work and preserve uncertainty for active work. Test responsiveness and shutdown with a controlled worker.
+
+### P3 — Native Windows validation
+
+Verify at 100%, 125%, 150% and 200% display scaling where available. Check resizing, keyboard Tab/Shift-Tab/Enter/Escape, visible focus, contrast, accessible names and screen-reader navigation. Inspect real stored PNGs and reconciliation details. Record actual environment, screenshots and results. Mark unavailable configurations NOT_RUN and document the limitation. Offscreen smoke tests alone cannot establish native visual quality.
+
+### Gate and handoff
+
+Run the complete regression suite and preserve evidence. Record scope, commit, test commands, results, limitations and reviewer decision in the Phase 9 gate. Request independent technical re-review after corrections. Project Owner approval and reviewer approval remain separate. Phase 10 starts only after Phase 9 PASS and recorded approval.
