@@ -1,8 +1,8 @@
 # Phase 2 — Temporal Core Gate
 
-**Status:** `IN_PROGRESS` — reviewer found and the implementation is correcting a direct-construction horizon bypass; independent re-review and human Team Lead decision pending.
+**Status:** `IN_PROGRESS` — independent reviewer approved; awaiting human Team Lead decision.
 **Entry authorization:** Phase 1 `PASS`, human Team Lead `APPROVED — authorize Phase 2` on 2026-12-27 04:18 UTC.
-**Branch:** `feature/phase-02-temporal-core`.
+**Branch:** `feature/phase-02-temporal-core` (reviewed and remote verified at `72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd`).
 
 ## Acceptance criteria
 
@@ -15,9 +15,9 @@
 | Immutable target and capture window | PASS | Frozen dataclasses; exact target -10s/+30s; direct inconsistent construction rejected |
 | Scheduler boundary and missed-window policy | PASS | `src/tmo/application/scheduler.py`; WAIT/DUE/MISSED decisions using physical time |
 | Mandatory temporal automated tests | PASS | `PHASE_02_TEMPORAL_CORE_TESTS.json`, 13 tests PASS, no external network |
-| Independent review | IN_PROGRESS | Initial review RETURN_FOR_CORRECTION: direct constructor bypassed horizon; correction and re-review pending |
+| Independent review | PASS | Reviewer approved at `72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd`; constructor horizon correction and 13-test evidence verified |
 | Human Team Lead decision | PENDING | Required after final report and independent review |
-| GitHub checkpoint and verified remote SHA | IN_PROGRESS | Pending final checkpoint after review |
+| GitHub checkpoint and verified remote SHA | PASS | Local and `origin/feature/phase-02-temporal-core` both at `72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd` |
 
 ## Verification evidence
 
@@ -39,8 +39,8 @@ PHASE: 2 — TEMPORAL CORE
 STATUS: IN_PROGRESS
 IMPLEMENTATION: Temporal domain and scheduler decision complete
 TESTS: PASS (13/13)
-INDEPENDENT REVIEW: RETURN_FOR_CORRECTION; re-review pending
+INDEPENDENT REVIEW: APPROVED at 72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd
 TEAM LEAD: PENDING
-GITHUB CHECKPOINT: PENDING
+GITHUB CHECKPOINT: PASS — 72904ffd19a87ea95c0689c9aa70ee2e34c4c0bd
 NEXT PHASE: 3 — Persistence and Recovery (not authorized)
 ```
