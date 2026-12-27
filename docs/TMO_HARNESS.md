@@ -1269,3 +1269,7 @@ Project Owner shortened physical validation to T0+10 and T0+15 minutes. Preserve
 ## Phase 8 revised validation checkpoint
 
 Physical +10 and +15 minute captures reconciled and verified. Regression 172/172 PASS. Seven-day design limits remain enforced. Phase 8 PENDING_REVIEW; Phase 9 remains gated. See the Phase 8 gate for evidence.
+
+## Phase 8 final approval
+
+Phase 8 PASS. Project Owner and separate AI Team Lead approved the revised scope at 88bd7c1. Independent regression 172/172 PASS. Phase 9 may start. Seven-day physical operation remains outside the revised validation scope. See the Phase 8 gate.
