@@ -51,3 +51,7 @@ Exercise canary credentials and query values in controlled diagnostics tests. In
 ## 4. Closure
 
 Run python scripts/run_phase06_1_http_tests.py with a report path and the packaged smoke against the exact committed build. Record commands, UTC timestamps, source SHA, executable hash, test environment and limitations. Submit the evidence to a distinct technical reviewer. Record APPROVED or RETURN_FOR_CORRECTION and the reasons. Record Project Owner approval separately. Keep Phase 10 IN_PROGRESS until all mandatory evidence and approval exist. Phase 9 native acceptance remains deferred to release under the recorded owner exception.
+
+### Production entry points and recovery constraints
+
+Exercise DesktopDispatcher.capture in src/tmo/gui/dispatcher.py through BrowserObservationProvider.observe and FactualCaptureWorkflow. Verify the reconciliation result with the artifact store where required. Dispatcher polling should schedule only opted-in, unclaimed projections. Verify explicit authorize_recovery separately, including causal authorization and unchanged original window. An interrupted legacy attempt requires confirmed worker stop, an opaque reference and the applicable elapsed window/reservation conditions before recover_interrupted_attempt records interruption. It must not trigger a new browser execution. Compare PENDING_OBSERVATION, OBSERVATION_UNAVAILABLE and INTEGRITY_FAILURE outcomes against actual persisted evidence. Test provider and legacy paths separately when applicable.
