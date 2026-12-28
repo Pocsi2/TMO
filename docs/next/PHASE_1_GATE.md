@@ -1,6 +1,6 @@
 # TMO Next — Phase 1 gate
 
-Status PENDING_REVIEW for Project Owner closure. Independent technical decision APPROVED by Esteban, AI reviewer, for source `7ca55c4add285c97c8b77c7846945f8b9d7acc50`.
+Status PASS. Independent technical decision APPROVED by Esteban, AI reviewer, for source `7ca55c4add285c97c8b77c7846945f8b9d7acc50`.
 
 ## Delivered
 
@@ -17,4 +17,8 @@ Esteban initially returned two correction rounds for missing reconciliation bind
 
 ## Scope and next action
 
-Phase 1 supplies domain and persistence. Immediate visual rendering, physical capture integration and interactive version comparison remain in subsequent phases. No live capture or new dependency was introduced. Project Owner approval is required to close this gate and advance to Phase 2.
+Phase 1 supplies domain and persistence. Immediate visual rendering, physical capture integration and interactive version comparison remain in subsequent phases. No live capture or new dependency was introduced. Project Owner approval is recorded below. Phase 2 is eligible.
+
+## Project Owner closure
+
+Decision APPROVED. The Project Owner replied ‘Vale, apruevo’. Recorded 2026-12-28T03:51:30.423820+00:00. Phase 1 PASS. Phase 2 Immediate Composition and Rendering may proceed.
