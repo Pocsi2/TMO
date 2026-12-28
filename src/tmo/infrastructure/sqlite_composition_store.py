@@ -5,7 +5,7 @@ from uuid import UUID, uuid4
 
 from tmo.domain.clocks import PhysicalClock, SystemPhysicalClock
 from tmo.domain.events import EventEnvelope, EventWrite
-from tmo.domain.temporal_media import CompositionState, TemporalMediaComposition, TemporalReference
+from tmo.domain.temporal_media import CompositionState, DependencyState, TemporalMediaComposition, TemporalReference
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
 
 
@@ -61,12 +61,18 @@ class SQLiteCompositionStore:
             if composition.reconciliation:
                 ref = composition.reconciliation.observation
                 observation = db.execute(
-                    "SELECT event_id, request_id, sha256, captured_at_utc FROM observation_artifacts WHERE observation_id = ?",
+                    "SELECT event_id, request_id, original_url, media_path, sha256, captured_at_utc FROM observation_artifacts WHERE observation_id = ?",
                     (str(ref.observation_id),)).fetchone()
                 from datetime import datetime
                 if (not observation or observation["request_id"] != str(composition.request_id)
+                        or observation["original_url"] != composition.source_url
                         or observation["sha256"] != ref.sha256
-                        or datetime.fromisoformat(observation["captured_at_utc"]) != ref.observed_at_utc):
+                        or datetime.fromisoformat(observation["captured_at_utc"]) != ref.observed_at_utc
+                        or not any(n.state in (DependencyState.OBSERVED, DependencyState.RESOLVED)
+                            and n.reference and n.reference.sha256 == ref.sha256
+                            and n.reference.observed_at_utc == ref.observed_at_utc
+                            and n.reference.provenance == "capture:" + str(ref.observation_id)
+                            and n.reference.locator == observation["media_path"] for n in composition.nodes)):
                     raise CompositionConflict("reconciliation requires a matching persisted observation")
                 predecessors = (UUID(observation["event_id"]),)
             self.store._append_one(db, EventWrite(event, predecessors), self.store._format_utc(now))

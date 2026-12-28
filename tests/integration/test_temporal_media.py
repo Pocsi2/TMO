@@ -142,7 +142,7 @@ class TemporalMediaTests(unittest.TestCase):
         second_id = uuid4()
         observation = ObservationReference(uuid4(), first.target_utc, "a" * 64)
         binding = CompositionReconciliation(first.version_id, second_id, observation)
-        reference = MediaReference(uuid4(), "media/a.png", "a" * 64, "capture:1", first.target_utc)
+        reference = MediaReference(uuid4(), "media/a.png", "a" * 64, "capture:" + str(observation.observation_id), first.target_utc)
         second = replace(first, version_id=second_id, version=2, parent_version_id=first.version_id,
                          created_at_utc=first.target_utc, state=S.RECONCILED,
                          nodes=(MediaNode(uuid4(), D.OBSERVED, reference),), reconciliation=binding)
@@ -168,6 +168,11 @@ class TemporalMediaTests(unittest.TestCase):
             completed = EventEnvelope(uuid4(), "CaptureCompleted", str(first.request_id), 1, first.target_utc,
                                       observed.to_payload(), str(first.request_id))
             events.append(completed, causal_predecessors=(verified.event_id,), observation=observed)
+            wrong = replace(reference, locator="missing/wrong.png")
+            with self.assertRaises(CompositionConflict):
+                store.save(replace(second, nodes=(MediaNode(uuid4(), D.OBSERVED, wrong),)))
+            with self.assertRaises(ValueError):
+                replace(second, nodes=(MediaNode(uuid4(), D.KNOWN, reference),))
             store.save(second)
             self.assertIn(completed.event_id, events.list_events()[-1].causal_predecessors)
             stale = replace(first, version_id=uuid4(), version=3, parent_version_id=first.version_id)

@@ -174,8 +174,10 @@ class TemporalMediaComposition:
                 raise ValueError("reconciled versions require a binding to their parent and observation")
             if any(n.state == DependencyState.PENDING for n in self.nodes):
                 raise ValueError("reconciled versions cannot contain pending dependencies")
-            if not any(n.reference and n.reference.sha256 == binding.observation.sha256 and
-                       n.reference.observed_at_utc == binding.observation.observed_at_utc for n in self.nodes):
+            if not any(n.state in (DependencyState.OBSERVED, DependencyState.RESOLVED) and n.reference and
+                       n.reference.sha256 == binding.observation.sha256 and
+                       n.reference.observed_at_utc == binding.observation.observed_at_utc and
+                       n.reference.provenance == "capture:" + str(binding.observation.observation_id) for n in self.nodes):
                 raise ValueError("reconciliation must reference matching observed media")
         for node in self.nodes:
             if node.reference and node.reference.observed_at_utc and node.reference.observed_at_utc > self.created_at_utc:
