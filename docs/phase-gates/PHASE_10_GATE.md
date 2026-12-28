@@ -33,3 +33,9 @@ Next action: validate the complete distribution on a clean Windows VM, exercise 
 ## Corrective validation
 
 The frozen --verify-failures probe passed against a loopback fixture: main-document 403, navigation timeout, local PNG, browser close and corrupt artifact rejection. See [probe](PHASE_10_FAILURE_PROBE.json). This probes browser and media primitives; it does not exercise the entire production recovery workflow. Build command: python scripts/build_tmo_windows.py. Executable SHA-256 D8383C27D8B33AC2EE0B25CC89DC60CDE0D814BC5DC8B118951264B85622C898. Environment Windows 10 Pro build 19045, 17,049,018,368 bytes physical RAM. No clean VM tooling was available on this host. Clean Windows acceptance remains NOT_RUN. Full production packaged recovery, idle/disk/shutdown measurements and independent approval remain open. See [fresh regression](PHASE_10_FINAL_REGRESSION.json). Phase 10 remains IN_PROGRESS.
+
+## Independent AI technical re-review
+
+Reviewed commit 71d53745ae432eae738fff3c35b3b05b19dfad16. Decision RETURN_FOR_CORRECTION. The reviewer confirmed the local probe uses Playwright and MediaStore directly, bypassing the production dispatcher and recovery workflow. Clean Windows VM acceptance, production recovery, network-failure diagnostics persistence and privacy/resource checks remain open. Earlier evidence used a different executable. No human approval was supplied.
+
+[Exact-build rerun](PHASE_10_EXACT_BUILD.json) records the current executable hash, timestamps, commands and passing smoke, claim persistence and local failure probes. [Regression rerun](PHASE_10_REVIEW_REGRESSION.json) passed 178/178 against source commit 71d5374 with no tracked modifications; the only untracked file was the exact-build evidence JSON. These reruns address the build identification finding. Remaining gate status stays IN_PROGRESS. Next action is clean VM acceptance and a production-path recovery exercise, followed by another independent review.

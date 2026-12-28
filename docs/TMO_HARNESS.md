@@ -1415,3 +1415,5 @@ The packaged local smoke, copied-distribution smoke, two-process projection and 
 ### Phase 10 corrective acceptance
 
 Follow the Phase 10 DevGuide acceptance procedure. Require clean Windows VM evidence, packaged failure and recovery evidence, resource and privacy checks, fresh regression and independent technical approval. Local primitive probes cannot certify the full workflow or clean-machine compatibility. Record NOT_RUN for unavailable checks and keep IN_PROGRESS until the gate is satisfied.
+
+Phase 10 independent AI re-review of 71d5374 returned RETURN_FOR_CORRECTION. Exact-build smoke and regression were rerun and recorded. Clean Windows, production recovery and remaining privacy/resource evidence are still required. Preserve IN_PROGRESS until independent approval.
