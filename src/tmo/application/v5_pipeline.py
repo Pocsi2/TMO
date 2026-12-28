@@ -29,7 +29,7 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False):
         parts = urlsplit(url)
         if (parts.scheme not in ("http", "https") or not parts.hostname
                 or parts.username or parts.password or parts.query or parts.fragment):
@@ -38,7 +38,8 @@ class CapturePipeline:
         existing = self.events(cid)
         if existing:
             p = existing[0].payload
-            if p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat():
+            if (p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat()
+                    or p.get("observation_authorized", False) != authorize_observation):
                 raise IdempotencyConflict("Capture identity already belongs to a different request")
             self.materialize(cid)
             return cid
@@ -47,7 +48,7 @@ class CapturePipeline:
         if not timedelta(0) <= utc - now <= timedelta(days=7):
             raise ValueError("Target must be between now and seven days from now")
         payload = dict(url=url, requested_at_utc=now.isoformat(), target_utc=utc.isoformat(),
-                       submitted_target=target.isoformat(),
+                       submitted_target=target.isoformat(), observation_authorized=bool(authorize_observation),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
         first = EventEnvelope(uuid4(), "V5CaptureRequested", cid, 1, now, payload, cid,
@@ -61,7 +62,7 @@ class CapturePipeline:
             self.store.append_many(tuple(EventWrite(e) for e in (first, second, third)))
         except IdempotencyConflict:
             # Concurrent submission must match the committed request.
-            return self.submit(url, target, cid)
+            return self.submit(url, target, cid, authorize_observation=authorize_observation)
         self.materialize(cid)
         return cid
 
@@ -82,8 +83,14 @@ class CapturePipeline:
             "capture_id": str(cid), "request": p,
             "reconstruction": self.state(cid),
             "artifacts": {e.payload["filename"]: dict(e.payload) for e in events
-                          if e.event_type == "V5ArtifactVerified"},
-            "observation": next((e.event_type for e in reversed(events) if e.event_type in {"V5CaptureDue", "V5CaptureMissed"}), "SCHEDULED"),
+                          if e.event_type in {"V5ArtifactVerified", "V5ObservedArtifactVerified",
+                                              "V5ReconciledArtifactVerified"}},
+            "observation": next((e.event_type for e in reversed(events) if e.event_type in {
+                "V5CaptureDue", "V5CaptureMissed", "V5CaptureClaimed", "V5CaptureStarted",
+                "V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain",
+                "V5ObservationBlocked"}), "SCHEDULED"),
+            "reconciliation": next((e.event_type for e in reversed(events)
+                if e.event_type in {"V5Reconciled", "V5ObservedOnly", "V5ReconciliationFailed"}), "PENDING"),
             "events": [str(e.event_id) for e in events],
         })
         return folder
@@ -196,7 +203,8 @@ class CapturePipeline:
         for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
             cid = requested.aggregate_id
             history = [e for e in events if e.aggregate_id == cid]
-            if any(e.event_type in {"V5CaptureMissed", "V5CaptureClaimed", "V5CaptureCompleted"} for e in history):
+            if any(e.event_type in {"V5CaptureMissed", "V5CaptureClaimed", "V5ObservationBlocked",
+                    "V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain"} for e in history):
                 continue
             p = requested.payload
             window = CaptureWindow(datetime.fromisoformat(p["window_start_utc"]),
@@ -204,6 +212,8 @@ class CapturePipeline:
             decision = TemporalScheduler(self.clock).evaluate(
                 SimpleNamespace(request_id=cid, window=window))
             if decision.decision == ScheduleDecision.WAIT:
+                continue
+            if decision.decision == ScheduleDecision.DUE and decision.checked_at_utc < datetime.fromisoformat(p["target_utc"]):
                 continue
             kind = "V5CaptureDue" if decision.decision == ScheduleDecision.DUE else "V5CaptureMissed"
             if any(e.event_type == kind for e in history):

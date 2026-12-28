@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (QApplication, QFileSystemModel, QTreeView, QMainWindow,
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QPushButton, QTextEdit,
-    QMessageBox, QSplitter)
+    QMessageBox, QSplitter, QCheckBox)
 
 from tmo.application.v5_pipeline import CapturePipeline
 from tmo.application.v5_worker import ReconstructionWorker
@@ -18,11 +18,12 @@ from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
 
 
 class FilesystemWorkspace(QMainWindow):
-    def __init__(self, pipeline, worker=None):
+    def __init__(self, pipeline, worker=None, observer=None):
         super().__init__()
         self.pipeline = pipeline
         self.selected_signature = None
         self.worker = worker
+        self.observer = observer
         self.setWindowTitle("TMO NEXT · Capture workspace")
         self.resize(1150, 740)
         central = QWidget()
@@ -44,9 +45,12 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
+        self.capture_optin = QCheckBox("Authorize public-origin browser observation at target")
+        self.capture_optin.setChecked(False)
+        layout.addWidget(self.capture_optin)
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
-        self.retry_storage.clicked.connect(lambda: self.worker.retry_storage() if self.worker else None)
+        self.retry_storage.clicked.connect(self.retry_workers)
         actions = QHBoxLayout()
         actions.addWidget(self.retry_storage)
         self.revalidate = QPushButton("Revalidate blocked capture")
@@ -88,7 +92,8 @@ class FilesystemWorkspace(QMainWindow):
 
     def submit(self):
         try:
-            cid = self.pipeline.submit(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()))
+            cid = self.pipeline.submit(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()),
+                                       authorize_observation=self.capture_optin.isChecked())
             folder = self.pipeline.materialize(cid)
             index = self.model.index(str(folder))
             self.tree.setCurrentIndex(index)
@@ -96,6 +101,12 @@ class FilesystemWorkspace(QMainWindow):
             self.select_file(index)
         except (ValueError, OSError) as error:
             QMessageBox.warning(self, "Capture could not be created", str(error))
+
+    def retry_workers(self):
+        if self.worker:
+            self.worker.retry_storage()
+        if self.observer:
+            self.observer.retry_storage()
 
     def revalidate_selected(self):
         index = self.tree.currentIndex()
@@ -122,16 +133,19 @@ class FilesystemWorkspace(QMainWindow):
         if not path.is_relative_to(self.pipeline.root / "captures"):
             return
         folder = path if path.is_dir() else path.parent
+        while folder.is_relative_to(self.pipeline.root / "captures") and not (folder / "request.json").exists():
+            folder = folder.parent
         manifest = folder / "manifest.json"
         try:
             document = json.loads(manifest.read_text(encoding="utf-8"))
             self.details.setPlainText(json.dumps(document, indent=2, ensure_ascii=False))
             if path.suffix.lower() != ".png":
                 return
-            entry = document.get("artifacts", {}).get(path.name)
+            filename = path.relative_to(folder).as_posix()
+            entry = document.get("artifacts", {}).get(filename)
             cid = document.get("capture_id")
-            committed = any(e.event_type == "V5ArtifactVerified"
-                            and e.payload.get("filename") == path.name
+            committed = any(e.event_type in {"V5ArtifactVerified", "V5ObservedArtifactVerified", "V5ReconciledArtifactVerified"}
+                            and e.payload.get("filename") == filename
                             and e.payload.get("sha256") == (entry or {}).get("sha256")
                             for e in self.pipeline.events(cid)) if cid else False
             requests = [e for e in self.pipeline.events(cid) if e.event_type == "V5CaptureRequested"] if cid else []
@@ -166,12 +180,15 @@ class FilesystemWorkspace(QMainWindow):
             self.pipeline.poll_schedule()
             if self.worker:
                 self.worker.poll()
+            if self.observer:
+                self.observer.poll()
         except (OSError, sqlite3.Error) as error:
             self.statusBar().showMessage("Workspace unavailable: " + type(error).__name__)
             return
         self.statusBar().clearMessage()
-        if self.worker and self.worker.errors:
-            self.statusBar().showMessage("Worker diagnostic: " + self.worker.errors[-1])
+        for worker in (self.worker, self.observer):
+            if worker and worker.errors:
+                self.statusBar().showMessage("Worker diagnostic: " + worker.errors[-1])
         index = self.tree.currentIndex()
         if index.isValid():
             path = Path(self.model.filePath(index))
@@ -188,6 +205,8 @@ class FilesystemWorkspace(QMainWindow):
         self.timer.stop()
         if self.worker:
             self.worker.close()
+        if self.observer:
+            self.observer.close()
         super().closeEvent(event)
 
 
@@ -206,7 +225,9 @@ def main():
     reconstruction = SnapshotReconstruction(pipeline)
     worker = ReconstructionWorker(pipeline, reconstruction=reconstruction)
     worker.start_recovery()
-    window = FilesystemWorkspace(pipeline, worker)
+    from tmo.application.v5_observation import ObservationWorker
+    observer = ObservationWorker(pipeline)
+    window = FilesystemWorkspace(pipeline, worker, observer)
     window.show()
     return app.exec()
 
