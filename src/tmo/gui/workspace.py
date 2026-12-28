@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QMainWindow, QHBoxLayout, QVBoxLayout,
     QLabel, QPushButton, QListWidget, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox, QInputDialog, QListWidgetItem)
+    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox, QInputDialog, QListWidgetItem, QComboBox)
 from tmo.domain.temporal import CaptureRequest
 from tmo.application.projection_service import ProjectionService
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
@@ -169,6 +169,15 @@ class Workspace(QMainWindow):
         self.composition_list.setAccessibleName("Temporal compositions")
         self.composition_list.setMaximumHeight(110)
         cv.addWidget(self.composition_list)
+        self.version_selector = QComboBox()
+        self.version_selector.setAccessibleName("Composition branch and version")
+        cv.addWidget(self.version_selector)
+        self.resolution_detail = QTextEdit()
+        self.resolution_detail.setReadOnly(True)
+        self.resolution_detail.setAccessibleName("Media dependency graph")
+        self.resolution_detail.setMaximumHeight(110)
+        cv.addWidget(self.resolution_detail)
+        self.version_selector.currentIndexChanged.connect(lambda *_: self.show_selected_version())
         self.composition_image = CompositionPreviewLabel()
         self.composition_image.setAccessibleName("Temporal composition preview")
         self.composition_image.setAlignment(Qt.AlignCenter)
@@ -352,13 +361,30 @@ class Workspace(QMainWindow):
         if not item:
             self.composition_image.setText("No temporal compositions yet.")
             return
-        from tmo.gui.composition_preview import render_preview
         versions = self.compositions.versions(item.data(Qt.UserRole))
         if not versions:
             self.composition_image.setText("Composition unavailable.")
             return
-        image = render_preview(versions[-1])
-        self.composition_image.set_preview(image)
+        self.version_selector.blockSignals(True)
+        self.version_selector.clear()
+        for version in versions:
+            self.version_selector.addItem(f"{version.branch} · v{version.version}", version)
+        self.version_selector.setCurrentIndex(0)
+        self.version_selector.blockSignals(False)
+        self.show_selected_version()
+
+    def show_selected_version(self):
+        version = self.version_selector.currentData()
+        if not version:
+            return
+        resolution = version.resolve()
+        lines = [f"{node} · {state.value}" for node, state in resolution.states]
+        lines.extend(f"{edge.prerequisite} → {edge.dependent}" for edge in version.dependencies)
+        lines.extend(f"Alternative {group} → {node or 'pending'}" for group, node in resolution.selections)
+        self.resolution_detail.setPlainText("\n".join(lines))
+        from tmo.gui.composition_preview import render_preview
+        self.composition_image.set_preview(render_preview(version))
+
 
 def main():
     import os

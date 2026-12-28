@@ -23,7 +23,7 @@ def render_preview(composition: TemporalMediaComposition) -> QImage:
             painter.drawText(rect, Qt.AlignLeft | Qt.AlignVCenter | Qt.TextSingleLine,
                              painter.fontMetrics().elidedText(value, Qt.ElideRight, int(rect.width())))
         text("TEMPORAL MEDIA COMPOSITION", QRectF(44, 34, 850, 28), 11, "#55ddcb", True)
-        text("Version " + str(composition.version) + "  ·  " + composition.state.value,
+        text(composition.branch + "  ·  Version " + str(composition.version) + "  ·  " + composition.state.value,
              QRectF(44, 64, 850, 38), 20, "#f5f8ff", True)
         text(composition.source_url, QRectF(44, 107, 865, 28), 12, "#aabbd1")
         painter.setPen(QPen(QColor("#40546e"), 2, Qt.DashLine))

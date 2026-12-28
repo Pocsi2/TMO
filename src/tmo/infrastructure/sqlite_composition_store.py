@@ -42,9 +42,13 @@ class SQLiteCompositionStore:
                                     (str(composition.parent_version_id),)).fetchone()
                 if not parent or parent["composition_id"] != str(composition.composition_id):
                     raise CompositionConflict("parent must belong to the same composition")
-                if parent["version"] != latest:
-                    raise CompositionConflict("parent must be the latest version until branching is supported")
                 previous = TemporalMediaComposition.deserialize(parent["document_json"])
+                branch_head = db.execute(
+                    "SELECT version_id FROM temporal_media_versions WHERE composition_id = ? "
+                    "AND COALESCE(json_extract(document_json, '$.branch'), 'main') = ? ORDER BY version DESC LIMIT 1",
+                    (str(composition.composition_id), composition.branch)).fetchone()
+                if branch_head and branch_head["version_id"] != str(composition.parent_version_id):
+                    raise CompositionConflict("parent must be the head of the selected branch")
                 intent = ("request_id", "source_url", "accepted_at_utc", "target_utc")
                 if any(getattr(previous, key) != getattr(composition, key) for key in intent):
                     raise CompositionConflict("original temporal intent is immutable")
@@ -103,15 +107,16 @@ class SQLiteCompositionStore:
         finally:
             db.close()
 
-    def at(self, composition_id: UUID, reference: TemporalReference) -> TemporalMediaComposition | None:
+    def at(self, composition_id: UUID, reference: TemporalReference, *, branch: str = "main") -> TemporalMediaComposition | None:
         """Latest recorded version applicable at valid time; reads never dispatch captures."""
         db = self.store._connect()
         try:
             rows = db.execute(
                 "SELECT v.document_json, v.sha256 FROM temporal_media_versions v "
                 "JOIN events e ON e.event_id = v.event_id "
-                "WHERE v.composition_id = ? AND e.recorded_at_utc <= ? ORDER BY v.version DESC",
-                (str(composition_id), self.store._format_utc(reference.recorded_at_utc))).fetchall()
+                "WHERE v.composition_id = ? AND e.recorded_at_utc <= ? "
+                "AND COALESCE(json_extract(v.document_json, '$.branch'), 'main') = ? ORDER BY v.version DESC",
+                (str(composition_id), self.store._format_utc(reference.recorded_at_utc), branch)).fetchall()
             for row in rows:
                 version = TemporalMediaComposition.deserialize(row["document_json"])
                 if version.digest != row["sha256"]:
