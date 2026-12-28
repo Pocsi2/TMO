@@ -81,6 +81,19 @@ class IncidentCorrectionTests(unittest.TestCase):
         self.pipeline.poll_schedule()
         self.assertTrue(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(cid)))
 
+    def test_optional_reconstruction_can_be_requested_later(self):
+        cid = self.pipeline.submit(self.url, self.target, request_reconstruction=False)
+        self.assertEqual(self.pipeline.state(cid), "NOT_REQUESTED")
+        self.pipeline.request_reconstruction(cid)
+        self.assertEqual(self.pipeline.state(cid), "REQUESTED")
+        self.assertFalse(self.pipeline.observation_authorized(cid))
+        with self.assertRaises(ValueError):
+            self.pipeline.request_reconstruction(cid)
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        self.addCleanup(lambda: worker.close(wait=True))
+        worker.run(cid)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+
     def test_GUI_authorization_requires_confirmation(self):
         from PySide6.QtWidgets import QApplication, QMessageBox
         from tmo.gui.v5_workspace import FilesystemWorkspace

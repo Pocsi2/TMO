@@ -212,6 +212,19 @@ class CapturePipeline:
     def generation(self, cid):
         return sum(e.event_type == "V5ReconstructionRequested" for e in self.events(cid))
 
+    def request_reconstruction(self, cid):
+        """Request the optional operation after a capture request was created."""
+        with self.metadata_lock:
+            events = self.events(cid)
+            if not events or self.state(cid) != "NOT_REQUESTED":
+                raise ValueError("Reconstruction has already been requested or capture is unknown")
+            request = events[0]
+            event = EventEnvelope(uuid4(), "V5ReconstructionRequested", str(cid), 1, self.clock.now_utc(),
+                                  {"job_key": f"{cid}:reconstruction:1", "attempt": 0}, str(cid),
+                                  request.event_id, "v5:reconstruction:1")
+            self.store.append(event)
+            self.materialize(cid)
+
     def revalidate(self, cid):
         if self.state(cid) != "BLOCKED":
             raise ValueError("Only blocked reconstruction can be revalidated")

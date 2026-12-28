@@ -56,7 +56,7 @@ class FilesystemWorkspace(QMainWindow):
         self.retry_storage.clicked.connect(self.retry_workers)
         actions = QHBoxLayout()
         actions.addWidget(self.retry_storage)
-        self.revalidate = QPushButton("Revalidate blocked capture")
+        self.revalidate = QPushButton("Request / revalidate reconstruction")
         self.revalidate.clicked.connect(self.revalidate_selected)
         actions.addWidget(self.revalidate)
         self.authorize = QPushButton("Authorize selected observation")
@@ -155,7 +155,10 @@ class FilesystemWorkspace(QMainWindow):
             if not events or self.pipeline.folder(cid, datetime.fromisoformat(
                     events[0].payload["requested_at_utc"])).resolve() != folder:
                 raise ValueError("Select a capture folder")
-            self.pipeline.revalidate(cid)
+            if self.pipeline.state(cid) == "NOT_REQUESTED":
+                self.pipeline.request_reconstruction(cid)
+            else:
+                self.pipeline.revalidate(cid)
         except (ValueError, OSError, sqlite3.Error) as error:
             self.statusBar().showMessage("Revalidation unavailable: " + str(error))
 
