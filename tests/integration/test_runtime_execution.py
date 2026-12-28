@@ -144,7 +144,8 @@ class RuntimeExecutionTests(unittest.TestCase):
                     ui_path = root/"filesystem-ui.png"
                     self.assertTrue(window.grab().save(str(ui_path), "PNG"))
             finally:
-                window.close()
+                window.timer.stop()
+                window.hide()
             if os.environ.get("TMO_RUNTIME_EVIDENCE"):
                 (root/"runtime-proof.json").write_text(json.dumps({
                     "capture_id": cid, "job_id": job.payload["job_id"],
