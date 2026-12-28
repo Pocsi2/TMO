@@ -20,13 +20,14 @@ shell = cache / ("chromium_headless_shell-"+revision)
 if not shell.is_dir():
     raise SystemExit("Install matching Chromium with: python -m playwright install chromium")
 (root/"build"/"tmo-next").mkdir(parents=True, exist_ok=True)
+dist_root = Path(os.environ.get("TMO_DIST_DIR", str(root/"dist"))).resolve()
 cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir", "--windowed",
        "--name", "TMO-NEXT", "--paths", str(root/"src"), "--collect-all", "playwright",
        "--add-data", str(shell)+";ms-playwright/"+shell.name,
-       "--distpath", str(root/"dist"), "--workpath", str(root/"build"),
+       "--distpath", str(dist_root), "--workpath", str(root/"build"),
        "--specpath", str(root/"build"), str(root/"scripts/tmo_next_windows_entry.py")]
 subprocess.run(cmd, cwd=root, check=True)
-exe = root / "dist" / "TMO-NEXT" / "TMO-NEXT.exe"
+exe = dist_root / "TMO-NEXT" / "TMO-NEXT.exe"
 source_after = git_output("rev-parse", "HEAD")
 manifest = {
     "product": "TMO NEXT v5", "source_commit": source_before, "source_commit_after": source_after,
