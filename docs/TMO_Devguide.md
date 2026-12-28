@@ -1439,3 +1439,7 @@ The independent Phase 10 review returned RETURN_FOR_CORRECTION. Exact-build chec
 4. Review — PENDING_REVIEW until the above evidence exists. Submit the exact source commit, executable hash, commands, environment, timestamps, results and limitations to a distinct technical reviewer. Record the verdict. Phase 10 PASS requires all mandatory checks and recorded approval. Phase 9 native acceptance remains deferred to release certification under the owner exception.
 
 Phase 10 independent review returned RETURN_FOR_CORRECTION at 8bb3fd4. Use the prioritized closure steps in the Phase 10 gate for production recovery, resources/privacy, clean Windows and exact-commit verification.
+
+### Phase 10 consultant requirements
+
+Follow [the consultant acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md) for production recovery cases R1–R7, clean Windows commands, privacy and resource evidence, and independent closure. Record each case as PASS, FAIL or NOT_RUN with evidence. Phase 10 remains IN_PROGRESS until the gate is satisfied.

@@ -60,3 +60,5 @@ Priority closure steps
 4. Run smoke and full regression on the exact committed source and build. Submit the evidence and limitations for distinct technical review. Record owner approval separately.
 
 Phase 9 native keyboard, display and Narrator acceptance remains deferred to release under the owner exception. Phase 10 remains IN_PROGRESS.
+
+The [consultant acceptance plan](PHASE_10_CONSULTANT_ACCEPTANCE.md) consolidates the recovery and Windows consultant recommendations into cases and executable VM instructions. No new runtime results or approval were supplied by this consultation.

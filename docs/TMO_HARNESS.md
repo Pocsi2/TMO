@@ -1423,3 +1423,7 @@ Phase 10 independent AI re-review of 71d5374 returned RETURN_FOR_CORRECTION. Exa
 Follow the remaining acceptance checklist in TMO_Devguide.md. The packaged recovery probe verifies staged document recovery and duplicate rejection across processes. It does not prove browser capture reconciliation. Clean VM, full production recovery, privacy and target resource checks must be evidenced before PASS. Request independent review after the checks pass. Record any unavailable check as NOT_RUN and retain IN_PROGRESS.
 
 Phase 10 independent AI review of 8bb3fd4 returned RETURN_FOR_CORRECTION. The gate records the prioritized production recovery, resource/privacy, clean VM and exact-commit regression requirements. Follow those steps before requesting closure review.
+
+### Phase 10 consultant acceptance protocol
+
+The [consultant acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md) defines the recovery and Windows validation sequence. Implement and verify the missing production-path cases, collect clean VM and privacy/resource evidence, then run exact-build regression and request independent review. Record owner approval separately. Preserve IN_PROGRESS for any missing mandatory evidence.
