@@ -71,3 +71,7 @@ Recorded 2026-12-28T00:16:42.341931+00:00. The desktop application launched in a
 | Dialog focus restoration | NOT_RUN |
 
 The launched test application was stopped. Existing Qt keyboard and Windows UI Automation evidence remains valid. Phase 9 stays IN_PROGRESS. Resume interactive acceptance in an unobstructed session with working Narrator, then obtain independent review.
+
+## Owner sequencing exception
+
+Project Owner explicitly deferred interactive accessibility acceptance and authorized Phase 10 work. Phase 9 remains IN_PROGRESS. Native Narrator, full keyboard and actual display checks and independent approval remain outstanding for release certification.

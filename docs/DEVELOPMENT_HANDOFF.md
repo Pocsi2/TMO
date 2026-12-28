@@ -170,3 +170,7 @@ Phase 8 PASS. Project Owner and separate AI Team Lead approved the revised scope
 ## Phase 9 desktop checkpoint
 
 Phase 9 IN_PROGRESS. PySide6 workspace and local projection submission are available through scripts/run_tmo_desktop.py after installing the desktop extra. Regression 173/173 PASS. Operational dispatch, recovery controls, native Windows verification and review remain pending. See the Phase 9 gate.
+
+## Phase 10 owner sequencing exception
+
+The Project Owner authorized Phase 10 packaging while Phase 9 native acceptance and independent approval remain pending. Phase 9 remains IN_PROGRESS. Carry its outstanding checks into release certification. Initial Windows onedir build and frozen Chromium/SQLite/Qt smoke passed. See the Phase 10 gate.

@@ -11,3 +11,5 @@
 9. Phase 6.2 and Phase 6.3 PASS with recorded independent APPROVED decisions are prerequisites for Phase 7. Follow the single authoritative `docs/TMO_HARNESS.md` and `docs/phase-gates/PHASE_6_2_GATE.md`. Record each required review before advancing.
 10. Keep Time.is failure evidence unchanged. Timeanddate live capture remains blocked until permission for automated access and retention is documented. Do not bypass restrictions or start Phase 7 execution during Phase 6.2.
 11. Phase 8 remains gated until Phase 7 has PASS and APPROVED. Run `python scripts/check_phase_6_2_harness.py` when changing Phase 6.2 governance.
+
+12. Project Owner authorized Phase 10 packaging work while Phase 9 native interactive acceptance and independent approval remain pending. Record this exception in the gates. Phase 11 release certification retains the outstanding Phase 9 acceptance.

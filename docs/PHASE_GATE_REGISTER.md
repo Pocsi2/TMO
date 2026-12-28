@@ -15,8 +15,8 @@
 | 6.3 | Multi-provider observation and capture | `PASS` | Project Owner APPROVED and separate AI Team Lead technical review APPROVED at 7e84e3e. Human independent signoff not supplied. | [Gate](phase-gates/PHASE_6_3_GATE.md); [review](phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md) |
 | 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
 | 8 | Long-horizon scheduling | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 88bd7c1. | [Gate](phase-gates/PHASE_08_GATE.md); [review](phase-gates/PHASE_08_INDEPENDENT_REVIEW.md) |
-| 9 | Windows GUI | `IN_PROGRESS` | Windows UI Automation names verified; 178/178 regression. Narrator and independent review pending. | [Gate](phase-gates/PHASE_09_GATE.md) |
-| 10 | Windows executable | `NOT_STARTED` | `NOT_RECORDED` | — |
+| 9 | Windows GUI | `IN_PROGRESS` | Owner deferred native acceptance; Phase 10 packaging authorized by exception. | [Gate](phase-gates/PHASE_09_GATE.md) |
+| 10 | Windows executable | `IN_PROGRESS` | Owner authorized packaging with Phase 9 acceptance deferred. | [Gate](phase-gates/PHASE_10_GATE.md) |
 | 11 | Release certification | `NOT_STARTED` | `NOT_RECORDED` | — |
 
 Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.

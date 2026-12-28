@@ -1374,3 +1374,7 @@ At actual Windows display settings of 100%, 125%, 150% and 200% where available,
 ### Closure
 
 Run the full regression and native smoke tests after fixes. Record commands, timestamps, commit, environment, per-check results, sanitized screenshot or notes, limitations and reviewer decision in the Phase 9 gate. Obtain independent technical APPROVED and record Project Owner approval separately. Keep Phase 10 gated until Phase 9 PASS. Do not infer spoken announcements from UIA names.
+
+## Phase 10 owner sequencing exception
+
+The Project Owner authorized Phase 10 packaging while Phase 9 native acceptance and independent approval remain pending. Phase 9 remains IN_PROGRESS. Carry its outstanding checks into release certification. Initial Windows onedir build and frozen Chromium/SQLite/Qt smoke passed. See the Phase 10 gate.
