@@ -88,3 +88,7 @@ Source 5bcc9694db8455d89a42fba562d22549c8eae768 routes authorized browser retrie
 Reproduce with `python scripts/measure_tmo_windows_lifecycle.py dist/TMO/TMO.exe <report.json>` and `python scripts/measure_tmo_capture_test.py <report.json>` on the build host with psutil and PowerShell. The first launches the GUI in an isolated temporary data directory. The second runs the source integration fixture.
 
 Remaining closure evidence: clean Windows standard-user VM, target hardware capture and resource measurements, packaged privacy acceptance and distinct technical review. No clean VM tooling was found on the developer host. Record reviewer and owner decisions separately. Phase 10 remains IN_PROGRESS.
+
+## Phase 10 scope decision — Project Owner
+
+The Project Owner explicitly elected to skip clean Windows validation in this session. Clean Windows VM compatibility is WAIVED for Phase 10 acceptance and remains NOT_RUN as a technical test. No clean-machine or 4 GB compatibility is claimed. This scope decision also waives checks specifically dependent on a clean VM, including clean-VM ACL and installation checks. Local privacy and integrity checks remain required. Target approximately 4 GB resource measurements remain open on suitable hardware or a resource-constrained environment. Independent technical review and separate owner closure remain required. Phase 10 remains IN_PROGRESS until the revised criteria are met.

@@ -1459,3 +1459,7 @@ Authorized retry now stages provider evidence and uncertain capture cannot recon
 ### Phase 10 lifecycle measurements
 
 Local frozen GUI lifecycle and source Chromium capture resource measurements passed. The gate records limits and ACL observations. Use the two measurement scripts on the build host. Clean Windows VM, target hardware acceptance and independent approval remain required.
+
+### Phase 10 scope exception
+
+The Project Owner elected to skip clean Windows validation. Mark the clean VM test NOT_RUN and its acceptance requirement WAIVED. Clean-VM-specific privacy checks are waived with it. Preserve local privacy checks, target resource measurements and distinct technical approval. Do not claim clean-machine compatibility. This decision supersedes earlier clean-VM acceptance instructions in this guide.

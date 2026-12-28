@@ -13,3 +13,5 @@
 11. Phase 8 remains gated until Phase 7 has PASS and APPROVED. Run `python scripts/check_phase_6_2_harness.py` when changing Phase 6.2 governance.
 
 12. Project Owner authorized Phase 10 packaging work while Phase 9 native interactive acceptance and independent approval remain pending. Record this exception in the gates. Phase 11 release certification retains the outstanding Phase 9 acceptance.
+
+13. Phase 10 Project Owner scope exception waives clean Windows VM acceptance and checks specific to that environment. Record technical execution as NOT_RUN and the requirement as WAIVED. Local privacy, target resource evidence and distinct technical review remain required.

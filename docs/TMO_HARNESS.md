@@ -1441,3 +1441,7 @@ Source 5bcc969 passed 189/189 tests and frozen developer-host probes. The recove
 ### Phase 10 local resource evidence
 
 Record GUI lifecycle and source capture resource measurements using the scripts documented in the gate. Preserve the distinction between developer-host measurements and clean Windows or target hardware acceptance. Phase 10 remains IN_PROGRESS until independent approval and mandatory evidence are recorded.
+
+### Phase 10 scope exception
+
+The Project Owner elected to skip clean Windows validation. Treat clean-VM acceptance and checks dependent on that environment as WAIVED, with technical execution NOT_RUN. Preserve historical reports. Continue local privacy verification, target resource evidence, exact-build regression and distinct technical review. Phase 10 remains IN_PROGRESS until the revised gate passes and approval is recorded.
