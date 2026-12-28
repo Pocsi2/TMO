@@ -1354,3 +1354,34 @@ Independent re-review of 579ff77 returned RETURN_FOR_CORRECTION. The full regres
 6. Correct defects, rerun regression and native smoke, and record the reviewed commit and independent decision in the Phase 9 gate.
 
 Qt scale-factor and automated Tab/Backtab probes supplement native acceptance. They cannot establish Narrator announcements or actual Windows display settings. If interactive verification is unavailable, record the blocker and retain IN_PROGRESS. Phase 10 requires Phase 9 PASS and recorded approval.
+
+
+## Phase 9 — Option A native Windows acceptance
+
+Retain the full native acceptance scope. Phase 9 stays IN_PROGRESS until evidence and independent technical approval are recorded.
+
+### Preparation
+
+Use the committed desktop application in a signed-in interactive Windows session. Install the desktop extra and launch `python scripts/run_tmo_desktop.py`. Record commit, Windows build, Qt/Python versions, display resolution, actual scaling and Narrator version. Use a dedicated test data directory or account where possible. Avoid exposing credentials or private browsing data in evidence.
+
+### Keyboard acceptance
+
+1. Start from the window and traverse every page using Tab, Shift+Tab, arrow keys, Enter and Space. Use Escape to dismiss dialogs.
+2. Verify visible focus, logical order, navigation selection, editable URL and UTC fields, capture opt-in, table row navigation and all recovery actions.
+3. Open and dismiss the recovery authorization dialog. Verify focus returns to the initiating control. Confirm rejected actions explain their outcome and never repeat uncertain captures.
+4. Record PASS or FAIL per page and action with actual observations. Capture defects and retest after correction.
+
+### Narrator and UI Automation
+
+1. Enable Windows Narrator with Windows+Ctrl+Enter in the interactive session. Navigate the application using keyboard and Narrator commands.
+2. Verify page names, field labels, checkbox state, table selections, preview descriptions, recovery confirmation and errors are announced meaningfully. Verify status is understandable without color.
+3. Use Windows Accessibility Insights if available to inspect accessible names, roles, states and focus. Preserve sanitized notes and evidence. Existing UIA name probes supplement this check.
+4. Stop Narrator with Windows+Ctrl+Enter when finished. Record any announcements that could not be verified.
+
+### Display acceptance
+
+At actual Windows display settings of 100%, 125%, 150% and 200% where available, reopen TMO if required. Check all pages, resizing, clipping, text legibility, focus indicators and image previews. Record resolution, scale and results per configuration. Mark unavailable settings NOT_RUN with a reason. Qt scale-factor probes are supplementary evidence.
+
+### Closure
+
+Run the full regression and native smoke tests after fixes. Record commands, timestamps, commit, environment, per-check results, sanitized screenshot or notes, limitations and reviewer decision in the Phase 9 gate. Obtain independent technical APPROVED and record Project Owner approval separately. Keep Phase 10 gated until Phase 9 PASS. Do not infer spoken announcements from UIA names.

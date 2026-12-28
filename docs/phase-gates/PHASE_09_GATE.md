@@ -53,3 +53,7 @@ Independent AI reviewer /root/phase9_corrective_review returned RETURN_FOR_CORRE
 Recovery controls now expose accessible descriptions. [Windows UI Automation evidence](PHASE_09_WINDOWS_UIA.json) confirms the navigation, public URL, target UTC, capture opt-in and submit names are exposed through the Windows accessibility tree. The repeatable probe is `powershell -File scripts/check_tmo_windows_uia.ps1 -OutputPath <new-json-path>`.
 
 [Full regression](PHASE_09_FINAL_REGRESSION.json) passed 178/178. Native UI Automation complements the Qt keyboard probes. Narrator speech, complete interactive keyboard traversal and actual Windows display settings remain unverified. Independent technical approval remains pending. Phase 9 stays IN_PROGRESS until the recorded acceptance criteria are met.
+
+## Option A selected
+
+The Project Owner requested full native acceptance. The Harness and DevGuide specify keyboard, Narrator, actual display scaling and review evidence. Current UIA and regression evidence remain valid. Interactive acceptance is NOT_RUN.
