@@ -93,3 +93,45 @@ class AccessWorkflowTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(diagnostics), 2)
         self.assertNotIn("secret", str([dict(e.payload) for e in diagnostics]))
         self.assertNotIn("CaptureRetryScheduled", [e.event_type for e in events])
+
+
+class ApiAuthorizationScopeTests(unittest.IsolatedAsyncioTestCase):
+    async def test_api_recovery_never_clears_browser_denial(self):
+        from tmo.infrastructure.access_resilience.authorized import AuthorizedAPI
+        for fail in (False, True):
+            with self.subTest(api_fails=fail):
+                class Denied:
+                    viewport = (1280, 800)
+                    calls = 0
+                    async def capture(self, request_id, attempt_id, url, window, on_started):
+                        self.calls += 1
+                        await on_started(datetime.now(timezone.utc))
+                        raise AccessFailure(403, url)
+                def fetch(endpoint):
+                    if fail:
+                        raise OSError("controlled API failure")
+                    return {"ok": True}
+                now = datetime.now(timezone.utc)
+                rid = str(uuid4())
+                path = Path(__file__).resolve().parents[2] / "work" / f"api-scope-{uuid4()}.sqlite"
+                store = SQLiteEventStore(path)
+                _seed_scheduled_request(store, rid, "https://example.com/page",
+                                        CaptureWindow(now-timedelta(seconds=10), now+timedelta(seconds=30)))
+                denied = Denied()
+                workflow = FactualCaptureWorkflow(CaptureWorker(denied), store)
+                with self.assertRaises(AccessFailure):
+                    await workflow.capture_when_due(rid, str(uuid4()))
+                provider = AuthorizedAPI("https://example.com", "https://api.example.com/data", "api-only", fetch)
+                if fail:
+                    with self.assertRaises(OSError):
+                        workflow.run_authorized_api_recovery(rid, provider)
+                else:
+                    self.assertEqual(workflow.run_authorized_api_recovery(rid, provider), {"ok": True})
+                reopened = FactualCaptureWorkflow(CaptureWorker(denied), SQLiteEventStore(path))
+                with self.assertRaisesRegex(CaptureFailed, "authorization"):
+                    await reopened.capture_when_due(rid, str(uuid4()))
+                self.assertEqual(denied.calls, 1)
+                reopened.authorize_access_recovery(rid, "browser-operator")
+                with self.assertRaises(AccessFailure):
+                    await reopened.capture_when_due(rid, str(uuid4()))
+                self.assertEqual(denied.calls, 2)

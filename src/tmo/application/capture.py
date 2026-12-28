@@ -330,13 +330,20 @@ class FactualCaptureWorkflow:
         """Retrieve authorized API data separately from factual page capture."""
         url, _, _ = self._scheduled_request(request_id)
         provider.validate(url)
-        self.authorize_access_recovery(request_id, provider.authorization_reference)
-        history = [e for e in self.event_store.list_events() if e.envelope.aggregate_id == request_id]
-        authorization = next(e.envelope for e in reversed(history) if e.envelope.event_type == "AccessRecoveryAuthorized")
+        history = [e.envelope for e in self.event_store.list_events()
+                   if e.envelope.aggregate_id == request_id]
+        required = next((e for e in reversed(history) if e.event_type in
+                         {"AccessRecoveryRequired", "AccessRecoveryAuthorized"}), None)
+        if required is None or required.event_type != "AccessRecoveryRequired":
+            raise CaptureFailed("no access recovery is pending")
+        if any(e.event_type == "AccessRecoveryStarted" and e.causation_id == required.event_id
+               for e in history):
+            raise CaptureFailed("API recovery already attempted for this denial")
+        # API authorization never authorizes a browser retry or clears host admission.
         payload = {"method": "authorized_api", "authorization_reference": provider.authorization_reference,
                    "endpoint": safe_endpoint(url)}
         started = self._event(request_id, "AccessRecoveryStarted", payload, self.clock.now_utc(),
-                              causation_id=authorization.event_id)
+                              causation_id=required.event_id)
         self.event_store.append(started)
         try:
             result = provider.execute(url)
