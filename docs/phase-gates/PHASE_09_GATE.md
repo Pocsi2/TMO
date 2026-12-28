@@ -57,3 +57,17 @@ Recovery controls now expose accessible descriptions. [Windows UI Automation evi
 ## Option A selected
 
 The Project Owner requested full native acceptance. The Harness and DevGuide specify keyboard, Narrator, actual display scaling and review evidence. Current UIA and regression evidence remain valid. Interactive acceptance is NOT_RUN.
+
+## Interactive acceptance attempt
+
+Recorded 2026-12-28T00:16:42.341931+00:00. The desktop application launched in a Windows interactive session and the capture-request page was visually inspected. The computer-use helper returned null accessibility state. The Narrator launch returned `accessibility window-opened handler did not become ready`; no Narrator window was verified. Subsequent window screenshots were occluded by other applications.
+
+| Check | Result |
+|---|---|
+| Native application launch and capture form visual inspection | PASS |
+| Full interactive keyboard traversal | NOT_RUN |
+| Narrator spoken announcements | NOT_RUN |
+| Actual Windows display setting changes | NOT_RUN |
+| Dialog focus restoration | NOT_RUN |
+
+The launched test application was stopped. Existing Qt keyboard and Windows UI Automation evidence remains valid. Phase 9 stays IN_PROGRESS. Resume interactive acceptance in an unobstructed session with working Narrator, then obtain independent review.
