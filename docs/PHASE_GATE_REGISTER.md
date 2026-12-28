@@ -17,6 +17,6 @@
 | 8 | Long-horizon scheduling | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 88bd7c1. | [Gate](phase-gates/PHASE_08_GATE.md); [review](phase-gates/PHASE_08_INDEPENDENT_REVIEW.md) |
 | 9 | Windows GUI | `PASS` | Independent AI technical APPROVED and Project Owner APPROVED for revised scope. Four interactive checks waived. | [Gate](phase-gates/PHASE_09_GATE.md) |
 | 10 | Windows executable | `PASS` | Project Owner APPROVED closure after independent AI technical APPROVED. Revised 4 GiB process-tree budget accepted; clean Windows waived. | [Gate](phase-gates/PHASE_10_GATE.md) |
-| 11 | Release certification | `PENDING_REVIEW` | Independent AI technical review APPROVED at 746a926; owner release decision pending. | [Phase 11 gate](phase-gates/PHASE_11_GATE.md) |
+| 11 | Release certification | `PASS` | Independent AI technical review APPROVED at 746a926; Project Owner APPROVED release closure. | [Phase 11 gate](phase-gates/PHASE_11_GATE.md) |
 
 Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.

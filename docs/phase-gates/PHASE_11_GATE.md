@@ -1,6 +1,6 @@
 # Phase 11 — Release certification
 
-Current status PENDING_REVIEW. Release decision NOT_CERTIFIED pending owner closure. The earlier blocked assessment below is historical.
+Current status PASS. Release decision CERTIFIED under the documented scope. Earlier blocked assessments below are historical.
 
 ## Verification
 
@@ -36,3 +36,7 @@ Corrected source `746a9260afa329704faf88bdebd3adf847e4d1ce` was published to `or
 [Fresh regression](PHASE_11_CORRECTIVE_REGRESSION.json) passed 190/190, zero failures, errors or skips. [Clean build manifest](PHASE_11_CORRECTIVE_BUILD.json) records executable SHA-256 `39b30e7551720c46e26f1abde9f2ab63bd02ba1e73e541d92fe8e336acc3de66`. [GUI](PHASE_11_CORRECTIVE_GUI.json), [contained smoke](PHASE_11_CORRECTIVE_SMOKE.json) and [source capture](PHASE_11_CORRECTIVE_CAPTURE.json) passed on the corrected build. The distinct [release reviewer](PHASE_11_INDEPENDENT_REVIEW.md) independently launched the packaged executable and APPROVED technical scope.
 
 The earlier blockers for technical review and the published source are resolved. Publish this documentation checkpoint and verify it remotely. Record a separate Project Owner release decision before changing the final decision to CERTIFIED. Prior waivers and unverified physical limits remain in force.
+
+## Project Owner release closure
+
+Decision APPROVED. The Project Owner replied “aprovado” to the explicit request to close Phase 11 and certify the release under the documented scope. Recorded 2026-12-28T02:39:44.100213+00:00. Phase 11 PASS and release CERTIFIED for corrected source `746a9260afa329704faf88bdebd3adf847e4d1ce` and the executable identified in the corrective build manifest. The independent AI technical approval is recorded separately. This certification retains all documented waivers and limitations.
