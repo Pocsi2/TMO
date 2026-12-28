@@ -38,7 +38,10 @@ class DesktopDispatcher:
         if self.closed: return
         for cid, (job, projection) in list(self.jobs.items()):
             if job.done():
-                try: job.result()
+                try:
+                    result = job.result()
+                    if result.outcome not in {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"}:
+                        self.outcome(cid, projection, "RECONCILIATION_UNRESOLVED")
                 except Exception: self.outcome(cid, projection, "DISPATCH_FAILED")
                 del self.jobs[cid]
         if self.jobs or time.monotonic() < self.next_poll: return
@@ -104,6 +107,9 @@ class DesktopDispatcher:
         for cid, (job, projection) in list(self.jobs.items()):
             if job.cancel(): self.outcome(cid, projection, "SHUTDOWN_UNSTARTED")
             elif job.done():
-                try: job.result()
+                try:
+                    result = job.result()
+                    if result.outcome not in {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"}:
+                        self.outcome(cid, projection, "RECONCILIATION_UNRESOLVED")
                 except Exception: self.outcome(cid, projection, "DISPATCH_FAILED")
         self.pool.shutdown(wait=False, cancel_futures=True)

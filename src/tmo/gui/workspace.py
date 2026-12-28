@@ -56,6 +56,8 @@ class Workspace(QMainWindow):
         super().__init__()
         self.store = store
         self.dispatcher = dispatcher
+        self.last_event_id = None
+        self.refresh_ticks = 0
         self.setWindowTitle("TMO — Temporal Media Oracle")
         self.resize(1180, 760)
         self.setMinimumSize(850, 560)
@@ -66,6 +68,8 @@ class Workspace(QMainWindow):
         side.addWidget(label("TMO", "brand"))
         side.addWidget(label("TEMPORAL MEDIA ORACLE", "eyebrow")); side.addSpacing(24)
         self.nav = QListWidget(); self.nav.setObjectName("nav")
+        self.nav.setAccessibleName("Workspace navigation")
+        self.nav.setAccessibleDescription("Select a workspace page with arrow keys.")
         self.nav.addItems(self.pages); side.addWidget(self.nav,1)
         side.addWidget(label("●  LOCAL WORKSPACE", "eyebrow")); layout.addWidget(rail)
         body = QWidget(); main = QVBoxLayout(body); main.setContentsMargins(30,24,30,24)
@@ -94,18 +98,28 @@ class Workspace(QMainWindow):
         self.table = self.make_table(); ov.addWidget(self.table,1); self.stack.addWidget(overview)
         form = QWidget(); f = QVBoxLayout(form); f.setAlignment(Qt.AlignTop)
         f.addWidget(label("Request a future observation","eyebrow"))
-        f.addWidget(label("Public URL")); self.url = QLineEdit(); self.url.setPlaceholderText("https://example.org/page"); f.addWidget(self.url)
-        f.addWidget(label("Target UTC · ISO 8601")); self.target = QLineEdit()
+        url_label = label("Public URL"); f.addWidget(url_label); self.url = QLineEdit(); url_label.setBuddy(self.url)
+        self.url.setAccessibleName("Public URL")
+        self.url.setAccessibleDescription("HTTP or HTTPS URL without credentials, query or fragment.")
+        self.url.setPlaceholderText("https://example.org/page"); f.addWidget(self.url)
+        target_label = label("Target UTC · ISO 8601"); f.addWidget(target_label); self.target = QLineEdit()
+        target_label.setBuddy(self.target)
+        self.target.setAccessibleName("Target UTC")
+        self.target.setAccessibleDescription("Timezone-aware ISO 8601, one to seven days from submission.")
         self.target.setText((datetime.now(timezone.utc)+timedelta(days=1,minutes=1)).isoformat(timespec="seconds")); f.addWidget(self.target)
         f.addWidget(label("Production targets must be between 1 and 7 days from submission.","muted"))
         self.capture_optin = QCheckBox("Authorize physical capture of this public URL at the target time")
+        self.capture_optin.setAccessibleName("Authorize physical capture")
+        self.capture_optin.setAccessibleDescription("Allow a browser capture of this URL at the target.")
         self.capture_optin.setChecked(False); f.addWidget(self.capture_optin)
         submit = QPushButton("Create projection"); submit.setObjectName("primary"); submit.clicked.connect(self.submit); f.addWidget(submit)
         self.stack.addWidget(form); self.views = []
         for _ in self.pages[2:]:
             panel = QWidget(); v = QVBoxLayout(panel); v.setContentsMargins(0,0,0,0)
-            table = self.make_table(); v.addWidget(table,1)
-            detail = QTextEdit(); detail.setReadOnly(True); detail.setMaximumHeight(180); v.addWidget(detail)
+            table = self.make_table(); table.setAccessibleName(_ + " events")
+            table.setAccessibleDescription("Select a row to inspect the recorded evidence.")
+            v.addWidget(table,1)
+            detail = QTextEdit(); detail.setAccessibleName(_ + " details"); detail.setReadOnly(True); detail.setMaximumHeight(180); v.addWidget(detail)
             table.itemSelectionChanged.connect(lambda t=table,d=detail: self.show_detail(t,d))
             if _ == "Recovery":
                 inspect = QPushButton("Inspect selected capture state")
@@ -120,10 +134,14 @@ class Workspace(QMainWindow):
             self.views.append((table,detail)); self.stack.addWidget(panel)
             if _ == "Observations":
                 self.image_preview = label("")
+                self.image_preview.setAccessibleName("Verified observation preview")
+                self.image_preview.setAccessibleDescription("Displays a screenshot after SHA-256 verification.")
                 self.image_preview.setAlignment(Qt.AlignCenter)
                 self.image_preview.setMaximumHeight(220); v.addWidget(self.image_preview)
                 table.itemSelectionChanged.connect(lambda t=table: self.preview_image(t))
         layout.addWidget(body,1); self.setCentralWidget(root)
+        QWidget.setTabOrder(self.url, self.target)
+        QWidget.setTabOrder(self.target, self.capture_optin)
         self.nav.currentRowChanged.connect(self.navigate); self.nav.setCurrentRow(0)
         self.timer = QTimer(self); self.timer.timeout.connect(self.tick); self.timer.start(1000); self.tick()
     @staticmethod
@@ -135,6 +153,12 @@ class Workspace(QMainWindow):
     def tick(self):
         self.time.setText(datetime.now(timezone.utc).strftime("%H:%M:%S UTC"))
         if self.dispatcher: self.dispatcher.poll()
+        self.refresh_ticks += 1
+        if self.refresh_ticks % 5 == 0:
+            events = self.store.list_events()
+            latest = str(events[-1].envelope.event_id) if events else ""
+            if latest != self.last_event_id:
+                self.refresh()
     def fill(self,t,rows):
         t.setRowCount(len(rows))
         for i,row in enumerate(rows):
@@ -217,7 +241,9 @@ class Workspace(QMainWindow):
         if index < 0: return
         self.heading.setText(self.pages[index]); self.stack.setCurrentIndex(index); self.refresh()
     def refresh(self):
-        events = [e.envelope for e in self.store.list_events()]
+        stored = self.store.list_events()
+        self.last_event_id = str(stored[-1].envelope.event_id) if stored else ""
+        events = [e.envelope for e in stored]
         projections = [e for e in events if e.event_type == "ProjectionGenerated"]
         for label_widget, kinds in zip(self.metrics, ({"ProjectionGenerated"},{"CaptureCompleted"},{"ProjectionReconciled"})):
             label_widget.setText(str(sum(e.event_type in kinds for e in events)))
@@ -228,11 +254,16 @@ class Workspace(QMainWindow):
                    {"CaptureFailed","DualCaptureRecoveryUnresolved","FactualCaptureFenceFinished","DesktopDispatchOutcome"},
                    {"FactualCaptureFenceClaimed","FactualCaptureFenceFinished","CaptureScheduled"}]
         for (table,_), kinds in zip(self.views,filters):
+            current = table.item(table.currentRow(),0) if table.currentRow() >= 0 else None
+            selected_id = current.data(Qt.UserRole + 1) if current else None
             selected = reversed(events) if kinds is None else (e for e in reversed(events) if e.event_type in kinds)
             selected = list(selected)
             self.fill(table, [(e.occurred_at_utc.isoformat(),e.event_type,json.dumps(display_payload(e.payload),ensure_ascii=False)) for e in selected])
             for row, event in enumerate(selected):
                 table.item(row,0).setData(Qt.UserRole, event.aggregate_id)
+                table.item(row,0).setData(Qt.UserRole + 1, str(event.event_id))
+                if selected_id == str(event.event_id):
+                    table.selectRow(row)
     def submit(self):
         try:
             url = self.url.text().strip(); p = urlsplit(url)

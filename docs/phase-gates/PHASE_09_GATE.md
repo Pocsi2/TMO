@@ -37,3 +37,9 @@ Qt scale-factor probes do not certify Windows display settings or screen-reader 
 ## Latest independent review
 
 Reviewer /root/phase9_corrective_review returned RETURN_FOR_CORRECTION at 477d1a3. Independent regression passed 177/177. Live refresh, reconciliation failure reporting, explicit Qt accessibility metadata and native keyboard/Narrator validation remain outstanding. The Harness and DevGuide contain the corrective acceptance checklist. Phase 9 remains IN_PROGRESS.
+
+## Accessibility corrective checkpoint
+
+Live views refresh on event changes and retain selected event IDs. Dispatcher jobs persist unresolved reconciliation outcomes. Inputs, navigation, tables and previews have accessible names and descriptions; form controls use label buddies and tab order.
+
+[Regression](PHASE_09_ACCESSIBILITY_REGRESSION.json) passed 178/178. [Native Qt smoke](PHASE_09_NATIVE_ACCESSIBILITY_SMOKE.json) passed at Qt scale factors 1, 1.25, 1.5 and 2 using actual Windows Qt, Tab/Backtab and Qt accessibility name inspection. The test does not establish Windows Narrator announcements, physical display settings or complete keyboard traversal. Manual Windows accessibility acceptance and independent technical re-review remain pending. Phase 9 stays IN_PROGRESS.

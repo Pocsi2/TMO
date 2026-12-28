@@ -52,3 +52,23 @@ class DesktopTests(unittest.TestCase):
             table.setItem(0,2,QTableWidgetItem("{}")); window.preview_image(table)
             self.assertEqual(window.image_preview.text(),"Artifact unavailable")
             window.close()
+    def test_live_refresh_and_accessible_fields(self):
+        os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
+        from datetime import datetime, timedelta, timezone
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.workspace import Workspace
+        from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+        from tmo.application.projection_service import ProjectionService
+        from tmo.domain.temporal import CaptureRequest
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            store = SQLiteEventStore(Path(tmp)/"tmo.sqlite3")
+            window = Workspace(store)
+            self.assertEqual(window.url.accessibleName(),"Public URL")
+            self.assertEqual(window.target.accessibleName(),"Target UTC")
+            window.nav.setCurrentRow(2)
+            now = datetime.now(timezone.utc)
+            ProjectionService(store).commit_request(CaptureRequest.create("https://example.org/",now,now+timedelta(days=2)))
+            for _ in range(5): window.tick()
+            self.assertGreater(window.views[0][0].rowCount(),0)
+            window.close()
