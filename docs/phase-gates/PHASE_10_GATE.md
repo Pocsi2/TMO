@@ -101,3 +101,16 @@ Source 0a1e9de4fce9b3470121f627666c5d2f37621150 passed 189/189 regression. The r
 - Memory budget: [packaged smoke](PHASE_10_JOB_BUDGET.json) and [source Chromium capture](PHASE_10_JOB_CAPTURE.json) passed under a Windows Job Object 4 GiB committed-memory limit. Job CPU and active process counts are recorded. Both jobs ended with zero active processes. This constrains application commit, not total machine RAM or OS memory pressure. The capture test runs from source.
 - Target hardware performance: still unverified on a 4 GB machine. The job measurements are supplementary constrained-environment evidence. Clean Windows remains WAIVED / NOT_RUN under the owner decision.
 - Next action: independent technical review of the revised scope and evidence, including whether the constrained measurements suffice for the target resource requirement. Record the technical decision and owner closure separately. Phase 10 remains IN_PROGRESS.
+
+## Independent closure review of c781012
+
+Decision RETURN_FOR_CORRECTION (independent AI technical review). The clean Windows waiver is valid and limited to clean-machine acceptance. The reviewer verified the current executable hash, 189/189 regression, local privacy canaries and recovery evidence. No human owner closure is implied.
+
+Remaining actions
+
+1. Obtain representative approximately 4 GB total-system resource evidence including capture disk growth, or obtain an explicit Project Owner scope revision. The 4 GiB job commit limit excludes Windows and other processes. Source capture and packaged smoke cannot establish total-system behavior.
+2. Strengthen scripts/measure_tmo_job_budget.py by launching suspended, assigning the process to the job, then resuming. Require positive peak accounting and zero active processes for PASS. Record failure if assignment fails.
+3. Record build provenance with the source SHA and executable hash. Current hash identifies the artifact; it does not independently attest its build origin.
+4. Re-run the relevant tests and request distinct technical review. Record Project Owner closure separately.
+
+Phase 10 remains IN_PROGRESS. Clean Windows remains WAIVED / NOT_RUN.

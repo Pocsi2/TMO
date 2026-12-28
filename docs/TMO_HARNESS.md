@@ -1449,3 +1449,7 @@ The Project Owner elected to skip clean Windows validation. Treat clean-VM accep
 ### Revised scope verification
 
 Use the packaged privacy probe and Windows job-budget tests recorded in the gate. Preserve the distinction between process commit limits and physical RAM. Clean Windows remains WAIVED / NOT_RUN. Submit the evidence for independent technical review before closure.
+
+### Phase 10 closure verifier
+
+Independent AI review of c781012 returned RETURN_FOR_CORRECTION. Follow the gate for job containment, target resource evidence and build provenance. Clean Windows remains waived. Do not mark PASS without independent approval and separate owner closure.

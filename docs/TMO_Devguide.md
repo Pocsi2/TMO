@@ -1467,3 +1467,7 @@ The Project Owner elected to skip clean Windows validation. Mark the clean VM te
 ### Revised scope verification
 
 Packaged privacy canary and local ACL observations passed. Windows Job Object tests passed packaged smoke and source Chromium capture with a 4 GiB process-tree commit budget. This does not reproduce a 4 GB Windows machine. See the gate for limits. Clean Windows remains waived and independent review remains required.
+
+### Phase 10 closure verifier
+
+The independent review returned RETURN_FOR_CORRECTION. The gate records the remaining resource, job containment and build provenance requirements. Clean Windows remains waived.
