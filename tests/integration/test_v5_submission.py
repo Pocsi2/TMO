@@ -79,6 +79,9 @@ class SubmissionBrowserTests(unittest.TestCase):
             try:
                 window.select_file(window.model.index(str(folder/"Observed.png")))
                 self.assertIn("OBSERVED", window.status.text())
+                self.assertIn(str(folder/"Observed.png"), window.storage_text.toPlainText())
+                self.assertIn("SHA-256:", window.storage_text.toPlainText())
+                self.assertFalse(window.open_projection.isEnabled())
                 self.assertIsNotNone(window.image.pixmap())
                 self.assertFalse(window.image.pixmap().isNull())
             finally:

@@ -6,11 +6,11 @@ import os
 import sqlite3
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice
-from PySide6.QtGui import QImageReader, QPixmap
+from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice, QUrl
+from PySide6.QtGui import QImageReader, QPixmap, QDesktopServices
 from PySide6.QtWidgets import (QApplication, QFileSystemModel, QTreeView, QMainWindow,
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QPushButton, QTextEdit,
-    QMessageBox, QSplitter, QCheckBox, QComboBox, QSpinBox, QScrollArea)
+    QMessageBox, QSplitter, QCheckBox, QComboBox, QSpinBox, QScrollArea, QGroupBox, QPlainTextEdit)
 
 from tmo.application.v5_pipeline import CapturePipeline
 from tmo.application.v5_worker import ReconstructionWorker
@@ -107,6 +107,35 @@ class FilesystemWorkspace(QMainWindow):
         self.provenance.setTextInteractionFlags(Qt.TextSelectableByMouse)
         self.provenance.setAccessibleName("URL, target and projection provenance")
         panel.addWidget(self.provenance)
+        self.storage = None
+        storage_group = QGroupBox("Storage && Provenance")
+        storage_layout = QVBoxLayout(storage_group)
+        self.storage_text = QPlainTextEdit()
+        self.storage_text.setReadOnly(True)
+        self.storage_text.setMaximumHeight(125)
+        self.storage_text.setAccessibleName("Storage paths and verification")
+        storage_layout.addWidget(self.storage_text)
+        self.path_choice = QComboBox()
+        self.path_choice.setMinimumContentsLength(12)
+        self.path_choice.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+        self.path_choice.setAccessibleName("Path to copy")
+        storage_layout.addWidget(self.path_choice)
+        storage_actions = QHBoxLayout()
+        self.open_root = QPushButton("Open Storage Root")
+        self.open_folder = QPushButton("Open Capture Folder")
+        self.open_projection = QPushButton("Open Projection Image")
+        self.copy_path = QPushButton("Copy Absolute Path")
+        for button in (self.open_root, self.open_folder, self.open_projection, self.copy_path):
+            storage_actions.addWidget(button)
+        storage_layout.addLayout(storage_actions)
+        self.storage_feedback = QLabel("")
+        storage_layout.addWidget(self.storage_feedback)
+        panel.addWidget(storage_group)
+        self.open_root.clicked.connect(lambda: self.open_storage_path("root"))
+        self.open_folder.clicked.connect(lambda: self.open_storage_path("folder"))
+        self.open_projection.clicked.connect(lambda: self.open_storage_path("projection"))
+        self.copy_path.clicked.connect(self.copy_storage_path)
+        self.update_storage(None)
         self.details = QTextEdit()
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
@@ -265,7 +294,118 @@ class FilesystemWorkspace(QMainWindow):
         except (ValueError, OSError, sqlite3.Error) as error:
             self.statusBar().showMessage("Revalidation unavailable: " + str(error))
 
+    def update_storage(self, index):
+        from tmo.infrastructure.v5_workspace import storage_view
+        self.storage = None
+        self.storage_feedback.clear()
+        self.path_choice.clear()
+        root = self.pipeline.root.resolve()
+        lines = ["Storage root: " + str(root)]
+        paths = [("Storage root", root)] if root.is_dir() else []
+        self.open_root.setEnabled(root.is_dir())
+        self.open_folder.setEnabled(False)
+        self.open_projection.setEnabled(False)
+        if index is not None and index.isValid():
+            try:
+                selected = Path(self.model.filePath(index)).resolve()
+                folder = selected if selected.is_dir() else selected.parent
+                captures = root / "captures"
+                while folder.is_relative_to(captures) and not (folder / "request.json").is_file():
+                    folder = folder.parent
+                if folder.is_relative_to(captures):
+                    cid = str(__import__("uuid").UUID(folder.name))
+                    view = storage_view(self.pipeline, cid)
+                    if view["folder"] != folder:
+                        raise ValueError("Capture folder does not match persisted storage")
+                    self.storage = view
+                    self.open_folder.setEnabled(folder.is_dir())
+                    paths.append(("Capture folder", folder))
+                    lines.extend(["Capture ID: " + cid, "Date hierarchy: " + str(view["hierarchy"]),
+                                  "Capture folder: " + str(folder)])
+                    manifest = view["manifest"]
+                    lines.append("Manifest: " + (str(manifest) if manifest else "Unavailable"))
+                    if manifest:
+                        paths.append(("Manifest", manifest))
+                    projection = None
+                    for artifact in view["artifacts"]:
+                        name, path = artifact["name"], artifact["path"]
+                        is_projection = name in ("projection/projection.png", "Reconstructed.png")
+                        is_observation = name in ("observation/observed.png", "Observed.png")
+                        if is_projection:
+                            projection = artifact
+                            self.open_projection.setEnabled(bool(path and artifact["status"] == "VERIFIED"))
+                            if path:
+                                lines.append("Projection directory: " + str(path.parent))
+                        if is_observation and path:
+                            lines.append("Observation directory: " + str(path.parent))
+                        if path:
+                            lines.extend([name + ": " + str(path), "SHA-256: " + str(artifact["sha256"]),
+                                          "Persistence: PRESENT | Verification: " + artifact["status"]])
+                            paths.append((name, path))
+                        else:
+                            lines.append(name + ": MISSING")
+                    if not projection or not projection["path"]:
+                        lines.append("No projection artifact has been materialized.")
+                    if not any(a["name"] in ("observation/observed.png", "Observed.png") and a["path"]
+                               for a in view["artifacts"]):
+                        lines.append("Observation artifact: Not materialized")
+            except (OSError, ValueError, KeyError, TypeError, sqlite3.Error) as error:
+                lines.append("Storage unavailable: " + str(error))
+        self.storage_text.setPlainText("\n".join(lines))
+        for label, path in paths:
+            self.path_choice.addItem(label + " | " + str(path), str(path))
+        if index is not None and index.isValid():
+            selected_path = self.model.filePath(index)
+            for i in range(self.path_choice.count()):
+                if self.path_choice.itemData(i) == str(Path(selected_path).resolve()):
+                    self.path_choice.setCurrentIndex(i)
+                    break
+            else:
+                if self.storage:
+                    for i in range(self.path_choice.count()):
+                        if self.path_choice.itemData(i) == str(self.storage["folder"]):
+                            self.path_choice.setCurrentIndex(i)
+                            break
+        self.copy_path.setEnabled(self.path_choice.count() > 0)
+
+    def open_storage_path(self, kind):
+        view = self.storage
+        path = self.pipeline.root.resolve() if kind == "root" else None
+        if view and kind == "folder":
+            path = view["folder"]
+        if view and kind == "projection":
+            path = next((a["path"] for a in view["artifacts"]
+                         if a["name"] in ("projection/projection.png", "Reconstructed.png")
+                         and a["status"] == "VERIFIED"), None)
+        try:
+            if path is None or not (path.is_file() if kind == "projection" else path.is_dir()):
+                raise OSError("Path no longer exists")
+            if kind == "projection":
+                from tmo.infrastructure.v5_workspace import storage_view
+                current = storage_view(self.pipeline, view["capture_id"])
+                if not any(a["path"] == path and a["status"] == "VERIFIED" for a in current["artifacts"]):
+                    raise OSError("Projection integrity check failed")
+            if not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+                raise OSError("Windows could not open the path")
+            self.storage_feedback.setText("Open requested: " + str(path))
+        except (OSError, ValueError, RuntimeError, KeyError) as error:
+            self.storage_feedback.setText("Open failed: " + str(error))
+
+    def copy_storage_path(self):
+        try:
+            value = self.path_choice.currentData()
+            if not value or not Path(value).exists():
+                raise OSError("Path no longer exists")
+            clipboard = QApplication.clipboard()
+            clipboard.setText(value)
+            if clipboard.text() != value:
+                raise OSError("Clipboard did not accept the path")
+            self.storage_feedback.setText("Absolute path copied")
+        except (OSError, ValueError, RuntimeError) as error:
+            self.storage_feedback.setText("Copy failed: " + str(error))
+
     def select_file(self, index, previous=None):
+        self.update_storage(index)
         self.image.clear()
         self.image.resize(260, 180)
         self.artifact_metadata.setText("Sin artefacto verificado")

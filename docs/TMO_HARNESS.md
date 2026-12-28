@@ -582,3 +582,7 @@ Projection classification uses DOM and viewport evidence. Preserve critical layo
 ## Extended vertical projection capture
 
 New submissions can select VIEWPORT, FULL_PAGE or EXTENDED_VIEWPORT (default height 2400 px). The setting applies to immediate projection; future observation retains its configured viewport. Preserve native pixels, immutable artifacts, provenance and SHA-256. Extended capture clamps to document height. Full-page lazy loading uses bounded scrolling and fails when limits are exceeded. See docs/next/v5/vertical-capture-correction/REVIEW_AND_GATE.md for the independent review, evidence and limitations.
+
+## Storage visibility correction
+
+Capture Workspace exposes existing storage paths, verification and filesystem actions. Preserve the storage architecture and use verified artifact records. Windows demonstration and independent review are recorded in docs/next/v5/storage-visibility/REVIEW_AND_GATE.md.
