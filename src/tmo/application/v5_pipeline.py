@@ -23,10 +23,10 @@ class CapturePipeline:
                      if e.envelope.event_type.startswith("V5")
                      and (capture_id is None or e.envelope.aggregate_id == str(capture_id)))
 
-    def folder(self, capture_id, target):
+    def folder(self, capture_id, requested_at):
         capture_id = UUID(str(capture_id))
-        target = require_aware_utc(target, "target")
-        path = self.root / "captures" / target.strftime("%Y/%m/%d") / str(capture_id)
+        requested_at = require_aware_utc(requested_at, "requested_at")
+        path = self.root / "captures" / requested_at.strftime("%Y/%m/%d") / str(capture_id)
         if not path.resolve().is_relative_to(self.root):
             raise ValueError("Capture path escapes workspace")
         return path
@@ -76,7 +76,7 @@ class CapturePipeline:
         if not events:
             raise ValueError("Unknown capture")
         p = dict(events[0].payload)
-        folder = self.folder(cid, datetime.fromisoformat(p["target_utc"]))
+        folder = self.folder(cid, datetime.fromisoformat(p["requested_at_utc"]))
         folder.mkdir(parents=True, exist_ok=True)
         from tmo.infrastructure.v5_workspace import publish_metadata
         publish_metadata(folder / "request.json", {"capture_id": str(cid), **p})
@@ -125,7 +125,7 @@ class CapturePipeline:
         for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
             cid = requested.aggregate_id
             history = [e for e in events if e.aggregate_id == cid]
-            if any(e.event_type in {"V5CaptureDue", "V5CaptureMissed"} for e in history):
+            if any(e.event_type in {"V5CaptureMissed", "V5CaptureClaimed", "V5CaptureCompleted"} for e in history):
                 continue
             p = requested.payload
             window = CaptureWindow(datetime.fromisoformat(p["window_start_utc"]),
@@ -135,8 +135,10 @@ class CapturePipeline:
             if decision.decision == ScheduleDecision.WAIT:
                 continue
             kind = "V5CaptureDue" if decision.decision == ScheduleDecision.DUE else "V5CaptureMissed"
+            if any(e.event_type == kind for e in history):
+                continue
             event = EventEnvelope(uuid4(), kind, cid, 1, decision.checked_at_utc,
                                   {"target_utc": p["target_utc"]}, cid,
-                                  requested.event_id, "v5:schedule:decision")
+                                  requested.event_id, "v5:schedule:"+kind)
             self.store.append(event)
             self.materialize(cid)

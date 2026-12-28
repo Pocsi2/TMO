@@ -25,7 +25,7 @@ class V5PipelineTests(unittest.TestCase):
     def test_submit_restart_and_duplicate(self):
         cid = str(uuid4())
         self.assertEqual(cid, self.pipeline.submit("https://example.org/", self.target, cid))
-        folder = self.pipeline.folder(cid, self.target)
+        folder = self.pipeline.folder(cid, datetime.fromisoformat(self.pipeline.events(cid)[0].payload["requested_at_utc"]))
         data = json.loads((folder/"request.json").read_text(encoding="utf-8"))
         self.assertEqual(data["capture_id"], cid)
         self.assertEqual(data["target_utc"], self.target.isoformat())
@@ -66,6 +66,17 @@ class V5PipelineTests(unittest.TestCase):
         events = pipeline.events(cid)
         self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in events), 1)
         self.assertEqual(events[0].payload["target_utc"], target.isoformat())
+        clock.instant = target + timedelta(seconds=31)
+        pipeline.poll_schedule()
+        self.assertEqual(sum(e.event_type == "V5CaptureMissed" for e in pipeline.events(cid)), 1)
+
+    def test_folder_uses_requested_utc_date_across_midnight(self):
+        class Clock:
+            def now_utc(self):
+                return datetime(2030, 1, 1, 23, 59, tzinfo=timezone.utc)
+        pipeline = CapturePipeline(self.pipeline.store, self.root, Clock())
+        cid = pipeline.submit("https://example.org/", Clock().now_utc()+timedelta(days=1))
+        self.assertTrue((self.root/"captures"/"2030"/"01"/"01"/cid/"request.json").exists())
 
     def test_worker_is_bounded_and_nonblocking(self):
         entered, release = Event(), Event()
@@ -109,8 +120,8 @@ class V5GuiTests(unittest.TestCase):
             app.processEvents()
             ids = pipeline.recover()
             self.assertEqual(len(ids), 1)
-            folder = pipeline.folder(ids[0], datetime.fromisoformat(json.loads(
-                (next((root/"captures").rglob("request.json"))).read_text())["target_utc"]))
+            requested = datetime.fromisoformat(pipeline.events(ids[0])[0].payload["requested_at_utc"])
+            folder = pipeline.folder(ids[0], requested)
             self.assertTrue((folder/"manifest.json").exists())
             self.assertFalse(list(folder.glob("*.png")))
             window.close()
