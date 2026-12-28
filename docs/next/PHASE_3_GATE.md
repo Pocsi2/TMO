@@ -1,6 +1,6 @@
 # TMO Next — Phase 3 gate
 
-Status PENDING_REVIEW for Project Owner closure. Esteban, independent AI technical reviewer, APPROVED source `586a1f7486cad0b7ed9a2d722791fa7edb522316`.
+Status PASS. Esteban, independent AI technical reviewer, APPROVED source `586a1f7486cad0b7ed9a2d722791fa7edb522316`.
 
 ## Delivered
 
@@ -19,4 +19,8 @@ Esteban returned the initial implementation for correction because selection did
 
 Branch snapshots are explicit and queries do not implicitly inherit a parent branch before its first version. Intermediate unapproved experimental documents with alternatives but no dependent field are not supported. Physical observation integration and reconciliation of new versions remain Phase 4. Native interactive Windows acceptance and a new packaged build are not claimed.
 
-Project Owner approval is required before Phase 4.
+Project Owner closure is recorded below. Phase 4 is eligible.
+
+## Project Owner closure
+
+Decision APPROVED. Project Owner replied ‘Aprovado’. Recorded 2026-12-28T04:20:09.565596+00:00. Phase 3 PASS. Phase 4 Physical Observation and Temporal Collapse may proceed.
