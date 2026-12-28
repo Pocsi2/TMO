@@ -368,8 +368,13 @@ class ObservationWorker:
                     self.repairs.discard(self.current)
             except Exception as error:
                 if not self.repairing:
-                    self.repairs.add(self.current)
                     self.recoverable.add(self.current)
+                    try:
+                        if self.service.latest(self.current, "V5ObservationCompleted", "V5ObservationFailed",
+                                "V5ObservationUncertain", "V5ObservationBlocked", "V5Reconciled"):
+                            self.repairs.add(self.current)
+                    except (OSError, __import__("sqlite3").Error):
+                        pass
                 self.errors = (self.errors + [type(error).__name__])[-10:]
                 count = self.backoff.get(self.current, (0, 0))[0]+1
                 delay = (1, 4)[count-1] if count < 3 else float("inf")

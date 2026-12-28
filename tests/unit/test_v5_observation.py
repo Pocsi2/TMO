@@ -84,6 +84,26 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in self.pipeline.events(cid)), 1)
 
+    def test_preclaim_worker_failure_remains_bounded(self):
+        from unittest.mock import patch
+        cid = self.create_due(True)
+        worker = ObservationWorker(self.pipeline, self.service)
+        self.addCleanup(lambda: worker.pool.shutdown(wait=True))
+        with patch.object(self.service, "dispatch", side_effect=OSError("storage")) as dispatch:
+            for attempt in range(3):
+                worker.poll()
+                with self.assertRaises(OSError):
+                    worker.future.result(timeout=5)
+                worker.poll()
+                self.assertNotIn(cid, worker.repairs)
+                count, _ = worker.backoff[cid]
+                self.assertEqual(count, attempt+1)
+                if attempt < 2:
+                    worker.backoff[cid] = (count, 0)
+            for _ in range(5):
+                worker.poll()
+            self.assertEqual(dispatch.call_count, 3)
+
     def test_post_commit_metadata_failure_never_changes_terminal_outcome(self):
         from unittest.mock import patch
         from tmo.domain.observation import ObservationArtifact
