@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
 from pathlib import Path
+from uuid import uuid4
 from tmo.domain.clocks import SystemPhysicalClock
 from tmo.domain.events import EventEnvelope
 from tmo.domain.provider_contracts import AuthorizationCheck, AuthorizationState, ObservationType, ProviderRequest
