@@ -1,7 +1,10 @@
 # TMO NEXT status
 
-Scope: v5 filesystem UI and event-driven temporal screenshot pipeline.
+v5 Phase 5 technical PASS. Product Owner release approval pending.
 
-Phase 3 PENDING_REVIEW. Reconstruction implemented and technically approved. Product Owner closure pending.
+- [Phase 5 gate](docs/next/v5/PHASE_5_GATE_REPORT.md)
+- [Phase 4 gate](docs/next/v5/PHASE_4_GATE_REPORT.md)
+- [Snapshot operations](docs/next/v5/SNAPSHOT_OPERATIONS.md)
+- [Development Guide](docs/TMO_Devguide.md) · [Harness](docs/TMO_HARNESS.md)
 
-[Phase 3 gate](docs/next/v5/PHASE_3_GATE_REPORT.md) · [Rendering evidence](docs/next/v5/RENDERING_EVIDENCE.md) · [Development Guide](docs/TMO_Devguide.md) · [Harness](docs/TMO_HARNESS.md)
+245/245 regression tests passed. The seven-day horizon was validated with a test-only clock. Physical seven-day endurance and certified 4 GB hardware remain untested.
