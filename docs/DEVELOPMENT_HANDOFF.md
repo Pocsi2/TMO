@@ -190,3 +190,5 @@ Phase 10 authorized retry and uncertain reconciliation corrections passed local 
 Phase 10 local GUI lifecycle, isolated ACL summary and source Chromium resource measurements passed. Clean VM and target hardware acceptance remain open. See the Phase 10 gate.
 
 Phase 10 clean Windows acceptance was waived by the Project Owner. Clean VM testing remains NOT_RUN. Local privacy, target resource evidence and independent approval remain open. See the Phase 10 gate.
+
+Phase 10 packaged privacy and constrained job-budget tests passed. Actual 4 GB machine behavior remains unverified. See the gate for scope and independent review requirements.

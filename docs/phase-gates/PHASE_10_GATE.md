@@ -92,3 +92,12 @@ Remaining closure evidence: clean Windows standard-user VM, target hardware capt
 ## Phase 10 scope decision — Project Owner
 
 The Project Owner explicitly elected to skip clean Windows validation in this session. Clean Windows VM compatibility is WAIVED for Phase 10 acceptance and remains NOT_RUN as a technical test. No clean-machine or 4 GB compatibility is claimed. This scope decision also waives checks specifically dependent on a clean VM, including clean-VM ACL and installation checks. Local privacy and integrity checks remain required. Target approximately 4 GB resource measurements remain open on suitable hardware or a resource-constrained environment. Independent technical review and separate owner closure remain required. Phase 10 remains IN_PROGRESS until the revised criteria are met.
+
+## Revised scope verification
+
+Source 0a1e9de4fce9b3470121f627666c5d2f37621150 passed 189/189 regression. The rebuilt executable SHA-256 is 6a9e0d9381b16cff83a8122d85b833c551e2939b514555010c274cdfa8bc0eec. [Packaged acceptance probes](PHASE_10_ACCEPTANCE_BUILD.json) passed smoke, synthetic privacy export, failures, persistence and staged-document recovery.
+
+- Local privacy: PASS for synthetic redaction/export and the isolated ACL observations in [GUI lifecycle](PHASE_10_CURRENT_GUI.json). The product does not persist credentials; authorized integrations receive a caller-provided secure-state loader. The probe does not certify arbitrary external credential providers.
+- Memory budget: [packaged smoke](PHASE_10_JOB_BUDGET.json) and [source Chromium capture](PHASE_10_JOB_CAPTURE.json) passed under a Windows Job Object 4 GiB committed-memory limit. Job CPU and active process counts are recorded. Both jobs ended with zero active processes. This constrains application commit, not total machine RAM or OS memory pressure. The capture test runs from source.
+- Target hardware performance: still unverified on a 4 GB machine. The job measurements are supplementary constrained-environment evidence. Clean Windows remains WAIVED / NOT_RUN under the owner decision.
+- Next action: independent technical review of the revised scope and evidence, including whether the constrained measurements suffice for the target resource requirement. Record the technical decision and owner closure separately. Phase 10 remains IN_PROGRESS.

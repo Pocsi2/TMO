@@ -1463,3 +1463,7 @@ Local frozen GUI lifecycle and source Chromium capture resource measurements pas
 ### Phase 10 scope exception
 
 The Project Owner elected to skip clean Windows validation. Mark the clean VM test NOT_RUN and its acceptance requirement WAIVED. Clean-VM-specific privacy checks are waived with it. Preserve local privacy checks, target resource measurements and distinct technical approval. Do not claim clean-machine compatibility. This decision supersedes earlier clean-VM acceptance instructions in this guide.
+
+### Revised scope verification
+
+Packaged privacy canary and local ACL observations passed. Windows Job Object tests passed packaged smoke and source Chromium capture with a 4 GiB process-tree commit budget. This does not reproduce a 4 GB Windows machine. See the gate for limits. Clean Windows remains waived and independent review remains required.

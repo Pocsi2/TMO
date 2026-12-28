@@ -1445,3 +1445,7 @@ Record GUI lifecycle and source capture resource measurements using the scripts 
 ### Phase 10 scope exception
 
 The Project Owner elected to skip clean Windows validation. Treat clean-VM acceptance and checks dependent on that environment as WAIVED, with technical execution NOT_RUN. Preserve historical reports. Continue local privacy verification, target resource evidence, exact-build regression and distinct technical review. Phase 10 remains IN_PROGRESS until the revised gate passes and approval is recorded.
+
+### Revised scope verification
+
+Use the packaged privacy probe and Windows job-budget tests recorded in the gate. Preserve the distinction between process commit limits and physical RAM. Clean Windows remains WAIVED / NOT_RUN. Submit the evidence for independent technical review before closure.
