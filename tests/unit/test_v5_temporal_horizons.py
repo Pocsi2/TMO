@@ -76,3 +76,7 @@ class TemporalHorizonTests(unittest.TestCase):
                 service.perform(cid)
                 outputs.append((service.folder(cid)/"Reconstructed.png").read_bytes())
             self.assertNotEqual(outputs[0], outputs[1])
+            repeat = pipeline.submit("https://example.org/1", target)
+            pipeline.transition(repeat, "Resolving")
+            service.perform(repeat)
+            self.assertEqual((service.folder(repeat)/"Reconstructed.png").read_bytes(), outputs[1])
