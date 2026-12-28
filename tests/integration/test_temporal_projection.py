@@ -25,15 +25,25 @@ from .test_runtime_execution import AdvancingTestClock
 class Page(BaseHTTPRequestHandler):
     version = 1
     missing = False
+    corrupt = False
+    optional = False
 
     def do_GET(self):
-        if self.path == "/missing.png":
+        if self.path == "/corrupt.png":
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.end_headers()
+            self.wfile.write(b"not an image")
+            return
+        if self.path in ("/missing.png", "/analytics.js"):
             self.send_error(404)
             return
         body = ("<!doctype html><html><body style='background:" +
                 ("#174f91" if self.version == 1 else "#a33020") +
                 ";color:white'><h1>Version " + str(self.version) + "</h1>" +
-                ("<img src='/missing.png'>" if self.missing else "") + "</body></html>").encode()
+                ("<article><img width='240' height='120' src='/missing.png'></article>" if self.missing else "") +
+                ("<article><img width='240' height='120' src='/corrupt.png'></article>" if self.corrupt else "") +
+                ("<aside><img src='/missing.png'></aside><script src='/analytics.js'></script>" if self.optional else "") + "</body></html>").encode()
         self.send_response(200)
         self.send_header("Content-Type", "text/html")
         self.send_header("Content-Length", str(len(body)))
@@ -53,7 +63,7 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertFalse((self.root/"tmo.sqlite3").exists())
         self.clock = AdvancingTestClock()
         self.pipeline = self.reopen()
-        Page.version, Page.missing = 1, False
+        Page.version, Page.missing, Page.corrupt, Page.optional = 1, False, False, False
         self.server = ThreadingHTTPServer(("127.0.0.1", 0), Page)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
@@ -263,3 +273,23 @@ class TemporalProjectionTests(unittest.TestCase):
         service.source_event(cid, "SourceStopped", {"source_operation_id": "fixture-operation"})
         self.pipeline.cancel_observation(cid, operator_confirmed=True)
         self.assertFalse(self.pipeline.observation_authorized(cid))
+
+    def test_optional_failures_do_not_block_real_png(self):
+        Page.optional = True
+        cid, target = self.submit(60)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        doc = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
+        resources = doc["projection"]["source"]["resolved_resources"]
+        self.assertTrue(any(r["failed"] and r["importance"] == "NON_BLOCKING" for r in resources))
+        self.assertEqual(doc["observation"], "SCHEDULED")
+
+    def test_corrupt_http_200_editorial_image_blocks(self):
+        Page.corrupt = True
+        cid, target = self.submit(60)
+        self.project(cid)
+        doc = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(doc["projection"]["status"], "BLOCKED")
+        self.assertEqual(doc["projection"]["requested_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
+        self.assertEqual(doc["projection"]["effective_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
+        self.assertEqual(doc["observation"], "SCHEDULED")

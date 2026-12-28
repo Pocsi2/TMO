@@ -144,15 +144,20 @@ class PlaywrightCapture:
                                             "scope": "SUBRESOURCE", "disposition": "ACCESS_DENIED",
                                             "resource_type": request.resource_type})
                             page.on("response", count_response)
+                        render_resources = {}
+                        resource_overflow = [False]
                         if self.resource_observer is not None:
                             def report_resource(request, status=None, failed=False):
-                                from urllib.parse import urlsplit, urlunsplit
-                                parts = urlsplit(request.url)
-                                if parts.scheme not in ("http", "https"):
+                                from urllib.parse import urlsplit
+                                if urlsplit(request.url).scheme not in ("http", "https"):
                                     return
-                                clean = urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
-                                self.resource_observer({"url": clean[:2048], "resource_type": request.resource_type,
-                                    "status": status, "failed": failed or (status is not None and status >= 400)})
+                                key = (request.url, request.resource_type)
+                                if key not in render_resources and len(render_resources) >= 2048:
+                                    resource_overflow[0] = True
+                                    return
+                                render_resources[key] = {"url": request.url, "resource_type": request.resource_type,
+                                    "main": request.is_navigation_request() and request.frame == page.main_frame,
+                                    "status": status, "failed": failed or (status is not None and status >= 400)}
                             page.on("response", lambda response: report_resource(response.request, response.status))
                             page.on("requestfailed", lambda request: report_resource(request, failed=True))
                         session = active_session.get()
@@ -208,18 +213,19 @@ class PlaywrightCapture:
                         with stage("rendering", readiness="load"):
                             await page.wait_for_load_state("load", timeout=self.timeout_ms)
                         if self.resource_observer is not None:
-                            broken_images = await page.evaluate("""() => Array.from(document.images)
-                              .filter(i => {const r=i.getBoundingClientRect(); return i.currentSrc &&
-                                r.width>0 && r.height>0 && r.bottom>0 && r.right>0 &&
-                                r.top<innerHeight && r.left<innerWidth && (!i.complete || !i.naturalWidth);})
-                              .map(i => i.currentSrc).slice(0, 513)""")
-                            from urllib.parse import urlsplit, urlunsplit
-                            for image_url in broken_images:
-                                parts = urlsplit(image_url)
-                                clean = (urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
-                                         if parts.scheme in ("http", "https") else "inline-image")
-                                self.resource_observer({"url": clean[:2048], "resource_type": "image",
-                                                        "status": None, "failed": True})
+                            from tmo.infrastructure.render_dependencies import classify_resource, VIEWPORT_EVIDENCE
+                            urls = list(dict.fromkeys(key[0] for key in render_resources))
+                            evidence = await page.evaluate(VIEWPORT_EVIDENCE, urls)
+                            for item in render_resources.values():
+                                self.resource_observer(classify_resource(item, evidence["found"].get(item["url"], {}),
+                                                                        evidence["rendered"]))
+                            for broken in evidence.get("broken", []):
+                                item = {"url": broken["url"], "resource_type": "image", "failed": True, "status": None}
+                                self.resource_observer(classify_resource(item, broken["evidence"], evidence["rendered"]))
+                            if resource_overflow[0]:
+                                self.resource_observer({"url": "resource-limit", "resource_type": "unknown",
+                                    "status": None, "failed": True, "importance": "CRITICAL",
+                                    "reason": "resource evidence limit exceeded", "visible": False, "fallback": False})
                         if self.visible_page_observer is not None:
                             try:
                                 visible_text = await page.locator("body").inner_text(timeout=min(self.timeout_ms, 3_000))

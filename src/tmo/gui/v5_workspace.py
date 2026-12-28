@@ -35,13 +35,14 @@ class FilesystemWorkspace(QMainWindow):
         self.url = QLineEdit()
         self.url.setPlaceholderText("https://example.org/page")
         self.url.setAccessibleName("Capture URL")
-        self.target = QLineEdit((pipeline.clock.now_utc()+timedelta(days=1)).isoformat(timespec="seconds"))
-        self.target.setAccessibleName("Target timestamp with timezone")
+        self.target = QLineEdit((pipeline.clock.now_utc()+timedelta(days=1)).astimezone().replace(tzinfo=None).isoformat(timespec="seconds"))
+        self.target.setAccessibleName("Local target datetime or explicit UTC offset")
+        self.target.setToolTip("Hora local del equipo; tambien acepta un offset explicito, por ejemplo +00:00")
         submit = QPushButton("PROGRAMAR CAPTURA")
         submit.clicked.connect(self.submit)
         form.addWidget(QLabel("URL"))
         form.addWidget(self.url, 3)
-        form.addWidget(QLabel("Target"))
+        form.addWidget(QLabel("Hora local"))
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
@@ -114,33 +115,35 @@ class FilesystemWorkspace(QMainWindow):
         """Primary action requires explicit consent for the displayed URL and target."""
         try:
             url = self.url.text().strip()
-            target = datetime.fromisoformat(self.target.text().strip())
-            if not url or target.tzinfo is None:
-                raise ValueError("Ingrese una URL y una fecha con zona horaria")
+            from tmo.domain.local_time import resolve_local_target
+            target, local = resolve_local_target(self.target.text(), self.pipeline.clock.now_utc())
+            if not url:
+                raise ValueError("Ingrese una URL")
             answer = QMessageBox.question(self, "Autorizar captura futura",
-                "TMO abrirá " + url + " ahora para crear una proyección y volverá a capturar en " + target.isoformat() +
+                "TMO abrirá " + url + " ahora para crear una proyección y volverá a capturar en " + local["local_datetime"] + " (" + local["timezone"] + "), UTC " + target.isoformat() +
                 ". ¿Autoriza ambas capturas y su almacenamiento local?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
-            self.create_request(url, target, authorized=True)
+            self.create_request(url, target, authorized=True, local_target=local)
         except (ValueError, OSError, sqlite3.Error) as error:
             QMessageBox.warning(self, "No se pudo programar", str(error))
 
     def save_draft(self):
         try:
-            self.create_request(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()),
-                                authorized=False, draft=True)
+            from tmo.domain.local_time import resolve_local_target
+            target, local = resolve_local_target(self.target.text(), self.pipeline.clock.now_utc())
+            self.create_request(self.url.text().strip(), target, authorized=False, draft=True, local_target=local)
         except (ValueError, OSError, sqlite3.Error) as error:
             QMessageBox.warning(self, "No se pudo guardar el borrador", str(error))
 
-    def create_request(self, url, target, *, authorized, draft=False):
+    def create_request(self, url, target, *, authorized, draft=False, local_target=None):
         reconstruction = not draft
         strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and not draft else None
         cid = self.pipeline.matching_submission(url, target, reconstruction, strategy) if authorized else None
         if cid is None:
             cid = self.pipeline.submit(url, target, authorize_observation=authorized,
-                                       request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy)
+                                       request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy, local_target=local_target)
         elif not self.pipeline.registered_job(cid):
             self.pipeline.register_observation(cid)
         folder = self.pipeline.materialize(cid)
@@ -256,7 +259,9 @@ class FilesystemWorkspace(QMainWindow):
             request = document.get("request", {})
             source = projection.get("source") or {}
             self.provenance.setText("URL: " + request.get("url", "") +
-                " | Objetivo: " + request.get("target_utc", "") +
+                " | Objetivo UTC: " + request.get("target_utc", "") +
+                " | Local: " + request.get("local_target", {}).get("local_datetime", "") +
+                " " + request.get("local_target", {}).get("timezone", "") +
                 "\nFuente: " + (source.get("source_observed_at_utc") or
                 ("instantanea registrada" if source else "pendiente")) +
                 " | Estrategia: " + (projection.get("strategy") or "sin materializar") +

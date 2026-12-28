@@ -103,7 +103,7 @@ class SnapshotReconstruction:
         resources = []
         overflow = [False]
         def resource(item):
-            if len(resources) < 512:
+            if len(resources) < 2049:
                 resources.append(item)
             else:
                 overflow[0] = True
@@ -139,8 +139,14 @@ class SnapshotReconstruction:
                     result = asyncio.run(browser.capture(cid, operation, request["url"],
                         CaptureWindow(clock.now_utc(), deadline), started))
                 except Exception as error:
-                    self.source_event(cid, "SourceStopped", {"source_operation_id": operation,
-                                      "error_class": type(error).__name__})
+                    from tmo.infrastructure.access_resilience import AccessFailure
+                    detail = {"source_operation_id": operation, "error_class": type(error).__name__}
+                    if isinstance(error, AccessFailure):
+                        detail.update(http_status=error.status, scope=error.scope)
+                    self.source_event(cid, "SourceStopped", detail)
+                    if isinstance(error, AccessFailure):
+                        return BlockedReason("Source navigation returned HTTP "+str(error.status),
+                                             "SOURCE_ACCESS_DENIED" if error.status in (401, 403) else "SOURCE_HTTP_ERROR")
                     return BlockedReason("Current page navigation failed: "+type(error).__name__,
                                          "SOURCE_NAVIGATION_FAILED")
             finally:
@@ -155,8 +161,7 @@ class SnapshotReconstruction:
         if result.captured_at_utc >= target:
             return BlockedReason("Source screenshot completed at or after the target",
                                  "PROJECTION_SOURCE_AFTER_TARGET")
-        mandatory = {"document", "stylesheet", "image", "font", "script"}
-        failed = [r for r in resources if r["failed"] and r["resource_type"] in mandatory]
+        failed = [r for r in resources if r["failed"] and r.get("importance") == "CRITICAL"]
         if failed or overflow[0]:
             missing = tuple(r["url"] for r in failed[:32])
             return BlockedReason("Mandatory visual resources failed or the resource limit was exceeded",

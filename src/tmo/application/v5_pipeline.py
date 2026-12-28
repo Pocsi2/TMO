@@ -29,7 +29,7 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None, local_target=None):
         if projection_strategy not in (None, "CARRY_FORWARD_LAST_OBSERVATION"):
             raise ValueError("Unknown projection strategy")
         if projection_strategy and (not request_reconstruction or not authorize_observation or draft):
@@ -55,13 +55,19 @@ class CapturePipeline:
             return cid
         now = require_aware_utc(self.clock.now_utc(), "now")
         utc = require_aware_utc(target, "target")
-        if not timedelta(0) <= utc - now <= timedelta(days=7):
+        if local_target is not None:
+            local_instant = require_aware_utc(datetime.fromisoformat(local_target["local_datetime"]), "local_target")
+            if local_instant != utc or local_target.get("target_utc") != utc.isoformat():
+                raise ValueError("Local target does not match UTC")
+        if not timedelta(0) < utc - now <= timedelta(days=7):
             raise ValueError("Target must be between now and seven days from now")
         payload = dict(url=url, requested_at_utc=now.isoformat(), target_utc=utc.isoformat(),
                        submitted_target=target.isoformat(), observation_authorized=bool(authorize_observation),
                        request_reconstruction=bool(request_reconstruction), draft=bool(draft),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
+        if local_target:
+            payload["local_target"] = local_target
         if projection_strategy:
             payload["projection_strategy"] = projection_strategy
             payload["source_observation_authorized"] = True
@@ -79,7 +85,7 @@ class CapturePipeline:
             self.store.append_many(tuple(EventWrite(e) for e in entries))
         except IdempotencyConflict:
             return self.submit(url, target, cid, authorize_observation=authorize_observation,
-                               request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy)
+                               request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy, local_target=local_target)
         if authorize_observation:
             self.register_observation(cid)
         self.materialize(cid)
@@ -228,7 +234,11 @@ class CapturePipeline:
                             "RECONSTRUCTION_BLOCKED" if reason and reconstruction == "BLOCKED" else
                             "RECONSTRUCTION_FAILED" if reason else None)),
             "strategy": (projection_entry.get("source", {}).get("strategy") or
-                         ("verified-snapshot-copy/1" if projection_entry else None)),
+                         p.get("projection_strategy") or ("verified-snapshot-copy/1" if projection_entry else None)),
+            "requested_strategy": p.get("projection_strategy"),
+            "effective_strategy": (projection_entry.get("source", {}).get("strategy") or
+                                   (p.get("projection_strategy") if p.get("projection_strategy") else
+                                    ("verified-snapshot-copy/1" if projection_entry else None))),
             "missing_inputs": (blocked.payload.get("missing_inputs") or
                                (["trusted_target_snapshot"] if unavailable else [])) if blocked else [],
             "artifact_path": projection_entry.get("filename"),

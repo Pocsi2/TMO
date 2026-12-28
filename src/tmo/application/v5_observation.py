@@ -58,7 +58,15 @@ class ObservationService:
         from tmo.infrastructure.media_store import MediaStore
         origin = source_origin(request["url"])
         def authorize(url, kind):
-            if kind == ObservationType.BROWSER_SCREENSHOT and source_origin(url) == origin:
+            # Resource queries do not change the authorized origin. Keep credentials
+            # forbidden and retain the exact origin check for every request.
+            from urllib.parse import urlsplit, urlunsplit
+            try:
+                parts = urlsplit(url)
+                resource_origin = source_origin(urlunsplit((parts.scheme, parts.netloc, "/", "", "")))
+            except (ValueError, TypeError):
+                return AuthorizationCheck(AuthorizationState.UNKNOWN)
+            if kind == ObservationType.BROWSER_SCREENSHOT and resource_origin == origin:
                 return AuthorizationCheck(AuthorizationState.VERIFIED, "v5-request-opt-in:"+cid)
             return AuthorizationCheck(AuthorizationState.UNKNOWN)
         return ScopedPlaywrightCapture(MediaStore(self.pipeline.root/"media"), authorize,
