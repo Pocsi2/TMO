@@ -39,3 +39,11 @@ The frozen --verify-failures probe passed against a loopback fixture: main-docum
 Reviewed commit 71d53745ae432eae738fff3c35b3b05b19dfad16. Decision RETURN_FOR_CORRECTION. The reviewer confirmed the local probe uses Playwright and MediaStore directly, bypassing the production dispatcher and recovery workflow. Clean Windows VM acceptance, production recovery, network-failure diagnostics persistence and privacy/resource checks remain open. Earlier evidence used a different executable. No human approval was supplied.
 
 [Exact-build rerun](PHASE_10_EXACT_BUILD.json) records the current executable hash, timestamps, commands and passing smoke, claim persistence and local failure probes. [Regression rerun](PHASE_10_REVIEW_REGRESSION.json) passed 178/178 against source commit 71d5374 with no tracked modifications; the only untracked file was the exact-build evidence JSON. These reruns address the build identification finding. Remaining gate status stays IN_PROGRESS. Next action is clean VM acceptance and a production-path recovery exercise, followed by another independent review.
+
+## Packaged recovery follow-up
+
+The new --verify-recovery probe passed in two separate frozen processes using a controlled HTTP document. It stages evidence through the real fence and artifact store, recovers it after reopening SQLite, and rejects a second claim. Projection digest, target and artifact hash matched. See [packaged recovery](PHASE_10_PACKAGED_RECOVERY.json). This does not exercise a physical browser capture or final reconciliation. The executable hash in that report identifies this newer build; prior build evidence is historical.
+
+[Current build resource sample](PHASE_10_CURRENT_RESOURCES.json) covers local smoke only. Clean Windows VM, full browser workflow recovery, target idle/disk/shutdown measurements and privacy acceptance remain open. Follow the DevGuide checklist. Phase 10 remains IN_PROGRESS. Request another independent review after the mandatory checks pass.
+
+Fresh regression passed 178/178 with the packaging probe changes in the working tree. [Regression report](PHASE_10_FOLLOWUP_REGRESSION.json). This run used the current source working tree based on 351298b. The packaged recovery result records a separate executable hash. Independent re-review is deferred until mandatory acceptance is complete.
