@@ -123,12 +123,15 @@ class Workspace(QMainWindow):
             table.itemSelectionChanged.connect(lambda t=table,d=detail: self.show_detail(t,d))
             if _ == "Recovery":
                 inspect = QPushButton("Inspect selected capture state")
+                inspect.setAccessibleDescription("Read the durable capture fence state without retrying.")
                 inspect.clicked.connect(lambda checked=False,t=table,d=detail: self.inspect_recovery(t,d))
                 v.addWidget(inspect)
                 verify = QPushButton("Verify staged evidence")
+                verify.setAccessibleDescription("Verify stored evidence integrity without opening a browser.")
                 verify.clicked.connect(lambda checked=False,t=table,d=detail: self.verify_recovery(t,d))
                 v.addWidget(verify)
                 recover = QPushButton("Authorize eligible recovery")
+                recover.setAccessibleDescription("Request an explicitly authorized retry of a classified failure within its original window.")
                 recover.clicked.connect(lambda checked=False,t=table,d=detail: self.authorize_recovery(t,d))
                 v.addWidget(recover)
             self.views.append((table,detail)); self.stack.addWidget(panel)
@@ -189,7 +192,9 @@ class Workspace(QMainWindow):
         if not cid or not self.dispatcher: return
         reference, ok = QInputDialog.getText(self, "Authorize recovery",
             "Non-secret authorization reference for this failed capture")
-        if not ok: return
+        if not ok:
+            self.sender().setFocus() if self.sender() else None
+            return
         try:
             self.dispatcher.authorize_recovery(cid, reference)
             detail.setPlainText("Authorized recovery submitted within the original window.")
