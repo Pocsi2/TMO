@@ -95,6 +95,19 @@ class ReconstructionTests(unittest.TestCase):
         self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
         self.assertEqual(sum(e.event_type == "V5ArtifactVerified" for e in self.pipeline.events(cid)), 1)
 
+    def test_orphan_temporary_file_quarantined_on_recovery(self):
+        self.register()
+        cid = self.submit()
+        self.start(cid)
+        folder = self.service.folder(cid)
+        temporary = folder/".Reconstructed.png-orphan.tmp"
+        temporary.write_bytes(b"interrupted staging")
+        self.service.recover()
+        self.assertEqual(self.pipeline.state(cid), "RETRY_WAIT")
+        self.assertFalse(temporary.exists())
+        self.assertTrue(any(p.read_bytes() == b"interrupted staging" for p in folder.glob(".quarantine-*")))
+        self.assertFalse((folder/"Reconstructed.png").exists())
+
     def test_unbound_image_quarantined_and_conflict_retained(self):
         self.register()
         cid = self.submit()

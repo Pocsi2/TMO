@@ -84,6 +84,47 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in self.pipeline.events(cid)), 1)
 
+    def test_reconciliation_failure_preserves_both_originals(self):
+        from PySide6.QtGui import QImage, QColor
+        from tmo.domain.observation import ObservationArtifact
+        from uuid import uuid4
+        import hashlib
+        import json
+        from tmo.application.v5_reconstruction import SnapshotReconstruction
+        root = self.root
+        (root/"trusted_operators.json").write_text('["fixture"]')
+        image = QImage(8, 8, QImage.Format_RGB32)
+        image.fill(QColor("red"))
+        source = root/"source.png"
+        image.save(str(source))
+        digest = hashlib.sha256(source.read_bytes()).hexdigest()
+        target = self.clock.now_utc()+timedelta(seconds=30)
+        reconstruction = SnapshotReconstruction(self.pipeline)
+        reconstruction.registry.register(url="https://example.org/", target=target.isoformat(), png=source,
+            expected_sha256=digest, version="v1", operator="fixture", provenance="test", viewport=(8, 8))
+        cid = self.pipeline.submit("https://example.org/", target, authorize_observation=True)
+        self.pipeline.transition(cid, "Resolving")
+        reconstruction.perform(cid)
+        class Browser:
+            async def capture(inner, capture_id, attempt, url, window, started):
+                now = self.clock.now_utc()
+                await started(now)
+                return ObservationArtifact(uuid4(), capture_id, attempt, url, url, now, now, now,
+                    "test-browser", 8, 8, 8, 8, "PNG", source.stat().st_size, digest, str(source))
+        self.clock.instant = target
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline, lambda *_: Browser())
+        service.dispatch(cid)
+        folder = service.folder(cid)
+        original = (folder/"Reconstructed.png").read_bytes()
+        (folder/"Observed.png").write_bytes(b"corrupted evidence")
+        service.reconcile(cid)
+        self.assertIsNotNone(service.latest(cid, "V5ReconciliationFailed"))
+        self.assertIsNone(service.latest(cid, "V5Reconciled"))
+        self.assertEqual((folder/"Reconstructed.png").read_bytes(), original)
+        self.assertEqual((folder/"Observed.png").read_bytes(), b"corrupted evidence")
+        self.assertFalse((folder/"reconciled"/"v0002.png").exists())
+
     def test_preclaim_worker_failure_remains_bounded(self):
         from unittest.mock import patch
         cid = self.create_due(True)
