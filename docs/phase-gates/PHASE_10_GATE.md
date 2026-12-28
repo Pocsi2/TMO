@@ -1,6 +1,6 @@
 # Phase 10 — Windows executable
 
-Status PENDING_REVIEW. Project Owner authorized packaging while Phase 9 native acceptance and independent approval remain pending. This sequencing exception does not certify Phase 9 or the release.
+Status PASS. Independent AI technical approval and separate Project Owner closure approval are recorded below. Phase 9 native acceptance remains deferred to release. Phase 10 does not certify the release.
 
 ## Packaging
 
@@ -132,3 +132,7 @@ The Project Owner responded “Vale, avancemos” to the proposal to accept a 4 
 Reviewed commit fa974a8648a8552bb2364cd3c2e54966d7b29ffb. Independent AI technical reviewer returned APPROVED for the revised Phase 10 scope. The reviewer verified suspended assignment, positive job peak, zero active processes, CPU and disk accounting, clean-source build manifest and hash, and 189/189 regression. The reviewer independently ran the packaged privacy probe successfully. This is a distinct AI technical review, with no human technical signoff claimed.
 
 Phase 10 is PENDING_REVIEW for separate Project Owner closure. Clean Windows is WAIVED / NOT_RUN. Total-system 4 GB compatibility remains unverified. Do not advance to Phase 11 until the owner closure decision is recorded.
+
+## Project Owner closure approval
+
+Decision APPROVED. The Project Owner replied “aprovado” to the Phase 10 closure request at 2026-12-28T02:01:08.8372247Z UTC. The distinct AI technical reviewer approved the revised scope at fa974a8. Phase 10 is PASS. Clean Windows remains WAIVED / NOT_RUN. The accepted 4 GiB application process-tree budget does not certify 4 GB total-system compatibility. Phase 11 release certification is eligible to start. Phase 9 native accessibility acceptance remains deferred to release under the recorded owner exception.
