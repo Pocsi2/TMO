@@ -46,7 +46,7 @@ class V5PipelineTests(unittest.TestCase):
         cid = self.pipeline.submit("https://example.org/", self.target)
         self.pipeline.transition(cid, "Resolving")
         self.pipeline.recover()
-        self.assertEqual(self.pipeline.state(cid), "FAILED")
+        self.assertEqual(self.pipeline.state(cid), "RETRY_WAIT")
         with self.assertRaises(ValueError):
             self.pipeline.transition(cid, "Blocked")
 
@@ -77,6 +77,41 @@ class V5PipelineTests(unittest.TestCase):
         pipeline = CapturePipeline(self.pipeline.store, self.root, Clock())
         cid = pipeline.submit("https://example.org/", Clock().now_utc()+timedelta(days=1))
         self.assertTrue((self.root/"captures"/"2030"/"01"/"01"/cid/"request.json").exists())
+
+    def test_transient_retry_is_durable_and_bounded(self):
+        class Clock:
+            instant = datetime.now(timezone.utc)
+            def now_utc(self):
+                return self.instant
+        clock = Clock()
+        pipeline = CapturePipeline(self.pipeline.store, self.root, clock)
+        cid = pipeline.submit("https://example.org/", self.target)
+        def fail(_):
+            raise OSError("temporary")
+        worker = ReconstructionWorker(pipeline, fail)
+        self.addCleanup(lambda: worker.close(wait=True))
+        for delay in (1, 4, 0):
+            worker.poll()
+            worker.pending[cid].result(timeout=5)
+            if delay:
+                self.assertEqual(pipeline.state(cid), "RETRY_WAIT")
+                self.assertFalse(pipeline.ready(cid))
+                clock.instant += timedelta(seconds=delay)
+            else:
+                self.assertEqual(pipeline.state(cid), "FAILED")
+
+    def test_failed_future_is_drained(self):
+        from concurrent.futures import Future
+        import sqlite3
+        cid = self.pipeline.submit("https://example.org/", self.target)
+        worker = ReconstructionWorker(self.pipeline)
+        self.addCleanup(lambda: worker.close(wait=True))
+        future = Future()
+        future.set_exception(sqlite3.OperationalError("busy"))
+        worker.pending[cid] = future
+        worker.poll()
+        self.assertIsNot(worker.pending.get(cid), future)
+        self.assertIn("OperationalError", worker.errors)
 
     def test_worker_is_bounded_and_nonblocking(self):
         entered, release = Event(), Event()

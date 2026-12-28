@@ -91,7 +91,8 @@ class CapturePipeline:
     def state(self, cid):
         events = self.events(cid)
         states = {"V5ReconstructionRequested": "REQUESTED", "V5ReconstructionResolving": "RESOLVING",
-                  "V5ReconstructionBlocked": "BLOCKED", "V5ReconstructionFailed": "FAILED"}
+                  "V5ReconstructionBlocked": "BLOCKED", "V5ReconstructionFailed": "FAILED",
+                  "V5ReconstructionRetryScheduled": "RETRY_WAIT"}
         return next((states[e.event_type] for e in reversed(events) if e.event_type in states), "UNKNOWN")
 
     def transition(self, cid, kind, payload=None):
@@ -99,20 +100,45 @@ class CapturePipeline:
         if not events:
             raise ValueError("Unknown capture")
         previous = events[-1]
-        allowed = {"REQUESTED": {"Resolving"}, "RESOLVING": {"Blocked", "Failed"}}
+        allowed = {"REQUESTED": {"Resolving"}, "RETRY_WAIT": {"Resolving"},
+                   "RESOLVING": {"Blocked", "Failed", "RetryScheduled"}}
         if kind not in allowed.get(self.state(cid), set()):
             raise ValueError("Invalid reconstruction transition")
+        attempts = sum(e.event_type == "V5ReconstructionResolving" for e in events)
+        attempt = attempts + (kind == "Resolving")
+        if kind == "Resolving":
+            if attempt > 3 or not self.ready(cid):
+                raise ValueError("Reconstruction attempt is not eligible")
         event = EventEnvelope(uuid4(), "V5Reconstruction"+kind, str(cid), 1,
-                              self.clock.now_utc(), payload or {}, str(cid), previous.event_id,
-                              "v5:reconstruction:1:"+kind)
+                              self.clock.now_utc(), {**(payload or {}), "attempt": attempt}, str(cid), previous.event_id,
+                              f"v5:reconstruction:1:{kind}:{attempt}")
         self.store.append(event)
         self.materialize(cid)
+
+    def ready(self, cid):
+        events = self.events(cid)
+        state = self.state(cid)
+        if state == "REQUESTED":
+            return True
+        if state != "RETRY_WAIT":
+            return False
+        last = next(e for e in reversed(events) if e.event_type == "V5ReconstructionRetryScheduled")
+        return self.clock.now_utc() >= datetime.fromisoformat(last.payload["eligible_at_utc"])
+
+    def retry_or_fail(self, cid, reason):
+        attempts = sum(e.event_type == "V5ReconstructionResolving" for e in self.events(cid))
+        if attempts >= 3:
+            self.transition(cid, "Failed", {"reason": reason})
+        else:
+            delay = (1, 4)[max(0, attempts-1)]
+            self.transition(cid, "RetryScheduled", {
+                "reason": reason, "eligible_at_utc": (self.clock.now_utc()+timedelta(seconds=delay)).isoformat()})
 
     def recover(self):
         ids = [e.aggregate_id for e in self.events() if e.event_type == "V5CaptureRequested"]
         for cid in ids:
             if self.state(cid) == "RESOLVING":
-                self.transition(cid, "Failed", {"reason": "Interrupted reconstruction"})
+                self.retry_or_fail(cid, "Interrupted reconstruction")
             self.materialize(cid)
         return ids
 

@@ -3,6 +3,7 @@ from datetime import datetime, timedelta
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 
 from PySide6.QtCore import Qt, QTimer, QLockFile
@@ -127,9 +128,16 @@ class FilesystemWorkspace(QMainWindow):
             self.details.setPlainText("Capture metadata unavailable")
 
     def poll(self):
-        self.pipeline.poll_schedule()
-        if self.worker:
-            self.worker.poll()
+        try:
+            self.pipeline.poll_schedule()
+            if self.worker:
+                self.worker.poll()
+        except (OSError, sqlite3.Error) as error:
+            self.statusBar().showMessage("Workspace unavailable: " + type(error).__name__)
+            return
+        self.statusBar().clearMessage()
+        if self.worker and self.worker.errors:
+            self.statusBar().showMessage("Worker diagnostic: " + self.worker.errors[-1])
         index = self.tree.currentIndex()
         if index.isValid():
             path = Path(self.model.filePath(index))
