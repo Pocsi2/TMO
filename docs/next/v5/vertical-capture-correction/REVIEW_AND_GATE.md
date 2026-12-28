@@ -2,7 +2,7 @@
 
 ## Decision
 
-Initial implementation commit 16c1a115f199a0664151b745cbcbf830e358ea5b was independently APPROVED by Esteban for the projection scope. Follow-up adds bounded detection of disappearing editorial content and a visible UI scope label. Follow-up review and final regression are pending. Owner acceptance remains a separate decision.
+Initial implementation commit 16c1a115f199a0664151b745cbcbf830e358ea5b was independently APPROVED by Esteban for the projection scope. Follow-up adds bounded detection of disappearing editorial content and a visible UI scope label. Esteban independently APPROVED follow-up commit c82c5a20d7361cdb9dc56d0a23cc211076b406b8. Technical gate PASS for projection scope. Owner acceptance remains a separate decision.
 
 ## Evidence
 
@@ -27,3 +27,12 @@ Command: `python scripts/run_phase06_1_http_tests.py work/vertical-final-regress
 ## Scope
 
 Capture mode applies to immediate projection. Future factual observation retains the existing viewport and scheduling behavior. Reconciliation can therefore report differing dimensions for expanded projections. No external website was tested in this correction. No historical artifacts or requests were changed.
+
+
+## Final regression and independent review
+
+Commit c82c5a20d7361cdb9dc56d0a23cc211076b406b8 passed 290/290 tests, with 0 failures, 0 errors and 0 skipped. The command was python scripts/run_phase06_1_http_tests.py work/vertical-final-v2-regression.json. Execution ran from 2026-12-28T23:41:12.934173+00:00 to 2026-12-28T23:46:55.044358+00:00 on Windows 10, Python 3.14.11, SQLite 3.50.4. The log contains six legacy Qt timer tracebacks accessing removed temporary SQLite databases despite unittest success. Logs remain local under work/.
+
+Esteban reviewed the final visibility checks, bounded diagnostic identifiers and visibility:hidden fixture. APPROVED for projection scope. Editorial markers use a bounded heuristic of 2500 nodes and diagnostic hashes; arbitrary virtualization can escape detection.
+
+The offscreen Qt UI test verifies image loading and metadata. Its screenshot shows missing font glyphs in the offscreen environment, so visual text legibility on a normal desktop remains unverified. The actual PNGs were opened and inspected separately.
