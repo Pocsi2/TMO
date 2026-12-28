@@ -1447,3 +1447,7 @@ Follow [the consultant acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTAN
 ### Phase 10 dispatcher validation
 
 The local dispatcher tests now cover real Chromium success, denial, timeout, reset, duplicate protection and both screenshot integrity copies. See the gate for exact-build evidence and remaining clean VM, interruption/retry and privacy/resource checks.
+
+### Specialist review follow-up
+
+The recovery, Windows and privacy/resource reviewers returned RETURN_FOR_CORRECTION for Phase 10 closure at 9fa755b. Follow the specialist findings in the [acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md). Complete R3/R4/R6/R7, privacy canaries, clean VM and target resource measurements before exact-build closure review. Phase 10 remains IN_PROGRESS.

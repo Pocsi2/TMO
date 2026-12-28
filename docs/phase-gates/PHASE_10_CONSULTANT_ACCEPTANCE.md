@@ -55,3 +55,32 @@ Run python scripts/run_phase06_1_http_tests.py with a report path and the packag
 ### Production entry points and recovery constraints
 
 Exercise DesktopDispatcher.capture in src/tmo/gui/dispatcher.py through BrowserObservationProvider.observe and FactualCaptureWorkflow. Verify the reconciliation result with the artifact store where required. Dispatcher polling should schedule only opted-in, unclaimed projections. Verify explicit authorize_recovery separately, including causal authorization and unchanged original window. An interrupted legacy attempt requires confirmed worker stop, an opaque reference and the applicable elapsed window/reservation conditions before recover_interrupted_attempt records interruption. It must not trigger a new browser execution. Compare PENDING_OBSERVATION, OBSERVATION_UNAVAILABLE and INTEGRITY_FAILURE outcomes against actual persisted evidence. Test provider and legacy paths separately when applicable.
+
+## Specialist review of 9fa755b
+
+Three independent AI consultative reviews covered recovery, Windows packaging and privacy/resources. Verdict RETURN_FOR_CORRECTION for closure. Phase 10 remains IN_PROGRESS. No human signoff is implied.
+
+### Recovery — engineering
+
+- R1/R2/R5 passed locally through DesktopDispatcher.capture with real Chromium. The tests bypass poll and authorize_recovery. Verify opt-in polling and durable scheduling without launching an unclaimed future capture.
+- R3: interrupt after a durable claim and before evidence, reopen SQLite and attempt dispatch. Assert EXECUTION_UNCERTAIN, unchanged target and zero additional browser launches.
+- R4: interrupt media publication before and after durable staging. Reopen and verify incomplete evidence stays unresolved and complete evidence can be verified without recapture.
+- R6: exercise authorize_recovery following classified failure. Assert causal authorization, same provider and original window, bounded retry inside the window and rejection after expiry or uncertain execution.
+- R7: reopen after completion, verify original projection digest, one observation and reconciliation lineage. Replay with network/browser launch prohibited and assert no new capture. Assert persisted diagnostics redact canary credentials and query values.
+- Run tests/integration/test_phase10_dispatcher.py, tests/unit/test_capture_fence.py and tests/unit/test_phase07_recovery.py plus full regression. Add direct dispatcher assertions for the uncovered cases.
+
+### Windows — packaging
+
+- Copy the entire dist/TMO onedir to a fresh Windows 10/11 VM with a standard user and no Python, Playwright or browser cache. Record OS/RAM, source commit and TMO.exe SHA-256.
+- Launch UI, create projection, close and reopen, compare target and projection under LOCALAPPDATA/TMO. Run smoke, failure, persistence and recovery probes using the commands in section 2. Verify paired outputs and zero orphan bundled browser processes after success and failure.
+- Record timestamped sanitized outputs. Developer-host smoke does not certify a clean VM. Packaged probes do not exercise full production capture.
+
+### Privacy and resources — security and performance
+
+- Run tests/unit/test_forensic_privacy.py and tests/integration/test_access_resilience.py. Add canary checks for persisted diagnostics and exported reports after real failure/recovery. Inspect user-data ACLs with Get-Acl and verify any credentials use protected storage.
+- On approximately 4 GB target hardware or VM measure cold UI startup, idle working set, peak capture process-tree memory and CPU, disk growth and shutdown duration. Record sampling interval and hardware. Check process cleanup after success and failure with Get-CimInstance Win32_Process. Define and record observed results against target constraints; smoke-only sampling is insufficient.
+- Current sample is 2.548 s, 380874752 bytes sampled tree RSS and 2.516 CPU seconds on developer host. It is a local smoke sample with 100 ms sampling and may miss peaks or double-count shared memory.
+
+### Final sequence
+
+Complete local R3/R4/R6/R7 and privacy assertions, then clean VM and target resource measurements. Run frozen smoke and full regression for the exact committed source and executable hash. Submit evidence to a distinct technical reviewer and record the decision. Record Project Owner approval separately. Phase 9 native acceptance remains deferred to release under the owner exception.
