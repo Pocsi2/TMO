@@ -16,6 +16,7 @@ from tmo.domain.reconciliation import ReconciliationRecord, ProviderReconciliati
 from tmo.domain.provider_contracts import ObservationType
 from tmo.domain.observation_result import ResultStatus
 from tmo.infrastructure.sqlite_event_store import IdempotencyConflict, SQLiteEventStore
+from tmo.infrastructure.capture_fence import CaptureFence
 from tmo.infrastructure.access_forensics import ForensicSession, Outcome
 from tmo.infrastructure.access_forensics.reporting import publish_session
 
@@ -140,6 +141,11 @@ class ReconciliationService:
                     if observation is not None:
                         completed_event = candidate
                         break
+        # A browser may have persisted CaptureCompleted before provider
+        # staging or fence finalization failed. Such execution is unresolved.
+        if any(event.envelope.event_type == "FactualCaptureFenceClaimed" for event in events):
+            if CaptureFence(self.event_store, self.clock).inspect(request_id)["state"] != "COMPLETED":
+                observation = completed_event = None
 
         findings: list[str] = []
         integrity_status = "NOT_APPLICABLE"

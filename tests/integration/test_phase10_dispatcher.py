@@ -31,10 +31,11 @@ class Handler(BaseHTTPRequestHandler):
         if self.path == "/slow":
             import time
             time.sleep(3)
-        status = 403 if self.path == "/denied" else 200
+        status = 403 if self.path == "/denied" and not getattr(self.server, "allow", False) else 200
         body = b"<!doctype html><h1>Local acceptance fixture</h1>"
         self.send_response(status)
         self.send_header("Content-Type", "text/html")
+        self.send_header("Set-Cookie", "session=CANARY_PRIVATE_VALUE")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
         try:
@@ -78,11 +79,12 @@ class DispatcherAcceptance(unittest.TestCase):
         self.server.server_close()
         self.thread.join(timeout=3)
 
-    def request(self, path):
+    def request(self, path, *, opt_in=False):
         target = datetime.now(timezone.utc)
         req = CaptureRequest.create(f"http://127.0.0.1:{self.server.server_port}{path}",
                                     target - timedelta(days=1), target)
-        projection = ProjectionService(self.store).commit_request(req).projection
+        projection = ProjectionService(self.store).commit_request(req,
+            evidence_references=("desktop:physical-capture-opt-in",) if opt_in else ()).projection
         return str(req.request_id), projection
 
     def test_capture_reconcile_reopen_and_reject_duplicate(self):
@@ -119,6 +121,14 @@ class DispatcherAcceptance(unittest.TestCase):
             events = [e.envelope for e in reopened.list_events() if e.envelope.aggregate_id == cid]
             self.assertFalse(any(e.event_type in {"CaptureCompleted", "ProviderEvidenceStaged"} for e in events))
             self.assertTrue(any(e.event_type == "FactualCaptureFenceFinished" for e in events))
+            classified = next(e for e in events if e.event_type == "AccessFailureClassified")
+            self.assertEqual(classified.payload["http_status"], 403)
+            self.assertEqual(classified.payload["category"], "FORBIDDEN_UNKNOWN_CAUSE")
+            self.assertNotIn("CANARY_PRIVATE_VALUE", str([e.payload for e in events]))
+            from tmo.infrastructure.access_forensics.export import forensic_document
+            session = next(e for e in events if e.event_type == "ForensicSessionStarted")
+            document = forensic_document(reopened.list_events(), cid, session.payload["diagnostic_session_id"])
+            self.assertNotIn("CANARY_PRIVATE_VALUE", str(document))
             result = ReconciliationService(reopened, artifact_store=ProviderArtifactStore(self.root / "artifacts")).reconcile(cid)
             self.assertNotIn(result.outcome, {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"})
         finally:
@@ -177,5 +187,123 @@ class DispatcherAcceptance(unittest.TestCase):
             artifacts._path(manifest["artifact_reference"]).write_bytes(b"corrupt")
             result = ReconciliationService(reopened, artifact_store=artifacts).reconcile(cid)
             self.assertEqual(result.outcome, "INTEGRITY_FAILURE")
+        finally:
+            dispatcher.close()
+
+    def test_authorized_retry_stages_and_verifies_provider_evidence(self):
+        cid, projection = self.request("/denied", opt_in=True)
+        dispatcher = DesktopDispatcher(self.store, self.root)
+        try:
+            with self.assertRaises(AccessFailure):
+                dispatcher.capture(cid, projection)
+            self.assertEqual(CaptureFence(self.store, SystemPhysicalClock()).inspect(cid)["state"], "FAILED")
+            self.server.allow = True
+            dispatcher.authorize_recovery(cid, "operator-123")
+            result = dispatcher.jobs[cid][0].result(timeout=25)
+            self.assertIn(result.outcome, {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"})
+            reopened = SQLiteEventStore(self.root / "events.sqlite3")
+            events = [e.envelope for e in reopened.list_events() if e.envelope.aggregate_id == cid]
+            authorization = next(e for e in events if e.event_type == "AccessRecoveryAuthorized")
+            claims = [e for e in events if e.event_type == "FactualCaptureFenceClaimed"]
+            self.assertEqual(len(claims), 2)
+            self.assertEqual(claims[1].causation_id, authorization.event_id)
+            for key in ("window_start_utc", "window_end_utc"):
+                self.assertEqual(claims[0].payload[key], claims[1].payload[key])
+            self.assertEqual(sum(e.event_type == "CaptureCompleted" for e in events), 1)
+            self.assertEqual(sum(e.event_type == "ProviderEvidenceStaged" and
+                "media_manifest" in e.payload["evidence"] for e in events), 1)
+            self.assertEqual(reopened.get_projection_for_request(cid).logical_digest, projection.logical_digest)
+        finally:
+            dispatcher.close()
+
+    def test_uncertain_claim_blocks_dispatch_and_replay_is_offline(self):
+        from tmo.application.history_reader import HistoryReader
+        cid, projection = self.request("/ok", opt_in=True)
+        from tmo.domain.temporal import CaptureWindow
+        fence = CaptureFence(self.store, SystemPhysicalClock())
+        fence.claim(cid, "browser", CaptureWindow(projection.window_start_utc, projection.window_end_utc))
+        reopened = SQLiteEventStore(self.root / "events.sqlite3")
+        dispatcher = DesktopDispatcher(reopened, self.root)
+        try:
+            with patch.object(dispatcher, "capture", side_effect=AssertionError("unexpected capture")) as capture:
+                dispatcher.poll()
+                capture.assert_not_called()
+            with patch("playwright.sync_api.sync_playwright", side_effect=AssertionError("network")):
+                reader = HistoryReader(reopened)
+                before = len(reopened.list_events())
+                self.assertTrue(reader.replay(cid))
+                self.assertTrue(reader.seek(cid, datetime.now(timezone.utc)))
+                self.assertEqual(len(reopened.list_events()), before)
+            self.assertEqual(CaptureFence(reopened, SystemPhysicalClock()).inspect(cid)["state"], "EXECUTION_UNCERTAIN")
+            with self.assertRaises(ValueError):
+                dispatcher.authorize_recovery(cid, "operator-123")
+        finally:
+            dispatcher.close()
+
+    def test_expired_recovery_is_rejected(self):
+        from types import SimpleNamespace
+        cid, projection = self.request("/denied", opt_in=True)
+        dispatcher = DesktopDispatcher(self.store, self.root)
+        try:
+            with self.assertRaises(AccessFailure):
+                dispatcher.capture(cid, projection)
+            dispatcher.clock = SimpleNamespace(now_utc=lambda: projection.window_end_utc + timedelta(seconds=1))
+            with self.assertRaises(ValueError):
+                dispatcher.authorize_recovery(cid, "operator-123")
+            self.assertFalse(dispatcher.jobs)
+        finally:
+            dispatcher.close()
+
+    def test_interrupted_staging_remains_uncertain(self):
+        from tmo.infrastructure.observation_providers.browser import BrowserObservationProvider
+        cid, projection = self.request("/ok", opt_in=True)
+        dispatcher = DesktopDispatcher(self.store, self.root)
+        try:
+            with patch.object(BrowserObservationProvider, "stage_artifact", side_effect=OSError("interrupted")):
+                with self.assertRaises(OSError):
+                    dispatcher.capture(cid, projection)
+            reopened = SQLiteEventStore(self.root / "events.sqlite3")
+            fence = CaptureFence(reopened, SystemPhysicalClock())
+            self.assertEqual(fence.inspect(cid)["state"], "UNCERTAIN")
+            with self.assertRaises(ValueError):
+                dispatcher.authorize_recovery(cid, "operator-123")
+            with self.assertRaises(FenceConflict):
+                dispatcher.capture(cid, projection)
+            result = ReconciliationService(reopened, artifact_store=ProviderArtifactStore(self.root / "artifacts")).reconcile(cid)
+            self.assertNotIn(result.outcome, {"RECONCILED", "RECONCILED_WITH_DIFFERENCES"})
+        finally:
+            dispatcher.close()
+
+    def test_staged_evidence_recovers_without_browser_execution(self):
+        cid, projection = self.request("/ok", opt_in=True)
+        dispatcher = DesktopDispatcher(self.store, self.root)
+        try:
+            with patch.object(CaptureFence, "finish", side_effect=OSError("interrupted after stage")):
+                with self.assertRaises(OSError):
+                    dispatcher.capture(cid, projection)
+            reopened = SQLiteEventStore(self.root / "events.sqlite3")
+            fence = CaptureFence(reopened, SystemPhysicalClock())
+            with patch("playwright.sync_api.sync_playwright", side_effect=AssertionError("network")):
+                manifest = fence.recover_media(cid, ProviderArtifactStore(self.root / "artifacts"))
+            self.assertEqual(manifest["capture_id"], cid)
+            self.assertEqual(fence.inspect(cid)["state"], "EXECUTION_UNCERTAIN")
+            with self.assertRaises(FenceConflict):
+                dispatcher.capture(cid, projection)
+        finally:
+            dispatcher.close()
+
+    def test_poll_only_dispatches_opted_in_open_requests(self):
+        from concurrent.futures import Future
+        cid, projection = self.request("/ok", opt_in=True)
+        self.request("/ok", opt_in=False)
+        dispatcher = DesktopDispatcher(self.store, self.root)
+        pending = Future()
+        try:
+            with patch.object(dispatcher.pool, "submit", return_value=pending) as submit:
+                dispatcher.poll()
+                submit.assert_called_once_with(dispatcher.capture, cid, projection)
+                dispatcher.next_poll = 0
+                dispatcher.poll()
+                self.assertEqual(submit.call_count, 1)
         finally:
             dispatcher.close()

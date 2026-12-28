@@ -24,6 +24,7 @@ def fenced_observation(method):
     """All adapter entry points share the same durable physical-capture claim."""
     @wraps(method)
     async def wrapped(self, request, *args, **kwargs):
+        recovery_event_id = kwargs.pop("recovery_event_id", None)
         self.require_type(request)
         self.require_window(request)
         store = self.store if hasattr(self, "store") else self.client.store
@@ -34,7 +35,7 @@ def fenced_observation(method):
                 raise ValueError("active capture fence does not match provider")
             return await method(self, request, *args, **kwargs)
         window = CaptureWindow(request.target_utc - timedelta(seconds=10), request.target_utc + timedelta(seconds=30))
-        token = fence.claim(request.capture_id, self.provider_id, window)
+        token = fence.claim(request.capture_id, self.provider_id, window, recovery_event_id=recovery_event_id)
         try:
             with fence.activate(token):
                 result = await method(self, request, *args, **kwargs)

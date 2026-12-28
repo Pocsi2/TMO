@@ -308,7 +308,7 @@ class FactualCaptureWorkflow:
             raise CaptureFailed("persisted schedule does not match the frozen capture-window policy")
         return url, window, schedule_event.envelope.event_id
 
-    def authorize_access_recovery(self, request_id: str, authorization_reference: str) -> None:
+    def authorize_access_recovery(self, request_id: str, authorization_reference: str) -> UUID:
         # References are opaque identifiers supplied by the authorized operator.
         import re
         if not re.fullmatch(r"[A-Za-z0-9_-]{1,80}", authorization_reference):
@@ -324,6 +324,7 @@ class FactualCaptureWorkflow:
         }, self.clock.now_utc(), causation_id=required.envelope.event_id,
             idempotency_key=f"access-authorization:{required.envelope.event_id}")
         self.event_store.append(event, causal_predecessors=(required.envelope.event_id,))
+        return event.event_id
 
     def run_authorized_api_recovery(self, request_id: str, provider: AuthorizedAPI) -> object:
         """Retrieve authorized API data separately from factual page capture."""

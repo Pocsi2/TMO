@@ -3,7 +3,6 @@ from concurrent.futures import ThreadPoolExecutor
 import asyncio
 import time
 from pathlib import Path
-from uuid import uuid4
 from tmo.domain.clocks import SystemPhysicalClock
 from tmo.domain.events import EventEnvelope
 from tmo.domain.provider_contracts import AuthorizationCheck, AuthorizationState, ObservationType, ProviderRequest
@@ -64,7 +63,7 @@ class DesktopDispatcher:
                 self.jobs[cid] = (self.pool.submit(self.capture, cid, p), p)
                 break
 
-    def capture(self, cid, projection):
+    def capture(self, cid, projection, *, recovery_event_id=None):
         origin = source_origin(projection.original_url)
         def authorize(url, kind):
             if kind == ObservationType.BROWSER_SCREENSHOT and source_origin(url) == origin:
@@ -73,7 +72,8 @@ class DesktopDispatcher:
         artifacts = ProviderArtifactStore(self.root/"artifacts")
         provider = BrowserObservationProvider(self.store, MediaStore(self.root/"media"), authorize, artifacts, clock=self.clock)
         asyncio.run(provider.observe(ProviderRequest(cid, projection.original_url, projection.target_utc,
-                                                   ObservationType.BROWSER_SCREENSHOT)))
+                                                   ObservationType.BROWSER_SCREENSHOT),
+                                     recovery_event_id=recovery_event_id))
         return ReconciliationService(self.store, clock=self.clock, artifact_store=artifacts).reconcile(
             cid, required_type=ObservationType.BROWSER_SCREENSHOT)
 
@@ -96,10 +96,9 @@ class DesktopDispatcher:
             return AuthorizationCheck(AuthorizationState.UNKNOWN)
         workflow = FactualCaptureWorkflow(CaptureWorker(ScopedPlaywrightCapture(
             MediaStore(self.root/"media"), authorize, clock=self.clock)), self.store, self.clock)
-        workflow.authorize_access_recovery(cid, reference)
+        authorization_id = workflow.authorize_access_recovery(cid, reference)
         def execute():
-            asyncio.run(workflow.capture_when_due(cid, str(uuid4())))
-            return ReconciliationService(self.store, clock=self.clock).reconcile(cid)
+            return self.capture(cid, p, recovery_event_id=authorization_id)
         self.jobs[cid] = (self.pool.submit(execute), p)
 
     def close(self):
