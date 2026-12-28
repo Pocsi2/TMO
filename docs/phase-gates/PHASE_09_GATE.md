@@ -7,7 +7,7 @@ The Project Owner requested removal of the four outstanding interactive checks f
 Existing automated Qt keyboard, scale and Windows UI Automation evidence remains valid within its tested scope. Independent technical review and separate Project Owner closure remain required for Phase 9. Phase 11 release certification does not require the four waived checks. Historical procedures below are retained for optional future use and do not override this scope decision.
 
 
-Status PENDING_REVIEW. Phase 8 PASS is recorded in the gate register. The interactive checks are waived under the current scope decision.
+Status PASS. Independent AI technical approval and separate Project Owner closure are recorded below. Four interactive checks are waived.
 
 ## Desktop workspace
 
@@ -92,3 +92,7 @@ The Project Owner removed the four interactive checks from mandatory Phase 9 and
 Decision APPROVED. A distinct AI technical reviewer evaluated commit 7fd46b3, the revised scope, workspace and dispatcher code, Qt Windows smoke, Windows UI Automation and regression evidence. No blocking defect was found within the revised scope. Qt smoke covers nine pages, Tab/Backtab and accessible names at scale factors 1, 1.25, 1.5 and 2. UIA confirms capture form and navigation names. Historical Phase 9 regression passed 178/178 and later Phase 10 regression passed 189/189.
 
 The four manual checks remain WAIVED / NOT_RUN. Automated evidence does not establish Narrator speech, complete manual traversal, actual Windows display scaling or dialog focus restoration. Separate Project Owner closure is pending. Phase 9 remains PENDING_REVIEW.
+
+## Project Owner closure
+
+Decision APPROVED. The Project Owner replied “aproved” to the Phase 9 closure request at 2026-12-28T02:07:12.5361309Z UTC. The distinct AI technical reviewer approved the revised scope of 7fd46b3. Phase 9 is PASS under that scope. Four manual interactive checks remain WAIVED / NOT_RUN. Phase 11 release certification may proceed without those checks.
