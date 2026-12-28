@@ -26,4 +26,4 @@ The certified release waived clean Windows and four manual accessibility checks.
 
 ## Decision
 
-Audit complete for review. No production code or dependencies added. Phase 1 remains gated on independent technical review and Project Owner approval.
+Audit complete for review. No production code or dependencies added. Independent technical review and Project Owner approval are recorded in [Phase 0 review](PHASE_0_REVIEW.md). Phase 1 is eligible.

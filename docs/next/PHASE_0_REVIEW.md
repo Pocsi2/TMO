@@ -6,4 +6,8 @@ Independent command `python -m unittest discover -s tests -t tests` completed 19
 
 The review confirms the distinction between causal event edges and the proposed media dependency graph. The current observation preview can be reused for verified media; immediate projected composition and versioned media resolution remain to be implemented.
 
-Gate status PENDING_REVIEW for Project Owner approval. Technical approval covers the audit only. Phase 1 awaits owner approval.
+Gate status PASS. Technical approval covers the audit only. Phase 1 is eligible to start.
+
+## Project Owner closure
+
+Decision APPROVED. The Project Owner replied ‘aprovado’. Recorded 2026-12-28T03:37:01.715273+00:00. Phase 0 PASS; Phase 1 Temporal Media Domain may proceed.
