@@ -118,3 +118,11 @@ Phase 10 remains IN_PROGRESS. Clean Windows remains WAIVED / NOT_RUN.
 ## Phase 10 resource scope revision — Project Owner
 
 The Project Owner responded “Vale, avancemos” to the proposal to accept a 4 GiB Windows Job Object process-tree commit budget for Phase 10. Record this as authorization of the revised resource criterion. The budget applies to application processes, including descendants, and does not establish performance on a machine with 4 GB total physical RAM. Actual low-memory machine compatibility remains unverified and may be considered during release planning. Clean Windows validation remains waived. Require contained smoke and source capture tests, CPU, peak commit, temporary disk growth and process cleanup evidence, a build manifest, fresh regression and independent technical review. Owner closure is recorded separately.
+
+## Revised criterion verification
+
+[Build manifest](PHASE_10_BUILD_MANIFEST.json) records clean source df75f6d6b168d2e8859f36ac7935d2396d643e8e before and after build, tool versions, UTC timestamps and executable SHA-256 1f11aca0e40509f271dda4f1c6f7951e83eb3afdac287cc2bb74624aabf50fff. This is a local reproducibility record, not a signed attestation.
+
+[Contained smoke](PHASE_10_FINAL_CONTAINED_SMOKE.json) and [contained source capture](PHASE_10_FINAL_CONTAINED_CAPTURE.json) passed. The process is created suspended, assigned to the 4 GiB job, then resumed. Positive peak commit and zero active processes are required for PASS. Capture peak committed memory was 242393088 bytes, CPU 3.0 s and sampled temporary disk peak 307135 bytes at 100 ms. The disk figure is a sampled temporary-directory peak, including test overhead. The capture runs from source on the developer host. The scope does not establish 4 GB total-system compatibility.
+
+[Regression](PHASE_10_SCOPE_REGRESSION.json) passed 189/189 at the clean source commit. Packaged privacy probe passed on the rebuilt executable. Clean Windows remains waived and untested. Submit the revised gate to the distinct technical reviewer, then record owner closure separately. Phase 10 remains IN_PROGRESS pending approval.
