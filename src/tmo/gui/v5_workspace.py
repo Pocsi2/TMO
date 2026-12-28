@@ -227,7 +227,14 @@ def main():
     worker.start_recovery()
     from tmo.application.v5_observation import ObservationWorker
     observer = ObservationWorker(pipeline)
+    observer.start_recovery()
     window = FilesystemWorkspace(pipeline, worker, observer)
     window.show()
-    return app.exec()
+    try:
+        return app.exec()
+    finally:
+        # Retain the workspace lock until physical execution has stopped.
+        worker.close(wait=True)
+        observer.close(wait=True)
+        lock.unlock()
 

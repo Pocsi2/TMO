@@ -47,8 +47,8 @@ class ObservationLifecycleTests(unittest.TestCase):
                             due, "v5:observation:claim")
         restored = CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root, self.clock)
         service = ObservationService(restored, self.factory)
-        service.dispatch(cid)
-        service.dispatch(cid)
+        service.dispatch(cid, recover=True)
+        service.dispatch(cid, recover=True)
         self.factory.assert_not_called()
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in restored.events(cid)), 1)
@@ -84,12 +84,49 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in self.pipeline.events(cid)), 1)
 
+    def test_concurrent_dispatch_does_not_recover_active_capture(self):
+        from threading import Event, Thread
+        entered, release = Event(), Event()
+        class Slow:
+            async def capture(inner, cid, attempt, url, window, started):
+                await started(self.clock.now_utc())
+                entered.set()
+                release.wait(5)
+                raise OSError("interrupted")
+        cid = self.create_due(True)
+        service = ObservationService(self.pipeline, lambda *_: Slow())
+        thread = Thread(target=service.dispatch, args=(cid,))
+        thread.start()
+        self.addCleanup(release.set)
+        self.assertTrue(entered.wait(3))
+        service.dispatch(cid, recover=True)
+        self.assertIsNone(service.latest(cid, "V5ObservationUncertain"))
+        release.set()
+        thread.join(5)
+        self.assertFalse(thread.is_alive())
+        self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
+
+    def test_recovery_rejects_manifest_without_started_event(self):
+        import json
+        from uuid import uuid4
+        cid = self.create_due(True)
+        due = self.service.latest(cid, "V5CaptureDue")
+        claim = self.service.append(cid, "V5CaptureClaimed", {"attempt_id": "attempt"}, due, "v5:observation:claim")
+        folder = self.service.folder(cid)
+        (folder/"Observed.png").write_bytes(b"fabricated")
+        (folder/"observation.json").write_text(json.dumps({"capture_id": cid, "claim_id": str(claim.event_id),
+            "attempt_id": "attempt"}))
+        self.service.dispatch(cid, recover=True)
+        self.assertIsNotNone(self.service.latest(cid, "V5ObservationUncertain"))
+        self.assertIsNone(self.service.latest(cid, "V5ObservationCompleted"))
+
     def test_restart_queues_no_duplicate_browser(self):
         cid = self.create_due(True)
         due = self.service.latest(cid, "V5CaptureDue")
         self.service.append(cid, "V5CaptureClaimed", {}, due, "v5:observation:claim")
         worker = ObservationWorker(self.pipeline, self.service)
         self.addCleanup(lambda: worker.pool.shutdown(wait=True))
+        worker.start_recovery()
         worker.poll()
         worker.future.result(timeout=5)
         worker.poll()

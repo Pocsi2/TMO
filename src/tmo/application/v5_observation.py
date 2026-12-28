@@ -5,19 +5,28 @@ from datetime import datetime
 import hashlib
 import json
 import time
-from uuid import uuid4
+from threading import Lock
+from uuid import UUID, uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite
 from tmo.domain.provider_contracts import AuthorizationCheck, AuthorizationState, ObservationType
 from tmo.domain.source_policy import source_origin
 from tmo.domain.temporal import CaptureWindow
+from tmo.infrastructure.capture_fence import CaptureFence, FenceToken
+from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.v5_snapshots import inspect_png, publish_once, read_bounded, safe_path
+
+
+_dispatch_lock = Lock()
+_active_dispatches = set()
 
 
 class ObservationService:
     def __init__(self, pipeline, capture_factory=None):
         self.pipeline = pipeline
         self.capture_factory = capture_factory or self.browser
+        self.fence = CaptureFence(pipeline.store, pipeline.clock)
+        self.admission = HostAdmission(pipeline.store, pipeline.clock)
 
     def request(self, cid):
         return next(e for e in self.pipeline.events(cid) if e.event_type == "V5CaptureRequested")
@@ -52,7 +61,19 @@ class ObservationService:
         return ScopedPlaywrightCapture(MediaStore(self.pipeline.root/"media"), authorize,
                                        clock=self.pipeline.clock)
 
-    def dispatch(self, cid):
+    def dispatch(self, cid, *, recover=False):
+        key = (str(self.pipeline.root), cid)
+        with _dispatch_lock:
+            if key in _active_dispatches:
+                return
+            _active_dispatches.add(key)
+        try:
+            self._dispatch(cid, recover=recover)
+        finally:
+            with _dispatch_lock:
+                _active_dispatches.remove(key)
+
+    def _dispatch(self, cid, *, recover=False):
         request_event = self.request(cid)
         p = request_event.payload
         claim = self.latest(cid, "V5CaptureClaimed")
@@ -61,14 +82,24 @@ class ObservationService:
         if terminal:
             return
         if claim:
+            if not recover:
+                return
             # A process may have launched Chromium. Never issue another claim.
             try:
                 if self.recover_observation(cid, claim):
                     return
             except (ValueError, KeyError, TypeError) as error:
+                if "fence_claim_id" in claim.payload:
+                    token = FenceToken(cid, claim.payload["owner_id"], UUID(claim.payload["fence_claim_id"]), "browser")
+                    if self.fence.owns(token):
+                        self.fence.finish(token, "UNCERTAIN")
                 self.append(cid, "V5ObservationUncertain", {"reason": "Conflicting evidence: "+str(error)},
                             claim, "v5:observation:uncertain")
                 return
+            if "fence_claim_id" in claim.payload:
+                token = FenceToken(cid, claim.payload["owner_id"], UUID(claim.payload["fence_claim_id"]), "browser")
+                if self.fence.owns(token):
+                    self.fence.finish(token, "UNCERTAIN")
             self.append(cid, "V5ObservationUncertain", {"reason": "Claim interrupted without verified media"},
                         claim, "v5:observation:uncertain")
             return
@@ -88,17 +119,47 @@ class ObservationService:
             self.append(cid, "V5ObservationBlocked", {"reason": "Public-origin observation not authorized"},
                         due, "v5:observation:blocked")
             return
-        # Unique key is the durable one-shot fence. A conflicting claim cannot launch a browser.
-        claim = self.event(cid, "V5CaptureClaimed", {"target_utc": p["target_utc"], "provider": "playwright"},
-                           due, "v5:observation:claim")
-        self.pipeline.store.append(claim)
+        fence_state = self.fence.inspect(cid)["state"]
+        if fence_state != "UNCLAIMED":
+            if not recover:
+                return
+            self.append(cid, "V5ObservationUncertain", {"reason": "Interrupted capture fence"},
+                        due, "v5:observation:uncertain")
+            return
+        attempt = str(uuid4())
+        endpoint = source_origin(p["url"])
+        try:
+            reservation, delay = self.admission.reserve(cid, attempt, endpoint, window.end_utc)
+        except PermissionError:
+            self.append(cid, "V5ObservationBlocked", {"reason": "Host access recovery required"},
+                        due, "v5:observation:blocked")
+            return
+        except TimeoutError:
+            return
+        if reservation is None:
+            return
+        try:
+            token = self.fence.claim(cid, "browser", window, cause=due.event_id)
+        except Exception:
+            self.admission.release(cid, attempt, endpoint, reservation)
+            raise
+        try:
+            fence_event = self.pipeline.store.get(token.claim_id).envelope
+            claim = self.event(cid, "V5CaptureClaimed", {"target_utc": p["target_utc"], "provider": "playwright",
+                               "fence_claim_id": str(token.claim_id), "owner_id": token.owner_id,
+                               "attempt_id": attempt}, fence_event, "v5:observation:claim")
+            self.pipeline.store.append(claim)
+        except Exception:
+            self.admission.release(cid, attempt, endpoint, reservation)
+            raise
         async def started(instant):
             event = self.event(cid, "V5CaptureStarted", {"started_at_utc": instant.isoformat()}, claim,
                                "v5:observation:started")
             self.pipeline.store.append(event)
         try:
             browser = self.capture_factory(cid, p)
-            result = asyncio.run(browser.capture(cid, str(uuid4()), p["url"], window, started))
+            with self.fence.activate(token):
+                result = asyncio.run(browser.capture(cid, attempt, p["url"], window, started))
             content = read_bounded(result.media_path)
             dims = inspect_png(content)
             digest = hashlib.sha256(content).hexdigest()
@@ -124,10 +185,35 @@ class ObservationService:
             from tmo.infrastructure.access_resilience import AccessFailure
             uncertain = started_event is not None and not isinstance(error, AccessFailure)
             kind = "V5ObservationUncertain" if uncertain else "V5ObservationFailed"
+            if self.fence.owns(token):
+                self.fence.finish(token, "UNCERTAIN" if uncertain else "FAILED")
+            if isinstance(error, AccessFailure) and error.status in {401, 403}:
+                self.append(cid, "AccessRecoveryRequired", {"endpoint": endpoint, "status": error.status,
+                            "scope": error.scope}, claim, "v5:access:recovery-required")
             self.append(cid, kind, {"reason": type(error).__name__},
                         started_event or claim, "v5:observation:uncertain" if uncertain else "v5:observation:failed")
+        finally:
+            self.admission.release(cid, attempt, endpoint, reservation)
 
     def verify_observation(self, cid, claim, manifest):
+        from tmo.domain.observation import ObservationArtifact
+        started = next((e for e in reversed(self.history(cid)) if e.event_type == "V5CaptureStarted"
+                        and e.causation_id == claim.event_id), None)
+        if not started or not claim.payload.get("attempt_id") or manifest.get("attempt_id") != claim.payload["attempt_id"]:
+            raise ValueError("Missing causal physical capture start")
+        if manifest.get("attempt_started_at_utc") != started.payload.get("started_at_utc"):
+            raise ValueError("Physical capture start timestamp mismatch")
+        ObservationArtifact(
+            UUID(manifest["observation_id"]), manifest["request_id"], manifest["attempt_id"],
+            manifest["original_url"], manifest["final_url"],
+            datetime.fromisoformat(manifest["attempt_started_at_utc"]),
+            datetime.fromisoformat(manifest["captured_at_utc"]),
+            datetime.fromisoformat(manifest["capture_finished_at_utc"]),
+            manifest["browser_version"], manifest["viewport_width"], manifest["viewport_height"],
+            manifest["image_width"], manifest["image_height"], manifest["image_format"],
+            manifest["byte_size"], manifest["sha256"], manifest["media_path"])
+        if manifest["request_id"] != cid or manifest.get("status") != "OBSERVED":
+            raise ValueError("Physical observation identity mismatch")
         p = self.request(cid).payload
         if (manifest.get("capture_id") != cid or manifest.get("claim_id") != str(claim.event_id)
                 or manifest.get("target_utc") != p["target_utc"] or manifest.get("original_url") != p["url"]
@@ -144,6 +230,12 @@ class ObservationService:
             raise ValueError("Observation integrity mismatch")
 
     def commit_observation(self, cid, claim, manifest):
+        if "fence_claim_id" in claim.payload:
+            token = FenceToken(cid, claim.payload["owner_id"], UUID(claim.payload["fence_claim_id"]), "browser")
+            if self.fence.owns(token):
+                self.fence.finish(token, "COMPLETED")
+            elif self.fence.inspect(cid)["state"] != "COMPLETED":
+                raise ValueError("Observation fence is not completed")
         cause = self.latest(cid, "V5CaptureStarted") or claim
         verified = self.event(cid, "V5ObservedArtifactVerified", manifest, cause, "v5:observation:verified")
         completed = self.event(cid, "V5ObservationCompleted", {"observation_id": manifest["observation_id"]},
@@ -240,7 +332,13 @@ class ObservationWorker:
         self.current = None
         self.errors = []
         self.backoff = {}
+        self.recoverable = set()
         self.closed = False
+
+    def start_recovery(self):
+        # Call only after obtaining the exclusive workspace lock.
+        self.recoverable.update(e.aggregate_id for e in self.pipeline.events()
+                                if e.event_type == "V5CaptureRequested")
 
     def retry_storage(self):
         self.backoff.clear()
@@ -255,6 +353,7 @@ class ObservationWorker:
             try:
                 self.future.result()
                 self.backoff.pop(self.current, None)
+                self.recoverable.discard(self.current)
             except Exception as error:
                 self.errors = (self.errors + [type(error).__name__])[-10:]
                 count = self.backoff.get(self.current, (0, 0))[0]+1
@@ -276,7 +375,7 @@ class ObservationWorker:
                                 "V5ObservationBlocked", "V5CaptureMissed"}
             if not terminal and ("V5CaptureClaimed" in kinds or "V5CaptureDue" in kinds):
                 self.current = cid
-                self.future = self.pool.submit(self.service.dispatch, cid)
+                self.future = self.pool.submit(self.service.dispatch, cid, recover=cid in self.recoverable)
                 return
             if ("V5ObservationCompleted" in kinds and "V5Reconciled" not in kinds
                     and "V5ReconciliationFailed" not in kinds):
@@ -287,6 +386,6 @@ class ObservationWorker:
                     self.future = self.pool.submit(self.service.reconcile, cid)
                     return
 
-    def close(self):
+    def close(self, *, wait=False):
         self.closed = True
-        self.pool.shutdown(wait=False, cancel_futures=True)
+        self.pool.shutdown(wait=wait, cancel_futures=True)
