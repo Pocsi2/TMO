@@ -16,7 +16,7 @@
 | 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
 | 8 | Long-horizon scheduling | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 88bd7c1. | [Gate](phase-gates/PHASE_08_GATE.md); [review](phase-gates/PHASE_08_INDEPENDENT_REVIEW.md) |
 | 9 | Windows GUI | `IN_PROGRESS` | Owner deferred native acceptance; Phase 10 packaging authorized by exception. | [Gate](phase-gates/PHASE_09_GATE.md) |
-| 10 | Windows executable | `IN_PROGRESS` | Owner authorized packaging with Phase 9 acceptance deferred and waived clean Windows VM acceptance for Phase 10. Owner accepted a 4 GiB process-tree commit budget for Phase 10. Contained resource evidence and independent review required. | [Gate](phase-gates/PHASE_10_GATE.md) |
+| 10 | Windows executable | `PENDING_REVIEW` | Independent AI technical review APPROVED for revised 4 GiB process-tree budget. Clean Windows waived. Project Owner closure pending. | [Gate](phase-gates/PHASE_10_GATE.md) |
 | 11 | Release certification | `NOT_STARTED` | `NOT_RECORDED` | — |
 
 Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.
