@@ -178,3 +178,5 @@ The Project Owner authorized Phase 10 packaging while Phase 9 native acceptance 
 ### Phase 10 packaged validation follow-up
 
 Frozen and copied-distribution smoke, two-process persistence and duplicate-claim protection, sampled resources, and 178 regression tests passed. See the Phase 10 gate for evidence and limitations. Clean Windows validation, packaged failure/recovery and independent review remain open.
+
+Phase 10 corrective acceptance is documented in the DevGuide and Harness. The packaged local failure probe passed. Clean VM, full packaged workflow recovery and independent review remain open. See the Phase 10 gate.

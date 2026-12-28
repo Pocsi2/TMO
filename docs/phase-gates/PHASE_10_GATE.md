@@ -29,3 +29,7 @@ Environment: Windows 10 build 19045, Python 3.14.11 for build and test tooling, 
 - Clean Windows VM without Python, packaged capture failure and full recovery lifecycle, idle/disk/shutdown measurements, and a new independent review remain NOT_RUN or pending. No external capture was used. Phase 10 remains IN_PROGRESS. Phase 9 native accessibility acceptance remains deferred under the recorded owner exception.
 
 Next action: validate the complete distribution on a clean Windows VM, exercise controlled packaged failure/recovery and record remaining measurements, then request independent technical review. Release certification also requires the deferred native accessibility checks.
+
+## Corrective validation
+
+The frozen --verify-failures probe passed against a loopback fixture: main-document 403, navigation timeout, local PNG, browser close and corrupt artifact rejection. See [probe](PHASE_10_FAILURE_PROBE.json). This probes browser and media primitives; it does not exercise the entire production recovery workflow. Build command: python scripts/build_tmo_windows.py. Executable SHA-256 D8383C27D8B33AC2EE0B25CC89DC60CDE0D814BC5DC8B118951264B85622C898. Environment Windows 10 Pro build 19045, 17,049,018,368 bytes physical RAM. No clean VM tooling was available on this host. Clean Windows acceptance remains NOT_RUN. Full production packaged recovery, idle/disk/shutdown measurements and independent approval remain open. See [fresh regression](PHASE_10_FINAL_REGRESSION.json). Phase 10 remains IN_PROGRESS.

@@ -76,6 +76,9 @@ def verify_persistence(directory, output):
 if __name__ == "__main__":
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke":
         smoke(sys.argv[2])
+    elif len(sys.argv) == 3 and sys.argv[1] == "--verify-failures":
+        from tmo_packaged_failure_probe import run
+        run(sys.argv[2])
     elif len(sys.argv) == 4 and sys.argv[1] == "--verify-persistence":
         verify_persistence(sys.argv[2], sys.argv[3])
     else:

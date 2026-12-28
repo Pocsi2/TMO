@@ -1422,3 +1422,9 @@ Run full regression and frozen smoke after corrections. Record exact commands, t
 ### Phase 10 packaged validation follow-up
 
 The Windows frozen executable passed local smoke, copied-distribution smoke and a two-process persistence/duplicate-claim check. See the Phase 10 gate for evidence. Clean Windows VM validation and independent review remain open.
+
+### Phase 10 corrective acceptance
+
+Record the packaged executable SHA-256 and exact source commit for every run. On a fresh Windows 10/11 VM without Python, Playwright or a browser cache, copy the entire dist/TMO folder, launch TMO.exe, create a projection, restart and verify persistence under the writable user data directory. Record OS build, installed prerequisites, commands, timestamps and sanitized results. Run --smoke, --verify-persistence twice against a fresh directory, and --verify-failures. The latter checks local browser and media primitives. It cannot establish full production workflow recovery.
+
+For full recovery, verify persisted original targets and lineage across restart, interrupted staging, hash corruption and explicit recovery within the original window. Confirm no duplicate physical execution and no credentials in diagnostics. Record process cleanup on success and failure, idle and peak memory, disk growth and shutdown time. Record any untested checks as NOT_RUN. Review the exact commit independently and record the decision before PASS. Keep Phase 9 native acceptance deferred to release certification under the owner exception.
