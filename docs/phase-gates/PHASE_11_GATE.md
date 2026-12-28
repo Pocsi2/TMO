@@ -1,6 +1,6 @@
 # Phase 11 — Release certification
 
-Status BLOCKED. Release decision NOT_CERTIFIED.
+Current status PENDING_REVIEW. Release decision NOT_CERTIFIED pending owner closure. The earlier blocked assessment below is historical.
 
 ## Verification
 
@@ -28,3 +28,11 @@ ProjectionService commits the request and projection using SystemPhysicalClock a
 Phase 8 physically covered +10/+15 minutes; seven-day boundaries were tested with test clocks. Seven elapsed days are not physically certified. Phase 9 manual keyboard traversal, Narrator, actual display scaling and dialog focus checks were waived and remain NOT_RUN. Clean Windows VM was waived and remains NOT_RUN. The 4 GiB job limit is process-tree commit on the developer host, with capture from source; 4 GB total-system compatibility is unverified. No new external capture was made in this phase.
 
 Next action is to resolve the three blockers and update the release decision after independent review. No release approval is asserted.
+
+## Corrective verification and independent review
+
+Corrected source `746a9260afa329704faf88bdebd3adf847e4d1ce` was published to `origin/feature/phase-07-live-verification` and verified with `git ls-remote --heads origin refs/heads/feature/phase-07-live-verification`. The distinct Phase 6.1 HTTP reviewer APPROVED the corrected authorization separation. See the [HTTP gate](PHASE_06_1_HTTP_ACCESS_RESILIENCE_GATE.md).
+
+[Fresh regression](PHASE_11_CORRECTIVE_REGRESSION.json) passed 190/190, zero failures, errors or skips. [Clean build manifest](PHASE_11_CORRECTIVE_BUILD.json) records executable SHA-256 `39b30e7551720c46e26f1abde9f2ab63bd02ba1e73e541d92fe8e336acc3de66`. [GUI](PHASE_11_CORRECTIVE_GUI.json), [contained smoke](PHASE_11_CORRECTIVE_SMOKE.json) and [source capture](PHASE_11_CORRECTIVE_CAPTURE.json) passed on the corrected build. The distinct [release reviewer](PHASE_11_INDEPENDENT_REVIEW.md) independently launched the packaged executable and APPROVED technical scope.
+
+The earlier blockers for technical review and the published source are resolved. Publish this documentation checkpoint and verify it remotely. Record a separate Project Owner release decision before changing the final decision to CERTIFIED. Prior waivers and unverified physical limits remain in force.

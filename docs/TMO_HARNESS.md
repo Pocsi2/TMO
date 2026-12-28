@@ -1483,3 +1483,8 @@ Project Owner APPROVED after distinct AI technical approval. Phase 9 is PASS und
 ### Phase 11 release verification
 
 Local build, regression and packaged probes passed. Release remains BLOCKED / NOT_CERTIFIED pending the Phase 6.1 HTTP gate decision, final GitHub checkpoint verification and distinct independent release review. See [Phase 11 gate](phase-gates/PHASE_11_GATE.md) and [release certification](RELEASE_CERTIFICATION.md). Preserve the recorded scope waivers and historical evidence.
+
+
+### Phase 11 corrective review follow-up
+
+Phase 6.1 HTTP authorization separation was corrected at 746a926 and independently APPROVED. Phase 11 technical review APPROVED the corrected source and packaged executable. Regression passed 190/190. Record the separate owner release decision before certification. Earlier blocked results remain historical. See [Phase 11 gate](phase-gates/PHASE_11_GATE.md).
