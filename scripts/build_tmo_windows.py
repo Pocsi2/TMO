@@ -23,12 +23,12 @@ cmd = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir"
        "--name", "TMO", "--paths", str(root/"src"), "--collect-all", "playwright",
        "--add-data", str(shell)+";ms-playwright/"+shell.name,
        "--distpath", str(root/"dist"), "--workpath", str(root/"build"),
-       "--specpath", str(root/"build"), str(root/"scripts/tmo_windows_entry.py")]
+       "--specpath", str(root/"build"), str(root/"scripts/tmo_next_windows_entry.py")]
 subprocess.run(cmd, cwd=root, check=True)
 exe = root / "dist" / "TMO" / "TMO.exe"
 source_after = git_output("rev-parse", "HEAD")
 manifest = {
-    "source_commit": source_before, "source_commit_after": source_after,
+    "product": "TMO NEXT v5", "source_commit": source_before, "source_commit_after": source_after,
     "working_tree_dirty_before": dirty_before,
     "working_tree_dirty_after": bool(git_output("status", "--porcelain")),
     "started_at_utc": started_at, "finished_at_utc": datetime.now(timezone.utc).isoformat(),
