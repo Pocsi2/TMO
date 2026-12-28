@@ -181,6 +181,22 @@ class ReconciliationService:
             integrity_ok, integrity_findings = self._integrity(
                 observation.media_path, observation.byte_size, observation.sha256
             )
+            # Desktop dispatch can also stage provider evidence alongside the
+            # legacy capture. Verify both copies before accepting the result.
+            staged = next((event for event in reversed(events)
+                if event.envelope.event_type == "ProviderEvidenceStaged"), None)
+            if staged is not None and "media_manifest" in staged.envelope.payload.get("evidence", {}):
+                try:
+                    manifest = staged.envelope.payload["evidence"]["media_manifest"]
+                    if self.artifact_store is None:
+                        raise ValueError("staged artifact verifier unavailable")
+                    verified = self.artifact_store.verify_evidence(request_id, manifest["observation_id"])
+                    if (verified != manifest or verified["artifact_sha256"] != observation.sha256
+                            or verified["observation_type"] != ObservationType.BROWSER_SCREENSHOT.value):
+                        raise ValueError("staged screenshot differs from capture")
+                except (OSError, ValueError, KeyError, TypeError):
+                    integrity_ok = False
+                    integrity_findings += ("staged provider screenshot could not be verified",)
             integrity_status = "PASS" if integrity_ok else "FAIL"
             findings.extend(integrity_findings)
             if not integrity_ok:
