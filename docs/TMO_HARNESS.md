@@ -1378,3 +1378,32 @@ Run the full regression and native smoke tests after fixes. Record commands, tim
 ## Phase 10 owner sequencing exception
 
 The Project Owner authorized Phase 10 packaging while Phase 9 native acceptance and independent approval remain pending. Phase 9 remains IN_PROGRESS. Carry its outstanding checks into release certification. Initial Windows onedir build and frozen Chromium/SQLite/Qt smoke passed. See the Phase 10 gate.
+
+
+## Phase 10 — Windows standalone validation
+
+The independent review of 74695fe verified the initial frozen smoke and returned RETURN_FOR_CORRECTION for full gate closure. Phase 10 remains IN_PROGRESS. Preserve the Phase 9 owner sequencing exception and complete deferred accessibility checks before release certification.
+
+### Build and portability
+
+Build on Windows with the pinned packaging and desktop extras and matching Playwright Chromium. Keep the entire dist/TMO directory together. Record build command, dependency versions, Git commit, Windows build and TMO.exe SHA-256. Copy the distribution to a different directory and verify startup.
+
+### Clean Windows
+
+Run on a fresh Windows 10 or 11 VM without Python, Playwright or a browser cache. Verify launch, projection creation, local application data storage and restart. Record environment and results. A smoke test on the developer machine cannot establish clean-machine compatibility.
+
+### Persistence and recovery
+
+Create multiple requests, restart before due time and after completion, and inspect original targets, event lineage, PNG hashes and reconciliation. Test interrupted capture and corrupted artifacts using controlled test data. Preserve uncertain execution and prohibit duplicate physical capture. Verify explicit authorized recovery only within the original window.
+
+### Browser lifecycle and failures
+
+Exercise authorized capture, timeout, network failure and HTTP denial using controlled fixtures or an authorized source. Check process cleanup after success, failure and application shutdown. Verify diagnostics and recovery outcomes persist. Record process IDs and before/after counts without collecting credentials.
+
+### Resources and privacy
+
+Measure cold startup, idle and peak capture working set, CPU, disk growth and shutdown duration. Record measurement method and hardware against the approximately 4 GB RAM target. Inspect sanitized logs and diagnostic exports for secrets. Verify writable user data paths and protected credentials.
+
+### Gate
+
+Run full regression and frozen smoke after corrections. Record exact commands, timestamps, executable hash, results, environment, limitations and independent review. Mark unavailable clean-machine or hardware checks NOT_RUN. Phase 10 PASS requires evidence and recorded approval. Phase 11 retains deferred Phase 9 native accessibility acceptance.
