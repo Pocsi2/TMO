@@ -42,7 +42,7 @@ class IncompleteAttempt:
 
 
 class SQLiteEventStore:
-    CURRENT_SCHEMA_VERSION = 8
+    CURRENT_SCHEMA_VERSION = 9
 
     def __init__(
         self,
@@ -172,6 +172,15 @@ class SQLiteEventStore:
                     "event_id TEXT PRIMARY KEY REFERENCES reconciliation_records(event_id), "
                     "provider_observation_id TEXT NOT NULL REFERENCES provider_observation_results(observation_id), "
                     "evidence_json TEXT NOT NULL)",
+                ),
+                9: (
+                    "CREATE TABLE temporal_media_versions ("
+                    "version_id TEXT PRIMARY KEY, composition_id TEXT NOT NULL, version INTEGER NOT NULL CHECK(version > 0), "
+                    "parent_version_id TEXT REFERENCES temporal_media_versions(version_id), "
+                    "event_id TEXT NOT NULL UNIQUE REFERENCES events(event_id), "
+                    "created_at_utc TEXT NOT NULL, document_json TEXT NOT NULL, sha256 TEXT NOT NULL CHECK(length(sha256) = 64), "
+                    "UNIQUE(composition_id, version))",
+                    "CREATE INDEX temporal_media_composition ON temporal_media_versions(composition_id, version)",
                 ),
             }
             for version in range(1, self.CURRENT_SCHEMA_VERSION + 1):

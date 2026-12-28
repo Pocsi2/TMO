@@ -78,13 +78,14 @@ class SQLiteEventStoreTests(unittest.TestCase):
             journal_mode = connection.execute("PRAGMA journal_mode").fetchone()[0]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8])
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9])
         self.assertEqual(journal_mode.lower(), "wal")
 
     def test_store_upgrades_a_version_one_database(self) -> None:
         connection = sqlite3.connect(self.database_path)
         try:
             connection.execute("DELETE FROM schema_migrations WHERE version > 1")
+            connection.execute("DROP TABLE temporal_media_versions")
             connection.execute("DROP TABLE reconciliation_provider_evidence")
             connection.execute("DROP TABLE provider_observation_results")
             connection.execute("DROP INDEX reconciliation_records_request")
@@ -103,8 +104,8 @@ class SQLiteEventStoreTests(unittest.TestCase):
             versions = [row[0] for row in connection.execute("SELECT version FROM schema_migrations ORDER BY version")]
         finally:
             connection.close()
-        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8])
-        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 8)
+        self.assertEqual(versions, [1, 2, 3, 4, 5, 6, 7, 8, 9])
+        self.assertEqual(upgraded.CURRENT_SCHEMA_VERSION, 9)
 
     def test_store_refuses_unknown_future_schema(self) -> None:
         connection = sqlite3.connect(self.database_path)
@@ -124,6 +125,7 @@ class SQLiteEventStoreTests(unittest.TestCase):
         self.store.append(event)
         connection = sqlite3.connect(self.database_path)
         try:
+            connection.execute("DROP TABLE temporal_media_versions")
             connection.execute("DROP TABLE reconciliation_provider_evidence")
             connection.execute("DROP TABLE provider_observation_results")
             connection.execute("DELETE FROM schema_migrations WHERE version >= 7")
@@ -139,8 +141,9 @@ class SQLiteEventStoreTests(unittest.TestCase):
         self.store.append(event)
         connection = sqlite3.connect(self.database_path)
         try:
+            connection.execute("DROP TABLE temporal_media_versions")
             connection.execute("DROP TABLE reconciliation_provider_evidence")
-            connection.execute("DELETE FROM schema_migrations WHERE version = 8")
+            connection.execute("DELETE FROM schema_migrations WHERE version >= 8")
             connection.commit()
         finally:
             connection.close()
