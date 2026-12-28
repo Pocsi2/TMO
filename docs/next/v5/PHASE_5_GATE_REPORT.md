@@ -18,3 +18,7 @@ Remaining defects — No known open Phase 5 implementation findings. Seven days 
 Recommendation — Approve the tested scope for release consideration. Validate on the target 4 GB machine and run a seven-day physical endurance test before making claims about that environment or duration. Product Owner approval is required for release.
 
 Final independent technical verdict — Esteban APPROVED at b95503b after confirming the 245/245 regression and completed gate fields. Release authorization remains with the Product Owner.
+
+## Product Owner release authorization
+
+Product Owner replied “vale, avance” after the release approval request. Release authorization recorded. The Windows distribution is built locally and its packaged smoke passed. Public distribution has not been performed.

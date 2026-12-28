@@ -1,10 +1,10 @@
 # TMO NEXT status
 
-v5 Phase 5 technical PASS. Product Owner release approval pending.
+v5 Phase 5 PASS. Independent technical approval and Product Owner release authorization recorded. Windows distribution built locally and packaged smoke PASS.
 
-- [Phase 5 gate](docs/next/v5/PHASE_5_GATE_REPORT.md)
-- [Phase 4 gate](docs/next/v5/PHASE_4_GATE_REPORT.md)
+- [Windows release](docs/next/v5/WINDOWS_RELEASE.md)
+- [Final gate](docs/next/v5/PHASE_5_GATE_REPORT.md)
 - [Snapshot operations](docs/next/v5/SNAPSHOT_OPERATIONS.md)
 - [Development Guide](docs/TMO_Devguide.md) · [Harness](docs/TMO_HARNESS.md)
 
-245/245 regression tests passed. The seven-day horizon was validated with a test-only clock. Physical seven-day endurance and certified 4 GB hardware remain untested.
+245/245 regression tests passed. Physical seven-day endurance and certified 4 GB hardware remain untested.
