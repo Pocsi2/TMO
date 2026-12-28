@@ -43,3 +43,7 @@ Reviewer /root/phase9_corrective_review returned RETURN_FOR_CORRECTION at 477d1a
 Live views refresh on event changes and retain selected event IDs. Dispatcher jobs persist unresolved reconciliation outcomes. Inputs, navigation, tables and previews have accessible names and descriptions; form controls use label buddies and tab order.
 
 [Regression](PHASE_09_ACCESSIBILITY_REGRESSION.json) passed 178/178. [Native Qt smoke](PHASE_09_NATIVE_ACCESSIBILITY_SMOKE.json) passed at Qt scale factors 1, 1.25, 1.5 and 2 using actual Windows Qt, Tab/Backtab and Qt accessibility name inspection. The test does not establish Windows Narrator announcements, physical display settings or complete keyboard traversal. Manual Windows accessibility acceptance and independent technical re-review remain pending. Phase 9 stays IN_PROGRESS.
+
+## Latest re-review
+
+Independent AI reviewer /root/phase9_corrective_review returned RETURN_FOR_CORRECTION at 579ff77. Regression 178/178 PASS. Native Narrator announcements and complete keyboard and actual display-setting acceptance remain unverified. The Harness and DevGuide now define the final acceptance procedure.

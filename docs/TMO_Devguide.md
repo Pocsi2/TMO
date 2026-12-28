@@ -1338,3 +1338,19 @@ Test actual Windows display settings at 100%, 125%, 150% and 200% where availabl
 ### 4. Close the gate
 
 Run automated accessibility and live-refresh tests, full regression and documented native checks. Record environment, reviewed commit, commands, results, limitations and reviewer decision in the Phase 9 gate. Request independent technical re-review after corrections. Keep owner approval separate. Start Phase 10 only after Phase 9 PASS and recorded approval.
+
+
+## Phase 9 final accessibility acceptance
+
+Independent re-review of 579ff77 returned RETURN_FOR_CORRECTION. The full regression passed 178/178. Live refresh, reconciliation reporting and Qt accessibility metadata passed review. Phase 9 remains IN_PROGRESS.
+
+### Complete native acceptance
+
+1. Open the Windows desktop application in a signed-in interactive session. Record Windows, Qt, display scale and Narrator versions.
+2. Traverse every page with Tab, Shift+Tab, arrow keys, Enter, Space and Escape. Check visible focus, logical order and dialog focus restoration.
+3. Enable Windows Narrator. Verify page names, field labels, checkbox state, selected rows, recovery confirmations and errors are announced meaningfully. Record observed results and any defects.
+4. Test actual Windows display scaling at 100%, 125%, 150% and 200% where available. Check resizing, clipping and legibility. Record unavailable configurations as NOT_RUN.
+5. Add accessible descriptions to recovery controls. Use Windows Accessibility Insights to inspect UI Automation properties if available. Verify status information remains understandable without color.
+6. Correct defects, rerun regression and native smoke, and record the reviewed commit and independent decision in the Phase 9 gate.
+
+Qt scale-factor and automated Tab/Backtab probes supplement native acceptance. They cannot establish Narrator announcements or actual Windows display settings. If interactive verification is unavailable, record the blocker and retain IN_PROGRESS. Phase 10 requires Phase 9 PASS and recorded approval.
