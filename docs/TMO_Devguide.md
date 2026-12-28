@@ -471,3 +471,12 @@ At the target:
 When the target image cannot be reconstructed from the available information, TMO must report that limitation rather than show fabricated or incomplete media.
 
 This is the minimum correct product.
+
+
+## TMO NEXT immediate projection correction
+
+For new primary GUI submissions, authorize both current-source projection and the future factual observation. Prefer a verified target-specific snapshot. If none exists, use CARRY_FORWARD_LAST_OBSERVATION with the explicit SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET assumption. This projection contains current observed pixels and makes no claim about future content.
+
+Keep the source time strictly before the target. Record source provenance, resource checks, viewport, hash and immutable artifact paths. A missing mandatory resource blocks only projection. Keep the future job independent. Serialize browser work, retain the original target and reconcile only verified artifacts. Do not change historical requests or fabricate images.
+
+The correction evidence and independent review are recorded in docs/next/v5/projection-correction/PHASE_GATE_REPORT.md. Follow the linked test and resource reports before advancing.
