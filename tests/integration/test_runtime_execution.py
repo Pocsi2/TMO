@@ -14,7 +14,7 @@ from unittest.mock import patch
 from tmo.application.v5_pipeline import CapturePipeline
 from tmo.application.v5_observation import ObservationWorker
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
-from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture
+from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture, ScopedBrowserGuard
 from tmo.infrastructure.v5_snapshots import inspect_png
 from .test_playwright_capture import _Handler, _TestOnlyLocalGuard, _TestOnlyLocalProxy
 
@@ -88,8 +88,9 @@ class RuntimeExecutionTests(unittest.TestCase):
             worker = ObservationWorker(pipeline)
             # Only the network boundary is adapted for the local fixture. The production
             # ScopedPlaywrightCapture, authorization callback, worker and fence remain real.
+            local_guard = _TestOnlyLocalGuard(server.server_port)
             with patch.object(ScopedPlaywrightCapture, "_proxy", lambda _: _TestOnlyLocalProxy(server.server_port)), \
-                 patch.object(ScopedPlaywrightCapture, "_request_guard", lambda _: _TestOnlyLocalGuard(server.server_port)), \
+                 patch.object(ScopedBrowserGuard, "validate_url", staticmethod(local_guard.validate_url)), \
                  patch.object(pipeline, "observation_authorized", wraps=pipeline.observation_authorized) as auth:
                 try:
                     pipeline.poll_schedule()
