@@ -50,7 +50,8 @@ class PlaywrightCapture:
                  browser_launched: Callable[[datetime], None] | None = None,
                  authorized_session: AuthorizedSession | None = None,
                  block_service_workers: bool = False,
-                 navigation_observer: Callable[[str, str, dict], None] | None = None) -> None:
+                 navigation_observer: Callable[[str, str, dict], None] | None = None,
+                 resource_observer=None) -> None:
         if not 1 <= timeout_ms <= 120_000 or min(viewport) <= 0 or viewport[0] > 3840 or viewport[1] > 2160:
             raise ValueError("capture timeout or viewport is outside its supported bound")
         if not 1 <= max_screenshot_bytes <= 32 * 1024 * 1024:
@@ -65,6 +66,7 @@ class PlaywrightCapture:
         self.authorized_session = authorized_session
         self.block_service_workers = block_service_workers
         self.navigation_observer = navigation_observer
+        self.resource_observer = resource_observer
 
     def _proxy(self) -> PinnedEgressProxy:
         return PinnedEgressProxy()
@@ -142,6 +144,17 @@ class PlaywrightCapture:
                                             "scope": "SUBRESOURCE", "disposition": "ACCESS_DENIED",
                                             "resource_type": request.resource_type})
                             page.on("response", count_response)
+                        if self.resource_observer is not None:
+                            def report_resource(request, status=None, failed=False):
+                                from urllib.parse import urlsplit, urlunsplit
+                                parts = urlsplit(request.url)
+                                if parts.scheme not in ("http", "https"):
+                                    return
+                                clean = urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
+                                self.resource_observer({"url": clean[:2048], "resource_type": request.resource_type,
+                                    "status": status, "failed": failed or (status is not None and status >= 400)})
+                            page.on("response", lambda response: report_resource(response.request, response.status))
+                            page.on("requestfailed", lambda request: report_resource(request, failed=True))
                         session = active_session.get()
                         if session is not None:
                             def resource_event(kind, request, status=None):
@@ -194,6 +207,19 @@ class PlaywrightCapture:
                                                 headers=headers, scope="MAIN_DOCUMENT")
                         with stage("rendering", readiness="load"):
                             await page.wait_for_load_state("load", timeout=self.timeout_ms)
+                        if self.resource_observer is not None:
+                            broken_images = await page.evaluate("""() => Array.from(document.images)
+                              .filter(i => {const r=i.getBoundingClientRect(); return i.currentSrc &&
+                                r.width>0 && r.height>0 && r.bottom>0 && r.right>0 &&
+                                r.top<innerHeight && r.left<innerWidth && (!i.complete || !i.naturalWidth);})
+                              .map(i => i.currentSrc).slice(0, 513)""")
+                            from urllib.parse import urlsplit, urlunsplit
+                            for image_url in broken_images:
+                                parts = urlsplit(image_url)
+                                clean = (urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
+                                         if parts.scheme in ("http", "https") else "inline-image")
+                                self.resource_observer({"url": clean[:2048], "resource_type": "image",
+                                                        "status": None, "failed": True})
                         if self.visible_page_observer is not None:
                             try:
                                 visible_text = await page.locator("body").inner_text(timeout=min(self.timeout_ms, 3_000))

@@ -227,5 +227,20 @@ class ReconstructionTests(unittest.TestCase):
                 expected_sha256="0"*64, version="v1", operator="operator", provenance="fixture", viewport=(12, 8))
 
 
+    def test_primary_prefers_verified_target_snapshot_without_browser(self):
+        self.register()
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=True,
+            projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        self.start(cid)
+        with patch("tmo.application.v5_observation.ObservationService.browser",
+                   side_effect=AssertionError("Browser must not launch")):
+            self.assertIsNone(self.service.perform(cid))
+        folder = self.service.folder(cid)
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["source"]["strategy"], "TARGET_SPECIFIC_SNAPSHOT")
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), self.png.read_bytes())
+        self.service.verify_published(cid, manifest)
+
+
 if __name__ == "__main__":
     unittest.main()

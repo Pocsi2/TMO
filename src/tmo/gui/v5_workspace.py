@@ -45,12 +45,10 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
-        self.draft = QPushButton("Guardar borrador")
+        self.draft = QPushButton("Guardar borrador sin proyeccion")
         self.draft.clicked.connect(self.save_draft)
         layout.addWidget(self.draft)
-        self.reconstruction_optin = QCheckBox("Request immediate reconstruction when a trusted target snapshot exists")
-        self.reconstruction_optin.setChecked(False)
-        layout.addWidget(self.reconstruction_optin)
+        layout.addWidget(QLabel("La proyección inmediata conserva el estado observado ahora hasta el objetivo."))
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
         self.retry_storage.clicked.connect(self.retry_workers)
@@ -87,6 +85,11 @@ class FilesystemWorkspace(QMainWindow):
         self.status = QLabel("Seleccione una captura")
         self.status.setAccessibleName("Estado de captura")
         panel.addWidget(self.status)
+        self.provenance = QLabel("Seleccione una captura")
+        self.provenance.setWordWrap(True)
+        self.provenance.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.provenance.setAccessibleName("URL, target and projection provenance")
+        panel.addWidget(self.provenance)
         self.details = QTextEdit()
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
@@ -115,8 +118,8 @@ class FilesystemWorkspace(QMainWindow):
             if not url or target.tzinfo is None:
                 raise ValueError("Ingrese una URL y una fecha con zona horaria")
             answer = QMessageBox.question(self, "Autorizar captura futura",
-                "TMO navegará a " + url + " y capturará su contenido en " + target.isoformat() +
-                ". ¿Autoriza programar esta captura y conservar la imagen localmente?",
+                "TMO abrirá " + url + " ahora para crear una proyección y volverá a capturar en " + target.isoformat() +
+                ". ¿Autoriza ambas capturas y su almacenamiento local?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
@@ -132,11 +135,12 @@ class FilesystemWorkspace(QMainWindow):
             QMessageBox.warning(self, "No se pudo guardar el borrador", str(error))
 
     def create_request(self, url, target, *, authorized, draft=False):
-        reconstruction = self.reconstruction_optin.isChecked()
-        cid = self.pipeline.matching_submission(url, target, reconstruction) if authorized else None
+        reconstruction = not draft
+        strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and not draft else None
+        cid = self.pipeline.matching_submission(url, target, reconstruction, strategy) if authorized else None
         if cid is None:
             cid = self.pipeline.submit(url, target, authorize_observation=authorized,
-                                       request_reconstruction=reconstruction, draft=draft)
+                                       request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy)
         elif not self.pipeline.registered_job(cid):
             self.pipeline.register_observation(cid)
         folder = self.pipeline.materialize(cid)
@@ -248,8 +252,20 @@ class FilesystemWorkspace(QMainWindow):
             document = json.loads(manifest.read_text(encoding="utf-8"))
             self.details.setPlainText(json.dumps(document, indent=2, ensure_ascii=False))
             self.revalidate.setEnabled(document.get("reconstruction") == "BLOCKED")
-            self.status.setText("Observación · " + document.get("observation", "UNKNOWN") +
-                                "   |   Archivo · " + document.get("artifact_status", "NONE"))
+            projection = document.get("projection", {})
+            request = document.get("request", {})
+            source = projection.get("source") or {}
+            self.provenance.setText("URL: " + request.get("url", "") +
+                " | Objetivo: " + request.get("target_utc", "") +
+                "\nFuente: " + (source.get("source_observed_at_utc") or
+                ("instantanea registrada" if source else "pendiente")) +
+                " | Estrategia: " + (projection.get("strategy") or "sin materializar") +
+                " | Supuesto: " + ", ".join(source.get("assumptions", [])))
+            self.status.setText("Proyeccion: " + projection.get("status", "UNKNOWN") +
+                                " | Observacion: " + document.get("observation", "UNKNOWN") +
+                                " | Reconciliacion: " + document.get("reconciliation", "UNKNOWN"))
+            if path == folder and projection.get("artifact_path"):
+                path = folder / projection["artifact_path"]
             if path.suffix.lower() != ".png":
                 return
             filename = path.relative_to(folder).as_posix()
@@ -283,6 +299,8 @@ class FilesystemWorkspace(QMainWindow):
                 self.image.setText("Invalid PNG")
                 return
             label = {"Reconstructed.png": "Imagen reconstruida",
+                     "projection/projection.png": "Proyectada desde T0 - estado conservado",
+                     "observation/observed.png": "Observada en T1",
                      "Observed.png": "Captura observada"}.get(filename, "Artefacto reconciliado")
             if document.get("reconstruction") == "NOT_REQUESTED" and filename != "Observed.png":
                 label += " (historial)"
@@ -308,7 +326,10 @@ class FilesystemWorkspace(QMainWindow):
         index = self.tree.currentIndex()
         if index.isValid():
             path = Path(self.model.filePath(index))
-            manifest = (path if path.is_dir() else path.parent) / "manifest.json"
+            folder = path if path.is_dir() else path.parent
+            while folder.is_relative_to(self.pipeline.root / "captures") and not (folder / "request.json").exists():
+                folder = folder.parent
+            manifest = folder / "manifest.json"
             try:
                 signature = (str(path), manifest.stat().st_mtime_ns)
             except OSError:

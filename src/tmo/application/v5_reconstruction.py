@@ -40,6 +40,9 @@ class SnapshotReconstruction:
         inputs = self.registry.resolve(request["url"], request["target_utc"])
         self.deadline(start)
         if isinstance(inputs, BlockedReason):
+            if (request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION"
+                    and inputs.reason == "No trusted snapshot registered for this URL and exact target"):
+                return self.carry_forward(cid, request, start)
             return inputs
         self.pipeline.transition(cid, "Rendering")
         # The supported renderer preserves the complete registered PNG bytes.
@@ -58,7 +61,11 @@ class SnapshotReconstruction:
                         byte_size=len(content), width=dimensions[0], height=dimensions[1],
                         renderer_version=RENDERER, source=inputs.manifest,
                         reconstructed_at_utc=self.pipeline.clock.now_utc().isoformat())
-        publish_once(safe_path(self.pipeline.root, (folder/"Reconstructed.png").relative_to(self.pipeline.root)), content)
+        if request.get("projection_strategy"):
+            manifest.update(filename="projection/projection.png", path="projection/projection.png",
+                artifact_id=str(uuid4()), source_operation_id=inputs.snapshot_id,
+                source={**inputs.manifest, "strategy": "TARGET_SPECIFIC_SNAPSHOT"})
+        publish_once(safe_path(self.pipeline.root, (folder/manifest["filename"]).relative_to(self.pipeline.root)), content)
         self.deadline(start)
         publish_once(safe_path(self.pipeline.root, (folder/"reconstruction.json").relative_to(self.pipeline.root)),
                      json.dumps(manifest, sort_keys=True, ensure_ascii=False).encode("utf-8"))
@@ -68,23 +75,194 @@ class SnapshotReconstruction:
         self.pipeline.complete(cid, manifest)
         return None
 
+    def source_event(self, cid, kind, payload, cause=None):
+        from tmo.domain.events import EventEnvelope
+        previous = self.pipeline.job_events(cid)[-1]
+        event = EventEnvelope(uuid4(), "V5Reconstruction"+kind, cid, 1,
+            self.pipeline.clock.now_utc(), payload, cid, (cause or previous).event_id,
+            f"v5:projection:{self.pipeline.generation(cid)}:{self.attempt(cid)}:{kind}")
+        self.pipeline.store.append(event)
+        return event
+
+    def carry_forward(self, cid, request, start):
+        import asyncio
+        from datetime import timedelta
+        from tmo.application.browser_execution import browser_execution_lock
+        from tmo.application.v5_observation import ObservationService
+        from tmo.domain.temporal import CaptureWindow
+        from tmo.domain.source_policy import source_origin
+        if not request.get("source_observation_authorized") or not self.pipeline.observation_authorized(cid):
+            return BlockedReason("Current-page capture is not authorized", "SOURCE_NOT_AUTHORIZED")
+        operation = str(uuid4())
+        clock = self.pipeline.clock
+        target = datetime.fromisoformat(request["target_utc"])
+        if clock.now_utc() >= target:
+            return BlockedReason("Target has arrived; a pre-target source observation is unavailable",
+                                 "PROJECTION_SOURCE_AFTER_TARGET")
+        deadline = clock.now_utc()+timedelta(seconds=45)
+        resources = []
+        overflow = [False]
+        def resource(item):
+            if len(resources) < 512:
+                resources.append(item)
+            else:
+                overflow[0] = True
+        service = ObservationService(self.pipeline)
+        endpoint = source_origin(request["url"])
+        try:
+            reservation, delay = service.admission.reserve(cid, operation, endpoint, deadline)
+        except (PermissionError, TimeoutError):
+            return BlockedReason("Source host admission denied; review access recovery", "SOURCE_ACCESS_DENIED")
+        if reservation is None:
+            return BlockedReason("Source host is busy; retry projection after the rate limit", "SOURCE_HOST_BUSY")
+        try:
+            if not browser_execution_lock.acquire(timeout=15):
+                return BlockedReason("Browser worker busy; retry projection", "BROWSER_BUSY")
+            try:
+                if clock.now_utc() >= target:
+                    return BlockedReason("Target arrived while waiting for the browser",
+                                         "PROJECTION_SOURCE_AFTER_TARGET")
+                with self.pipeline.metadata_lock:
+                    if not self.pipeline.observation_authorized(cid):
+                        return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
+                    self.source_event(cid, "SourceStarted", {"source_operation_id": operation,
+                        "url": request["url"], "target_utc": request["target_utc"],
+                        "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
+                        "strategy": request["projection_strategy"], "authorized": True})
+                browser = service.browser(cid, request)
+                browser.resource_observer = resource
+                async def started(instant):
+                    with self.pipeline.metadata_lock:
+                        if not self.pipeline.observation_authorized(cid):
+                            raise PermissionError("Source authorization cancelled")
+                try:
+                    result = asyncio.run(browser.capture(cid, operation, request["url"],
+                        CaptureWindow(clock.now_utc(), deadline), started))
+                except Exception as error:
+                    self.source_event(cid, "SourceStopped", {"source_operation_id": operation,
+                                      "error_class": type(error).__name__})
+                    return BlockedReason("Current page navigation failed: "+type(error).__name__,
+                                         "SOURCE_NAVIGATION_FAILED")
+            finally:
+                browser_execution_lock.release()
+        finally:
+            service.admission.release(cid, operation, endpoint, reservation)
+        completed = self.source_event(cid, "SourceCompleted", {"source_operation_id": operation,
+            "captured_at_utc": result.captured_at_utc.isoformat(), "sha256": result.sha256,
+            "resources": resources, "resource_overflow": overflow[0]})
+        if not self.pipeline.observation_authorized(cid):
+            return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
+        if result.captured_at_utc >= target:
+            return BlockedReason("Source screenshot completed at or after the target",
+                                 "PROJECTION_SOURCE_AFTER_TARGET")
+        mandatory = {"document", "stylesheet", "image", "font", "script"}
+        failed = [r for r in resources if r["failed"] and r["resource_type"] in mandatory]
+        if failed or overflow[0]:
+            missing = tuple(r["url"] for r in failed[:32])
+            return BlockedReason("Mandatory visual resources failed or the resource limit was exceeded",
+                                 "MANDATORY_RESOURCE_UNAVAILABLE", missing)
+        content = read_bounded(result.media_path)
+        dimensions = inspect_png(content)
+        digest = hashlib.sha256(content).hexdigest()
+        if digest != result.sha256 or dimensions != (result.image_width, result.image_height):
+            raise ValueError("Source screenshot integrity mismatch")
+        self.deadline(start)
+        self.pipeline.transition(cid, "Rendering")
+        folder = self.folder(cid)
+        source_path = "projection/source.png"
+        filename = "projection/projection.png"
+        source = {"source_operation_id": operation, "source_url": request["url"],
+            "final_url": result.final_url.split("?")[0].split("#")[0],
+            "source_observed_at_utc": result.captured_at_utc.isoformat(),
+            "viewport": [result.viewport_width, result.viewport_height],
+            "browser": "chromium", "browser_version": result.browser_version,
+            "rendering": {"full_page": False, "format": "PNG", "service_workers": "blocked"},
+            "resolved_resources": resources, "sha256": digest, "path": source_path,
+            "strategy": "CARRY_FORWARD_LAST_OBSERVATION",
+            "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"]}
+        self.source_event(cid, "InputsResolved", {"source": source, "target_utc": request["target_utc"],
+            "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid)}, cause=completed)
+        self.pipeline.transition(cid, "Verifying")
+        manifest = {"capture_id": cid, "filename": filename, "path": filename,
+            "artifact_id": str(uuid4()), "source_operation_id": operation,
+            "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
+            "target_utc": request["target_utc"], "url": request["url"], "sha256": digest,
+            "byte_size": len(content), "width": dimensions[0], "height": dimensions[1],
+            "format": "PNG", "renderer_version": "carry-forward/1", "source": source,
+            "reconstructed_at_utc": clock.now_utc().isoformat()}
+        for name, data in ((source_path, content), (filename, content),
+                           ("reconstruction.json", json.dumps(manifest, sort_keys=True).encode())):
+            publish_once(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)), data)
+        self.verify_published(cid, manifest)
+        self.pipeline.complete(cid, manifest)
+        return None
+
+    def verify_carry_forward(self, cid, manifest, request):
+        if (manifest.get("capture_id") != cid or manifest.get("generation") != self.pipeline.generation(cid)
+                or manifest.get("attempt") != self.attempt(cid) or manifest.get("url") != request["url"]
+                or manifest.get("target_utc") != request["target_utc"]
+                or manifest.get("filename") != "projection/projection.png"
+                or manifest.get("path") != "projection/projection.png"):
+            raise ValueError("Projection binding mismatch")
+        source = manifest["source"]
+        event = next((e for e in reversed(self.pipeline.job_events(cid))
+                      if e.event_type == "V5ReconstructionSourceCompleted"), None)
+        started = next((e for e in self.pipeline.job_events(cid)
+                        if e.event_type == "V5ReconstructionSourceStarted" and event
+                        and e.event_id == event.causation_id), None)
+        resolved = next((e for e in self.pipeline.job_events(cid)
+                         if e.event_type == "V5ReconstructionInputsResolved" and event
+                         and e.causation_id == event.event_id), None)
+        captured = datetime.fromisoformat(source["source_observed_at_utc"])
+        if (not request.get("source_observation_authorized") or not started or not resolved
+                or not started.payload.get("authorized")
+                or started.payload.get("url") != request["url"]
+                or started.payload.get("target_utc") != request["target_utc"]
+                or started.payload.get("strategy") != request["projection_strategy"]
+                or started.payload.get("generation") != manifest["generation"]
+                or started.payload.get("attempt") != manifest["attempt"]
+                or started.payload.get("source_operation_id") != source["source_operation_id"]
+                or resolved.payload.get("source") != source
+                or resolved.payload.get("target_utc") != request["target_utc"]
+                or not started.occurred_at_utc <= captured < datetime.fromisoformat(request["target_utc"])):
+            raise ValueError("Projection source causal or temporal binding mismatch")
+        if (not event or source["source_operation_id"] != event.payload["source_operation_id"]
+                or source["sha256"] != event.payload["sha256"]
+                or source["source_observed_at_utc"] != event.payload["captured_at_utc"]
+                or source["path"] != "projection/source.png"
+                or source["strategy"] != request["projection_strategy"]
+                or source["resolved_resources"] != event.payload["resources"]):
+            raise ValueError("Projection source binding mismatch")
+        folder = self.folder(cid)
+        for name in ("projection/source.png", "projection/projection.png"):
+            content = read_bounded(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)))
+            if (hashlib.sha256(content).hexdigest() != manifest["sha256"] or source["sha256"] != manifest["sha256"]
+                    or len(content) != manifest["byte_size"]
+                    or inspect_png(content) != (manifest["width"], manifest["height"])):
+                raise ValueError("Projection PNG integrity mismatch")
+
     def verify_published(self, cid, manifest):
         if not self.pipeline.reconstruction_requested(cid):
             raise ValueError("Reconstruction was not requested")
         request = self.request(cid)
+        if manifest.get("renderer_version") == "carry-forward/1":
+            return self.verify_carry_forward(cid, manifest, request)
         source = self.registry.resolve(request["url"], request["target_utc"])
         if isinstance(source, BlockedReason):
             raise ValueError("Published source is no longer verifiable")
         if (manifest.get("capture_id") != cid or manifest.get("generation") != self.pipeline.generation(cid)
-                or manifest.get("attempt") != self.attempt(cid) or manifest.get("source") != source.manifest
+                or manifest.get("attempt") != self.attempt(cid) or
+                manifest.get("source") != ({**source.manifest, "strategy": "TARGET_SPECIFIC_SNAPSHOT"}
+                    if request.get("projection_strategy") else source.manifest)
                 or manifest.get("url") != request["url"] or manifest.get("target_utc") != request["target_utc"]
-                or manifest.get("renderer_version") != RENDERER or manifest.get("filename") != "Reconstructed.png"
-                or manifest.get("path") != "Reconstructed.png"):
+                or manifest.get("renderer_version") != RENDERER
+                or manifest.get("filename") != ("projection/projection.png" if request.get("projection_strategy") else "Reconstructed.png")
+                or manifest.get("path") != manifest.get("filename")):
             raise ValueError("Published manifest binding mismatch")
         stamp = datetime.fromisoformat(manifest["reconstructed_at_utc"])
         if stamp.tzinfo is None or stamp.utcoffset() is None:
             raise ValueError("Invalid reconstruction timestamp")
-        path = safe_path(self.pipeline.root, (self.folder(cid)/"Reconstructed.png").relative_to(self.pipeline.root))
+        path = safe_path(self.pipeline.root, (self.folder(cid)/manifest["filename"]).relative_to(self.pipeline.root))
         content = read_bounded(path)
         if (len(content) != manifest["byte_size"] or hashlib.sha256(content).hexdigest() != manifest["sha256"]
                 or manifest["sha256"] != source.manifest["sha256"]
@@ -97,7 +275,9 @@ class SnapshotReconstruction:
             return False
         folder = self.folder(cid)
         relative = folder.relative_to(self.pipeline.root)
-        image = safe_path(self.pipeline.root, relative/"Reconstructed.png")
+        image_name = ("projection/projection.png" if self.request(cid).get("projection_strategy")
+                      and (folder/"projection/projection.png").exists() else "Reconstructed.png")
+        image = safe_path(self.pipeline.root, relative/image_name)
         metadata = safe_path(self.pipeline.root, relative/"reconstruction.json")
         if image.exists() and metadata.exists():
             manifest = json.loads(metadata.read_text(encoding="utf-8"))
@@ -108,6 +288,10 @@ class SnapshotReconstruction:
             raise ValueError("Published manifest has no image")
         # An unbound image or temporary file cannot establish success.
         candidates = [image] if image.exists() else []
+        source_image = safe_path(self.pipeline.root, relative/"projection/source.png")
+        if source_image.exists():
+            candidates.append(source_image)
+        candidates.extend((folder/"projection").glob(".*.tmp"))
         candidates.extend(folder.glob(".Reconstructed.png-*.tmp"))
         candidates.extend(folder.glob(".reconstruction.json-*.tmp"))
         for path in candidates:

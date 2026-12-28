@@ -1,0 +1,265 @@
+"""Real Chromium projection and observation using an isolated loopback fixture."""
+import hashlib
+import json
+import os
+from datetime import timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import threading
+import time
+import unittest
+from unittest.mock import patch
+
+from tmo.application.v5_pipeline import CapturePipeline
+from tmo.application.v5_reconstruction import SnapshotReconstruction
+from tmo.application.v5_worker import ReconstructionWorker
+from tmo.application.v5_observation import ObservationService
+from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+from tmo.infrastructure.v5_snapshots import inspect_png
+from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture, ScopedBrowserGuard
+from .test_playwright_capture import _TestOnlyLocalGuard, _TestOnlyLocalProxy
+from .test_runtime_execution import AdvancingTestClock
+
+
+class Page(BaseHTTPRequestHandler):
+    version = 1
+    missing = False
+
+    def do_GET(self):
+        if self.path == "/missing.png":
+            self.send_error(404)
+            return
+        body = ("<!doctype html><html><body style='background:" +
+                ("#174f91" if self.version == 1 else "#a33020") +
+                ";color:white'><h1>Version " + str(self.version) + "</h1>" +
+                ("<img src='/missing.png'>" if self.missing else "") + "</body></html>").encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+class TemporalProjectionTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(os.environ.get("TMO_PROJECTION_EVIDENCE", self.tmp.name))
+        self.root.mkdir(parents=True, exist_ok=True)
+        self.assertFalse((self.root/"tmo.sqlite3").exists())
+        self.clock = AdvancingTestClock()
+        self.pipeline = self.reopen()
+        Page.version, Page.missing = 1, False
+        self.server = ThreadingHTTPServer(("127.0.0.1", 0), Page)
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        self.addCleanup(self.server.server_close)
+        self.addCleanup(self.server.shutdown)
+        port = self.server.server_port
+        guard = _TestOnlyLocalGuard(port)
+        self.proxy = patch.object(ScopedPlaywrightCapture, "_proxy", lambda _: _TestOnlyLocalProxy(port))
+        self.guard = patch.object(ScopedBrowserGuard, "validate_url", staticmethod(guard.validate_url))
+        self.proxy.start()
+        self.guard.start()
+        self.addCleanup(self.proxy.stop)
+        self.addCleanup(self.guard.stop)
+        self.url = f"http://127.0.0.1:{port}/"
+
+    def reopen(self):
+        return CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root, self.clock)
+
+    def submit(self, seconds=12):
+        target = self.clock.now_utc()+timedelta(seconds=seconds)
+        cid = self.pipeline.submit(self.url, target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        return cid, target
+
+    def project(self, cid):
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        try:
+            worker.run(cid)
+        finally:
+            worker.close(wait=True)
+
+    def test_immediate_projection_then_factual_observation_and_replay(self):
+        cid, target = self.submit()
+        self.assertEqual(self.pipeline.state(cid), "REQUESTED")
+        job = self.pipeline.registered_job(cid)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["projection"]["status"], "MATERIALIZED")
+        self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertEqual(manifest["reconciliation"], "WAITING_FOR_OBSERVATION")
+        projection = (folder/"projection/projection.png").read_bytes()
+        source = manifest["projection"]["source"]
+        self.assertEqual(source["strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
+        self.assertEqual(source["assumptions"], ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"])
+        self.assertLess(self.clock.now_utc(), target)
+        self.assertEqual(inspect_png(projection), tuple(source["viewport"]))
+        self.assertEqual(hashlib.sha256(projection).hexdigest(), source["sha256"])
+        self.assertTrue(source["resolved_resources"])
+        self.assertEqual(projection, (folder/"projection/source.png").read_bytes())
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        app = QApplication.instance() or QApplication([])
+        window = FilesystemWorkspace(self.pipeline)
+        try:
+            window.timer.stop()
+            window.show()
+            app.processEvents()
+            window.select_file(window.model.index(str(folder)))
+            self.assertFalse(window.image.pixmap().isNull())
+            self.assertIn("T0", window.artifact_label.text())
+            if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                window.grab().save(str(self.root/"projection-ui.png"), "PNG")
+        finally:
+            window.close()
+        self.pipeline = self.reopen()
+        self.assertEqual(self.pipeline.registered_job(cid), job)
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
+        Page.version = 2
+        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds())+.1)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        service.dispatch(cid)
+        document = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["observation"], "OBSERVED")
+        self.assertEqual(document["reconciliation"], "RECONCILED")
+        observed = (folder/"observation/observed.png").read_bytes()
+        self.assertNotEqual(projection, observed)
+        self.assertEqual((folder/"reconciliation/reconciled.png").read_bytes(), observed)
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
+        self.assertEqual(document["request"]["target_utc"], target.isoformat())
+        self.assertGreaterEqual(document["observation_details"]["captured_at_utc"], target.isoformat())
+        events = [e.event_type for e in self.pipeline.events(cid)]
+        self.assertEqual(events.count("V5CaptureClaimed"), 1)
+        self.assertEqual(events.count("V5Reconciled"), 1)
+        self.assertIn("V5ReconstructionSourceCompleted", events)
+        if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+            (self.root/"proof.json").write_text(json.dumps({"capture_id":cid, "folder":str(folder),
+                "target":target.isoformat(), "source":source, "events":events,
+                "projection_sha256":hashlib.sha256(projection).hexdigest(),
+                "observation_sha256":hashlib.sha256(observed).hexdigest(),
+                "comparison":json.loads((folder/"reconciliation/reconciled.json").read_text())["comparison"]
+                }, indent=2), encoding="utf-8")
+
+    def test_missing_resource_blocks_projection_without_cancelling_job(self):
+        Page.missing = True
+        cid, target = self.submit(60)
+        job = self.pipeline.registered_job(cid)
+        self.project(cid)
+        document = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["projection"]["status"], "BLOCKED")
+        self.assertEqual(document["projection"]["reason_code"], "MANDATORY_RESOURCE_UNAVAILABLE")
+        self.assertTrue(document["projection"]["missing_inputs"])
+        self.assertEqual(document["observation"], "SCHEDULED")
+        self.assertEqual(self.pipeline.registered_job(cid), job)
+        self.assertFalse((self.pipeline.materialize(cid)/"projection/projection.png").exists())
+
+    def test_legacy_disabled_request_never_acquires_source(self):
+        cid = self.pipeline.submit(self.url, self.clock.now_utc()+timedelta(seconds=60),
+            authorize_observation=True, request_reconstruction=False)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "NOT_REQUESTED")
+        self.assertFalse(any(e.event_type == "V5ReconstructionSourceStarted" for e in self.pipeline.events(cid)))
+
+    def test_target_already_reached_blocks_without_source_navigation(self):
+        cid, target = self.submit(1)
+        self.clock.monotonic_anchor -= 2
+        self.project(cid)
+        document = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(document["projection"]["reason_code"], "PROJECTION_SOURCE_AFTER_TARGET")
+        self.assertFalse(any(e.event_type == "V5ReconstructionSourceStarted" for e in self.pipeline.events(cid)))
+        self.assertIsNotNone(self.pipeline.registered_job(cid))
+
+    def test_cancellation_while_waiting_for_browser_prevents_source(self):
+        from tmo.application.browser_execution import browser_execution_lock
+        cid, target = self.submit(60)
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        browser_execution_lock.acquire()
+        try:
+            worker.poll()
+            deadline = time.monotonic()+5
+            while time.monotonic() < deadline:
+                if self.pipeline.state(cid) == "RESOLVING":
+                    break
+                time.sleep(.01)
+            self.pipeline.cancel_observation(cid, operator_confirmed=True)
+        finally:
+            browser_execution_lock.release()
+            worker.close(wait=True)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        self.assertFalse(any(e.event_type == "V5ReconstructionSourceStarted" for e in self.pipeline.events(cid)))
+
+    def test_source_provenance_tampering_is_rejected(self):
+        cid, target = self.submit()
+        self.project(cid)
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        manifest["source"]["source_observed_at_utc"] = target.isoformat()
+        with self.assertRaises(ValueError):
+            SnapshotReconstruction(self.pipeline).verify_published(cid, manifest)
+
+    def test_real_browser_worker_keeps_ui_responsive_and_measures_memory(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        app = QApplication.instance() or QApplication([])
+        ticks = []
+        timer = QTimer()
+        timer.timeout.connect(lambda: ticks.append(time.monotonic()))
+        timer.start(20)
+        cid, target = self.submit(60)
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        peak = None
+        try:
+            try:
+                import psutil
+                process = psutil.Process()
+            except ImportError:
+                process = None
+            deadline = time.monotonic()+35
+            while time.monotonic() < deadline:
+                worker.poll()
+                app.processEvents()
+                if process:
+                    try:
+                        rss = sum(p.memory_info().rss for p in [process]+process.children(recursive=True)
+                                  if p.is_running())
+                        peak = max(peak or 0, rss)
+                    except psutil.Error:
+                        pass
+                if self.pipeline.state(cid) in ("RECONSTRUCTED", "BLOCKED", "FAILED"):
+                    break
+                time.sleep(.02)
+            self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+            self.assertGreater(len(ticks), 3)
+            if peak is not None:
+                self.assertLess(peak, 2 * 1024**3)
+            if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                (self.root/"resource-proof.json").write_text(json.dumps(
+                    {"peak_process_tree_rss_bytes":peak, "ui_timer_ticks":len(ticks),
+                     "measurement":"sum of process-tree RSS; shared pages may be counted twice"}), encoding="utf-8")
+        finally:
+            timer.stop()
+            worker.close(wait=True)
+
+    def test_cancellation_refused_during_physical_source_capture(self):
+        cid, target = self.submit(60)
+        service = SnapshotReconstruction(self.pipeline)
+        self.pipeline.transition(cid, "Resolving")
+        service.source_event(cid, "SourceStarted", {"source_operation_id": "fixture-operation"})
+        with self.assertRaisesRegex(ValueError, "in progress"):
+            self.pipeline.cancel_observation(cid, operator_confirmed=True)
+        self.assertTrue(self.pipeline.observation_authorized(cid))
+        service.source_event(cid, "SourceStopped", {"source_operation_id": "fixture-operation"})
+        self.pipeline.cancel_observation(cid, operator_confirmed=True)
+        self.assertFalse(self.pipeline.observation_authorized(cid))

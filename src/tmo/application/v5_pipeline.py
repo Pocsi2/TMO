@@ -29,7 +29,11 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None):
+        if projection_strategy not in (None, "CARRY_FORWARD_LAST_OBSERVATION"):
+            raise ValueError("Unknown projection strategy")
+        if projection_strategy and (not request_reconstruction or not authorize_observation or draft):
+            raise ValueError("Current source capture requires explicit observation authorization")
         if draft and authorize_observation:
             raise ValueError("A draft cannot authorize observation")
         parts = urlsplit(url)
@@ -43,7 +47,7 @@ class CapturePipeline:
             if (p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat()
                     or p.get("observation_authorized", False) != authorize_observation
                     or p.get("request_reconstruction", True) != request_reconstruction
-                    or p.get("draft", False) != draft):
+                    or p.get("draft", False) != draft or p.get("projection_strategy") != projection_strategy):
                 raise IdempotencyConflict("Capture identity already belongs to a different request")
             if authorize_observation and not self.registered_job(cid):
                 self.register_observation(cid)
@@ -58,6 +62,9 @@ class CapturePipeline:
                        request_reconstruction=bool(request_reconstruction), draft=bool(draft),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
+        if projection_strategy:
+            payload["projection_strategy"] = projection_strategy
+            payload["source_observation_authorized"] = True
         first = EventEnvelope(uuid4(), "V5CaptureRequested", cid, 1, now, payload, cid,
                               idempotency_key="v5:request")
         entries = [first]
@@ -72,7 +79,7 @@ class CapturePipeline:
             self.store.append_many(tuple(EventWrite(e) for e in entries))
         except IdempotencyConflict:
             return self.submit(url, target, cid, authorize_observation=authorize_observation,
-                               request_reconstruction=request_reconstruction, draft=draft)
+                               request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy)
         if authorize_observation:
             self.register_observation(cid)
         self.materialize(cid)
@@ -156,6 +163,14 @@ class CapturePipeline:
             events = self.events(cid)
             if not events or not self.observation_authorized(cid):
                 raise ValueError("No authorized observation to cancel")
+            active_sources = set()
+            for event in events:
+                if event.event_type == "V5ReconstructionSourceStarted":
+                    active_sources.add(event.payload["source_operation_id"])
+                elif event.event_type in {"V5ReconstructionSourceCompleted", "V5ReconstructionSourceStopped"}:
+                    active_sources.discard(event.payload["source_operation_id"])
+            if active_sources and self.state(cid) == "RESOLVING":
+                raise ValueError("Current source capture is in progress; retry cancellation after it finishes")
             from tmo.infrastructure.capture_fence import CaptureFence
             if CaptureFence(self.store, self.clock).inspect(str(cid))["state"] != "UNCLAIMED":
                 raise ValueError("Capture has already been claimed")
@@ -167,7 +182,7 @@ class CapturePipeline:
             self.store.append(event)
             self.materialize(cid)
 
-    def matching_submission(self, url, target, reconstruction):
+    def matching_submission(self, url, target, reconstruction, projection_strategy=None):
         utc = require_aware_utc(target, "target").isoformat()
         for e in reversed(self.events()):
             if e.event_type != "V5CaptureRequested":
@@ -175,6 +190,7 @@ class CapturePipeline:
             p = e.payload
             if (p["url"] == url and p["target_utc"] == utc
                     and p.get("request_reconstruction", True) == reconstruction
+                    and p.get("projection_strategy") == projection_strategy
                     and self.observation_authorized(e.aggregate_id)
                     and not any(x.event_type in {"V5ObservationCompleted", "V5ObservationFailed",
                         "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed"}
@@ -202,16 +218,22 @@ class CapturePipeline:
         blocked = next((e for e in reversed(events) if e.event_type in
                         {"V5ReconstructionBlocked", "V5ReconstructionFailed"}), None)
         reason = blocked.payload.get("reason") if blocked and reconstruction in {"BLOCKED", "FAILED"} else None
+        projection_entry = next((e.payload for e in reversed(events) if e.event_type == "V5ArtifactVerified"), {})
+        observed = next((e.payload for e in reversed(events) if e.event_type == "V5ObservedArtifactVerified"), {})
         unavailable = reason == "No trusted snapshot registered for this URL and exact target"
         reconstruction_details = {
             "status": reconstruction, "reason": reason,
-            "reason_code": ("SOURCE_STATE_UNAVAILABLE" if unavailable else
+            "reason_code": ((blocked.payload.get("reason_code") if blocked else None) or
+                            ("SOURCE_STATE_UNAVAILABLE" if unavailable else
                             "RECONSTRUCTION_BLOCKED" if reason and reconstruction == "BLOCKED" else
-                            "RECONSTRUCTION_FAILED" if reason else None),
-            "strategy": "verified-snapshot-copy/1" if "Reconstructed.png" in artifacts else None,
-            "missing_inputs": ["trusted_target_snapshot"] if unavailable else [],
-            "artifact_path": artifacts.get("Reconstructed.png", {}).get("filename"),
-            "sha256": artifacts.get("Reconstructed.png", {}).get("sha256")}
+                            "RECONSTRUCTION_FAILED" if reason else None)),
+            "strategy": (projection_entry.get("source", {}).get("strategy") or
+                         ("verified-snapshot-copy/1" if projection_entry else None)),
+            "missing_inputs": (blocked.payload.get("missing_inputs") or
+                               (["trusted_target_snapshot"] if unavailable else [])) if blocked else [],
+            "artifact_path": projection_entry.get("filename"),
+            "sha256": projection_entry.get("sha256"),
+            "source": projection_entry.get("source")}
         authorized = self.observation_authorized(cid)
         observation_states = {"V5CaptureDue": "DUE", "V5CaptureMissed": "FAILED",
             "V5CaptureClaimed": "CAPTURING", "V5CaptureStarted": "CAPTURING",
@@ -233,16 +255,20 @@ class CapturePipeline:
         else:
             observation = "DRAFT" if p.get("draft") else "AWAITING_AUTHORIZATION"
         scheduled = job
-        observed = artifacts.get("Observed.png", {})
         rec = next((e for e in reversed(events) if e.event_type in
                     {"V5Reconciled", "V5ReconciliationFailed"}), None)
         reconciliation = ("NOT_APPLICABLE" if reconstruction == "NOT_REQUESTED" else
                           "RECONCILED" if rec and rec.event_type == "V5Reconciled" else
-                          "FAILED" if rec else "PENDING" if observed and
-                          "Reconstructed.png" in artifacts else "NOT_READY")
+                          "FAILED" if rec else
+                          "READY" if observed and projection_entry and p.get("projection_strategy") else
+                          "PENDING" if observed and projection_entry else
+                          "NOT_APPLICABLE" if observed and not projection_entry and p.get("projection_strategy") else
+                          "WAITING_FOR_OBSERVATION" if projection_entry and p.get("projection_strategy") else "NOT_READY")
         publish_metadata(folder / "manifest.json", {
             "capture_id": str(cid), "request": p, "request_status": "ACCEPTED",
             "reconstruction": reconstruction, "reconstruction_details": reconstruction_details,
+            "projection": {"status": ("MATERIALIZED" if reconstruction == "RECONSTRUCTED" else reconstruction),
+                           **{k:v for k,v in reconstruction_details.items() if k != "status"}},
             "historical_reconstruction_events": [
                 {"event_id": str(e.event_id), "event_type": e.event_type} for e in events
                 if reconstruction == "NOT_REQUESTED" and e.event_type.startswith(

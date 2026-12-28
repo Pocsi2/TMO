@@ -108,6 +108,8 @@ def canonical_target(text):
 @dataclass(frozen=True)
 class BlockedReason:
     reason: str
+    reason_code: str | None = None
+    missing_inputs: tuple = ()
 
 
 @dataclass(frozen=True)

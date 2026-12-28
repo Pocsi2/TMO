@@ -56,7 +56,8 @@ class SubmissionTests(unittest.TestCase):
         cid = requests[0].aggregate_id
         doc = self.document(cid)
         self.assertTrue(doc["request"]["observation_authorized"])
-        self.assertFalse(doc["request"]["request_reconstruction"])
+        self.assertTrue(doc["request"]["request_reconstruction"])
+        self.assertEqual(doc["request"]["projection_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["observation"], "SCHEDULED")
         self.assertTrue(doc["observation_details"]["job_id"])
         self.assertIsNotNone(self.pipeline.registered_job(cid))

@@ -111,7 +111,8 @@ class ReconstructionWorker:
                 from tmo.infrastructure.v5_snapshots import BlockedReason
                 result = self.reconstruction.perform(cid)
                 if isinstance(result, BlockedReason):
-                    self.pipeline.transition(cid, "Blocked", {"reason": result.reason})
+                    self.pipeline.transition(cid, "Blocked", {"reason": result.reason,
+                        "reason_code": result.reason_code, "missing_inputs": list(result.missing_inputs)})
                 return
             reason = self.resolve(cid)
             self.pipeline.transition(cid, "Blocked", {"reason": str(reason)})

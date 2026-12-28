@@ -50,6 +50,9 @@ class ObservationService:
     def latest(self, cid, *kinds):
         return next((e for e in reversed(self.history(cid)) if e.event_type in kinds), None)
 
+    def observation_filename(self, cid):
+        return "observation/observed.png" if self.request(cid).payload.get("projection_strategy") else "Observed.png"
+
     def browser(self, cid, request):
         from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture
         from tmo.infrastructure.media_store import MediaStore
@@ -168,18 +171,28 @@ class ObservationService:
             self.pipeline.materialize(cid)
         try:
             browser = self.capture_factory(cid, p)
-            with self.fence.activate(token):
-                result = asyncio.run(browser.capture(cid, attempt, p["url"], window, started))
+            from tmo.application.browser_execution import browser_execution_lock
+            remaining = max(0.0, (window.end_utc-self.pipeline.clock.now_utc()).total_seconds())
+            if not browser_execution_lock.acquire(timeout=min(remaining, 30)):
+                raise TimeoutError("Browser worker unavailable within capture window")
+            try:
+                if not self.pipeline.observation_authorized(cid):
+                    raise PermissionError("Observation authorization revoked")
+                with self.fence.activate(token):
+                    result = asyncio.run(browser.capture(cid, attempt, p["url"], window, started))
+            finally:
+                browser_execution_lock.release()
             content = read_bounded(result.media_path)
             dims = inspect_png(content)
             digest = hashlib.sha256(content).hexdigest()
             if digest != result.sha256 or dims != (result.image_width, result.image_height):
                 raise ValueError("Browser artifact integrity mismatch")
-            manifest = {**result.to_payload(), "capture_id": cid, "filename": "Observed.png",
+            manifest = {**result.to_payload(), "capture_id": cid, "filename": self.observation_filename(cid),
+                        "artifact_id": str(result.observation_id),
                         "target_utc": p["target_utc"], "claim_id": str(claim.event_id),
                         "sha256": digest, "provider": "playwright"}
             folder = self.folder(cid)
-            publish_once(safe_path(self.pipeline.root, (folder/"Observed.png").relative_to(self.pipeline.root)), content)
+            publish_once(safe_path(self.pipeline.root, (folder/self.observation_filename(cid)).relative_to(self.pipeline.root)), content)
             publish_once(safe_path(self.pipeline.root, (folder/"observation.json").relative_to(self.pipeline.root)),
                          json.dumps(manifest, sort_keys=True).encode())
             self.verify_observation(cid, claim, manifest)
@@ -229,13 +242,13 @@ class ObservationService:
         p = self.request(cid).payload
         if (manifest.get("capture_id") != cid or manifest.get("claim_id") != str(claim.event_id)
                 or manifest.get("target_utc") != p["target_utc"] or manifest.get("original_url") != p["url"]
-                or manifest.get("filename") != "Observed.png" or manifest.get("provider") != "playwright"):
+                or manifest.get("filename") != self.observation_filename(cid) or manifest.get("provider") != "playwright"):
             raise ValueError("Observation binding mismatch")
         stamp = datetime.fromisoformat(manifest["captured_at_utc"])
         window = CaptureWindow(datetime.fromisoformat(p["window_start_utc"]), datetime.fromisoformat(p["window_end_utc"]))
         if not window.contains(stamp):
             raise ValueError("Observation outside frozen window")
-        path = safe_path(self.pipeline.root, (self.folder(cid)/"Observed.png").relative_to(self.pipeline.root))
+        path = safe_path(self.pipeline.root, (self.folder(cid)/self.observation_filename(cid)).relative_to(self.pipeline.root))
         content = read_bounded(path)
         if (hashlib.sha256(content).hexdigest() != manifest["sha256"] or len(content) != manifest["byte_size"]
                 or inspect_png(content) != (manifest["image_width"], manifest["image_height"])):
@@ -258,7 +271,7 @@ class ObservationService:
     def recover_observation(self, cid, claim):
         folder = self.folder(cid)
         meta = safe_path(self.pipeline.root, (folder/"observation.json").relative_to(self.pipeline.root))
-        image = safe_path(self.pipeline.root, (folder/"Observed.png").relative_to(self.pipeline.root))
+        image = safe_path(self.pipeline.root, (folder/self.observation_filename(cid)).relative_to(self.pipeline.root))
         if not meta.exists() or not image.exists():
             return False
         manifest = json.loads(meta.read_text(encoding="utf-8"))
@@ -293,22 +306,26 @@ class ObservationService:
             inspect_png(content)
             return content
         try:
-            original = read_artifact("Reconstructed.png", reconstruction.payload["sha256"])
-            factual = read_artifact("Observed.png", observed.payload["sha256"])
+            original = read_artifact(reconstruction.payload["filename"], reconstruction.payload["sha256"])
+            factual = read_artifact(observed.payload["filename"], observed.payload["sha256"])
             from PySide6.QtGui import QImage
             first = QImage.fromData(original, "PNG").convertToFormat(QImage.Format_RGBA8888)
             second = QImage.fromData(factual, "PNG").convertToFormat(QImage.Format_RGBA8888)
             comparison = ("DIFFERENT_DIMENSIONS" if first.size() != second.size()
                           else "PIXEL_EQUAL" if first == second else "PIXEL_DIFFERENT")
-            manifest = {"capture_id": cid, "version": 2, "filename": "reconciled/v0002.png",
+            new_projection = bool(self.request(cid).payload.get("projection_strategy"))
+            output = "reconciliation/reconciled.png" if new_projection else "reconciled/v0002.png"
+            manifest = {"capture_id": cid, "version": 2, "filename": output,
                         "target_utc": self.request(cid).payload["target_utc"], "generation": generation,
                         "reconstruction_sha256": reconstruction.payload["sha256"],
                         "observation_sha256": observed.payload["sha256"],
                         "observation_id": observed.payload["observation_id"], "comparison": comparison,
                         "sha256": hashlib.sha256(factual).hexdigest(),
+                        "artifact_id": str(uuid4()), "source_operation_id": str(observed.event_id),
+                        "width": second.width(), "height": second.height(), "format": "PNG",
                         "reconciled_at_utc": self.pipeline.clock.now_utc().isoformat()}
-            dest = safe_path(self.pipeline.root, (folder/"reconciled"/"v0002.png").relative_to(self.pipeline.root))
-            meta = safe_path(self.pipeline.root, (folder/"reconciled"/"v0002.json").relative_to(self.pipeline.root))
+            dest = safe_path(self.pipeline.root, (folder/output).relative_to(self.pipeline.root))
+            meta = safe_path(self.pipeline.root, (folder/("reconciliation/reconciled.json" if new_projection else "reconciled/v0002.json")).relative_to(self.pipeline.root))
             if meta.exists() and dest.exists():
                 saved = json.loads(meta.read_text(encoding="utf-8"))
                 for field in ("capture_id", "version", "filename", "target_utc", "generation", "reconstruction_sha256",
