@@ -1,4 +1,4 @@
-"""Single-worker reconstruction queue. Phase 3 supplies the rendering implementation."""
+"""Single bounded worker for reconstruction and crash recovery."""
 from concurrent.futures import ThreadPoolExecutor
 import sqlite3
 import time
@@ -12,6 +12,7 @@ class ReconstructionWorker:
         self.resolve = resolve or (lambda cid: "No verified target snapshot registered")
         self.pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix="tmo-reconstruction")
         self.pending = {}
+        self.kinds = {}
         self.errors = []
         self.recovery = set()
         self.preclaim = {}
@@ -19,60 +20,77 @@ class ReconstructionWorker:
         self.lock = Lock()
         self.closed = False
 
+    def start_recovery(self):
+        self.recovery.update(e.aggregate_id for e in self.pipeline.events()
+                             if e.event_type == "V5CaptureRequested")
+
+    def diagnostic(self, message):
+        self.errors = (self.errors + [message])[-10:]
+
+    def backoff(self, table, cid):
+        count = table.get(cid, (0, 0))[0] + 1
+        delay = (1, 4)[count-1] if count < 3 else float("inf")
+        table[cid] = (count, time.monotonic()+delay)
+        if count >= 3:
+            self.diagnostic("Storage retry paused; use Retry storage")
+
     def poll(self):
         if self.closed:
             return
         with self.lock:
             for cid, future in list(self.pending.items()):
-                if future.done():
-                    del self.pending[cid]
-                    try:
-                        future.result()
-                    except Exception as error:
-                        self.errors = (self.errors + [type(error).__name__])[-10:]
-                        self.recovery.add(cid)
-            for cid in tuple(self.recovery):
-                if time.monotonic() < self.recovery_backoff.get(cid, (0, 0))[1]:
+                if not future.done():
                     continue
+                del self.pending[cid]
+                kind = self.kinds.pop(cid, "run")
                 try:
-                    state = self.pipeline.state(cid)
-                    if state in {"RESOLVING", "RENDERING", "VERIFYING"}:
-                        if self.reconstruction:
-                            try:
-                                if self.reconstruction.recover_one(cid):
-                                    self.recovery.remove(cid)
-                                    continue
-                            except (ValueError, KeyError, TypeError) as error:
-                                self.pipeline.transition(cid, "Failed", {"reason": str(error)})
-                                self.recovery.remove(cid)
-                                continue
-                        self.pipeline.retry_or_fail(cid, "Worker interrupted")
-                    elif state in {"REQUESTED", "RETRY_WAIT"}:
-                        count = self.preclaim.get(cid, (0, 0))[0] + 1
-                        deadline = time.monotonic() + ((1, 4)[count-1] if count < 3 else float("inf"))
-                        self.preclaim[cid] = (count, deadline)
-                        if count >= 3:
-                            self.errors = (self.errors + ["Storage retry paused; use Retry storage"])[-10:]
-                    self.recovery.remove(cid)
-                    self.recovery_backoff.pop(cid, None)
-                except (OSError, sqlite3.Error) as error:
-                    count = self.recovery_backoff.get(cid, (0, 0))[0] + 1
-                    delay = (1, 4)[count-1] if count < 3 else float("inf")
-                    self.recovery_backoff[cid] = (count, time.monotonic()+delay)
-                    self.errors = (self.errors + ["Recovery paused: " + type(error).__name__ if count >= 3
-                                                  else type(error).__name__])[-10:]
+                    future.result()
+                    if kind == "recover":
+                        self.recovery.discard(cid)
+                        self.recovery_backoff.pop(cid, None)
+                except Exception as error:
+                    self.diagnostic(type(error).__name__)
+                    if kind == "recover":
+                        self.recovery.add(cid)
+                        self.backoff(self.recovery_backoff, cid)
+                    else:
+                        try:
+                            state = self.pipeline.state(cid)
+                            if state in {"RESOLVING", "RENDERING", "VERIFYING"}:
+                                self.recovery.add(cid)
+                            elif state in {"REQUESTED", "RETRY_WAIT"}:
+                                self.backoff(self.preclaim, cid)
+                        except (OSError, sqlite3.Error):
+                            self.recovery.add(cid)
             if self.pending:
                 return
             try:
+                for cid in sorted(self.recovery):
+                    if time.monotonic() < self.recovery_backoff.get(cid, (0, 0))[1]:
+                        continue
+                    self.kinds[cid] = "recover"
+                    self.pending[cid] = self.pool.submit(self.recover_capture, cid)
+                    return
                 for event in self.pipeline.events():
                     cid = event.aggregate_id
-                    if time.monotonic() < self.preclaim.get(cid, (0, 0))[1]:
+                    if cid in self.recovery or time.monotonic() < self.preclaim.get(cid, (0, 0))[1]:
                         continue
                     if event.event_type == "V5ReconstructionRequested" and self.pipeline.ready(cid):
+                        self.kinds[cid] = "run"
                         self.pending[cid] = self.pool.submit(self.run, cid)
                         break
             except (OSError, sqlite3.Error) as error:
-                self.errors = (self.errors + [type(error).__name__])[-10:]
+                self.diagnostic(type(error).__name__)
+
+    def recover_capture(self, cid):
+        if self.pipeline.state(cid) in {"RESOLVING", "RENDERING", "VERIFYING"}:
+            try:
+                if self.reconstruction and self.reconstruction.recover_one(cid):
+                    return
+                self.pipeline.retry_or_fail(cid, "Interrupted reconstruction")
+            except (ValueError, KeyError, TypeError) as error:
+                self.pipeline.transition(cid, "Failed", {"reason": str(error)})
+        self.pipeline.materialize(cid)
 
     def retry_storage(self):
         with self.lock:

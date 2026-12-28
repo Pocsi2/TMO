@@ -204,10 +204,8 @@ def main():
     pipeline = CapturePipeline(SQLiteEventStore(root / "tmo.sqlite3"), root)
     from tmo.application.v5_reconstruction import SnapshotReconstruction
     reconstruction = SnapshotReconstruction(pipeline)
-    deferred = reconstruction.recover()
-    pipeline.recover(skip=deferred)
     worker = ReconstructionWorker(pipeline, reconstruction=reconstruction)
-    worker.recovery.update(deferred)
+    worker.start_recovery()
     window = FilesystemWorkspace(pipeline, worker)
     window.show()
     return app.exec()

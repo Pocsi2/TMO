@@ -106,6 +106,32 @@ class ReconstructionTests(unittest.TestCase):
         self.assertFalse((folder/"Reconstructed.png").exists())
         self.assertTrue(list(folder.glob(".quarantine-*")))
 
+    def test_recovery_runs_on_bounded_worker_without_blocking_poll(self):
+        from threading import Event, get_ident
+        self.register()
+        cid = self.submit()
+        self.start(cid)
+        entered, release = Event(), Event()
+        caller = get_ident()
+        threads = []
+        def slow_recovery(_):
+            threads.append(get_ident())
+            entered.set()
+            release.wait(5)
+            return False
+        worker = ReconstructionWorker(self.pipeline, reconstruction=self.service)
+        self.addCleanup(lambda: worker.close(wait=True))
+        self.addCleanup(release.set)
+        with patch.object(self.service, "recover_one", side_effect=slow_recovery):
+            worker.start_recovery()
+            worker.poll()
+            self.assertTrue(entered.wait(3))
+            worker.poll()
+            self.assertNotEqual(threads[0], caller)
+            self.assertEqual(len(worker.pending), 1)
+            release.set()
+            worker.pending[cid].result(timeout=5)
+
     def test_schedule_interleaving_does_not_change_job_lineage(self):
         from uuid import uuid4
         from tmo.domain.events import EventEnvelope
