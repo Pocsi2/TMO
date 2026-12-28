@@ -1,0 +1,69 @@
+{
+  "source_commit": "2aa10039436dab52be2375140ee43d36d7a349a1",
+  "production_browser_path": "Source integration tests only",
+  "clean_vm": "NOT_RUN",
+  "commands": [
+    "--smoke",
+    "--verify-failures",
+    "--verify-persistence twice",
+    "--verify-recovery twice"
+  ],
+  "p1": {
+    "status": "PASS",
+    "phase": "CREATED_CLAIM",
+    "projection_digest": "ec127798da3db84cad87d90f5cc03e6b7c66768c491fea47358ad301ad3ffa95",
+    "target_utc": "2026-12-27T19:13:37.024577-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "r1": {
+    "status": "PASS",
+    "phase": "STAGED",
+    "projection_digest": "4defb14b454890553b0986e0ed035ce8730b6bc78e9c5a8a6be63d8cdd4a2769",
+    "target_utc": "2026-12-27T19:13:37.988215-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "finished_at_utc": "2026-12-28T01:13:39.3238054Z",
+  "environment": "Windows 10 Pro 19045 developer host",
+  "executable_sha256": "2CB7AE40E4ECE7D5EEEAFF1DFB500A521C3F1CDB44A4CCB693AEF24823670804",
+  "r2": {
+    "status": "PASS",
+    "phase": "RECOVERED_WITHOUT_REEXECUTION",
+    "projection_digest": "4defb14b454890553b0986e0ed035ce8730b6bc78e9c5a8a6be63d8cdd4a2769",
+    "target_utc": "2026-12-27T19:13:37.988215-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "started_at_utc": "2026-12-28T01:13:27.6381734Z",
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "p2": {
+    "status": "PASS",
+    "phase": "REOPENED_UNCERTAIN",
+    "projection_digest": "ec127798da3db84cad87d90f5cc03e6b7c66768c491fea47358ad301ad3ffa95",
+    "target_utc": "2026-12-27T19:13:37.024577-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "failures": {
+    "status": "PASS",
+    "scope": "local browser and media primitives",
+    "results": {
+      "main_document_denial": 403,
+      "navigation_timeout": "PASS",
+      "local_png": "PASS",
+      "browser_closed": "PASS",
+      "corruption_rejected": "PASS"
+    }
+  }
+}

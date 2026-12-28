@@ -62,3 +62,11 @@ Priority closure steps
 Phase 9 native keyboard, display and Narrator acceptance remains deferred to release under the owner exception. Phase 10 remains IN_PROGRESS.
 
 The [consultant acceptance plan](PHASE_10_CONSULTANT_ACCEPTANCE.md) consolidates the recovery and Windows consultant recommendations into cases and executable VM instructions. No new runtime results or approval were supplied by this consultation.
+
+## Production dispatcher follow-up
+
+Source commit 2aa10039436dab52be2375140ee43d36d7a349a1 adds local real-Chromium dispatcher integration tests and verifies staged provider screenshot integrity alongside the original screenshot in reconciliation. A corrupt staged copy now yields INTEGRITY_FAILURE. The tests use a loopback-only test guard without altering production network policy.
+
+R1, R2, R5 and parts of R7 passed locally through DesktopDispatcher.capture. Tests cover success, persisted reconciliation on reopen, duplicate claim rejection, 403, timeout, connection reset and corruption of either screenshot copy. The tests call the source implementation, and do not establish packaged production capture or full interruption/retry coverage. The existing fence and recovery suite covers additional controlled states.
+
+[Exact-commit regression](PHASE_10_DISPATCHER_REGRESSION.json) passed 183/183. [Frozen build](PHASE_10_DISPATCHER_BUILD.json) passed smoke, failure, persistence and staged-document recovery probes on the developer host. [Resource sample](PHASE_10_DISPATCHER_RESOURCES.json) measures local smoke only. Clean Windows VM, remaining production interruption/authorization cases, target resource and privacy acceptance remain open. Phase 10 remains IN_PROGRESS.

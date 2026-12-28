@@ -1443,3 +1443,7 @@ Phase 10 independent review returned RETURN_FOR_CORRECTION at 8bb3fd4. Use the p
 ### Phase 10 consultant requirements
 
 Follow [the consultant acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md) for production recovery cases R1–R7, clean Windows commands, privacy and resource evidence, and independent closure. Record each case as PASS, FAIL or NOT_RUN with evidence. Phase 10 remains IN_PROGRESS until the gate is satisfied.
+
+### Phase 10 dispatcher validation
+
+The local dispatcher tests now cover real Chromium success, denial, timeout, reset, duplicate protection and both screenshot integrity copies. See the gate for exact-build evidence and remaining clean VM, interruption/retry and privacy/resource checks.
