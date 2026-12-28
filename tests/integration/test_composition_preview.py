@@ -64,3 +64,62 @@ class CompositionPreviewTests(unittest.TestCase):
             self.assertEqual(window.composition_list.count(), 1)
             self.assertFalse(window.composition_image.pixmap().isNull())
             window.close()
+
+    def test_dispatch_recovers_interrupted_creation_before_capture(self):
+        from tmo.application.projection_service import ProjectionService
+        from tmo.gui.dispatcher import DesktopDispatcher
+        with TemporaryDirectory() as directory:
+            store = SQLiteEventStore(Path(directory) / "workspace.sqlite3")
+            now = datetime.now(timezone.utc)
+            request = CaptureRequest.create("https://example.org/", now, now + timedelta(days=3))
+            ProjectionService(store).commit_request(request,
+                evidence_references=("tmc:required", "desktop:physical-capture-opt-in"))
+            compositions = SQLiteCompositionStore(store)
+            self.assertEqual(compositions.composition_ids(), ())
+            dispatcher = DesktopDispatcher(store, directory)
+            try:
+                with patch.object(dispatcher, "capture", side_effect=AssertionError("not due")):
+                    dispatcher.poll()
+                self.assertEqual(len(compositions.composition_ids()), 1)
+                self.assertFalse(dispatcher.jobs)
+            finally:
+                dispatcher.close()
+
+    def test_failed_recovery_blocks_due_dispatch(self):
+        import sqlite3
+        from tmo.application.projection_service import ProjectionService
+        from tmo.gui.dispatcher import DesktopDispatcher
+        with TemporaryDirectory() as directory:
+            store = SQLiteEventStore(Path(directory) / "workspace.sqlite3")
+            now = datetime.now(timezone.utc)
+            request = CaptureRequest.create("https://example.org/", now, now + timedelta(days=3))
+            ProjectionService(store).commit_request(request,
+                evidence_references=("tmc:required", "desktop:physical-capture-opt-in"))
+            dispatcher = DesktopDispatcher(store, directory)
+            class DueClock:
+                def now_utc(self):
+                    return request.target_utc
+            dispatcher.clock = DueClock()
+            try:
+                with patch("tmo.infrastructure.sqlite_composition_store.SQLiteCompositionStore.save",
+                           side_effect=sqlite3.OperationalError("injected")), patch.object(
+                           dispatcher.pool, "submit") as submit:
+                    dispatcher.poll()
+                    submit.assert_not_called()
+                self.assertFalse(dispatcher.jobs)
+                self.assertEqual(SQLiteCompositionStore(store).composition_ids(), ())
+            finally:
+                dispatcher.close()
+
+    def test_workspace_recovers_unfinished_non_opted_in_request(self):
+        from tmo.application.projection_service import ProjectionService
+        with TemporaryDirectory() as directory:
+            store = SQLiteEventStore(Path(directory) / "workspace.sqlite3")
+            now = datetime.now(timezone.utc)
+            request = CaptureRequest.create("https://example.org/", now, now + timedelta(days=3))
+            ProjectionService(store).commit_request(request, evidence_references=("tmc:required",))
+            window = Workspace(store)
+            window.nav.setCurrentRow(len(window.pages)-1)
+            self.assertEqual(window.composition_list.count(), 1)
+            self.assertFalse(window.composition_image.pixmap().isNull())
+            window.close()

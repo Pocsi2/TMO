@@ -312,7 +312,8 @@ class Workspace(QMainWindow):
                 raise ValueError("Enter an HTTP(S) URL without credentials, query or fragment.")
             request = CaptureRequest.create(url, datetime.now(timezone.utc), datetime.fromisoformat(self.target.text().strip()))
             ProjectionService(self.store).commit_request(request, evidence_references=
-                ("desktop:physical-capture-opt-in",) if self.capture_optin.isChecked() else ())
+                ("tmc:required", "desktop:physical-capture-opt-in") if self.capture_optin.isChecked()
+                else ("tmc:required",))
             from tmo.application.composition_service import CompositionService
             composition = CompositionService(self.compositions).create(request)
         except (ValueError, TypeError) as error:
@@ -321,6 +322,10 @@ class Workspace(QMainWindow):
         self.refresh_compositions(composition.composition_id)
 
     def refresh_compositions(self, selected=None):
+        from tmo.application.composition_service import CompositionService
+        failures = CompositionService(self.compositions).recover_pending_projections()
+        if failures:
+            self.composition_image.setText("Some compositions could not be recovered.")
         if selected is None and self.composition_list.currentItem():
             selected = self.composition_list.currentItem().data(Qt.UserRole)
         self.composition_list.blockSignals(True)

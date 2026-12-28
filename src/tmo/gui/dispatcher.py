@@ -55,6 +55,16 @@ class DesktopDispatcher:
             p = self.store.get_projection_for_request(event.aggregate_id)
             if not p or "desktop:physical-capture-opt-in" not in p.evidence_references: continue
             cid = event.aggregate_id
+            if "tmc:required" in p.evidence_references:
+                # A crash may occur after projection commit and before composition save.
+                # Never dispatch until the durable composition has been recovered.
+                import sqlite3
+                from tmo.application.composition_service import CompositionService
+                from tmo.infrastructure.sqlite_composition_store import SQLiteCompositionStore
+                try:
+                    CompositionService(SQLiteCompositionStore(self.store, self.clock)).recover_projection(p)
+                except (ValueError, OSError, sqlite3.Error):
+                    continue
             state = CaptureFence(self.store, self.clock).inspect(cid)["state"]
             if state != "UNCLAIMED": continue
             window = CaptureWindow(p.window_start_utc, p.window_end_utc)

@@ -26,3 +26,26 @@ class CompositionService:
             (MediaNode(uuid5(cid, "future-observation"), DependencyState.PENDING),), ())
         self.store.save(initial)
         return initial
+
+    def recover_projection(self, projection) -> TemporalMediaComposition:
+        """Restore a missing composition from immutable persisted request coordinates."""
+        request = CaptureRequest.create(projection.original_url, projection.temporal_anchor_utc,
+                                        projection.target_utc, request_id=projection.request_id)
+        return self.create(request)
+
+    def recover_pending_projections(self) -> tuple[str, ...]:
+        """Repair interrupted composition creation, without dispatching observations."""
+        import sqlite3
+        failures = []
+        for entry in self.store.store.list_events():
+            event = entry.envelope
+            if event.event_type != "ProjectionGenerated":
+                continue
+            projection = self.store.store.get_projection_for_request(event.aggregate_id)
+            if not projection or "tmc:required" not in projection.evidence_references:
+                continue
+            try:
+                self.recover_projection(projection)
+            except (ValueError, OSError, sqlite3.Error):
+                failures.append(event.aggregate_id)
+        return tuple(failures)
