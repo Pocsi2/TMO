@@ -42,6 +42,8 @@ class SQLiteCompositionStore:
                                     (str(composition.parent_version_id),)).fetchone()
                 if not parent or parent["composition_id"] != str(composition.composition_id):
                     raise CompositionConflict("parent must belong to the same composition")
+                if parent["version"] != latest:
+                    raise CompositionConflict("parent must be the latest version until branching is supported")
                 previous = TemporalMediaComposition.deserialize(parent["document_json"])
                 intent = ("request_id", "source_url", "accepted_at_utc", "target_utc")
                 if any(getattr(previous, key) != getattr(composition, key) for key in intent):
@@ -55,7 +57,19 @@ class SQLiteCompositionStore:
                 1, composition.created_at_utc, {"version_id": str(composition.version_id),
                 "version": composition.version, "sha256": composition.digest}, str(composition.composition_id),
                 causation_id=parent_event, idempotency_key="tmc-version:" + str(composition.version_id))
-            self.store._append_one(db, EventWrite(event), self.store._format_utc(now))
+            predecessors = ()
+            if composition.reconciliation:
+                ref = composition.reconciliation.observation
+                observation = db.execute(
+                    "SELECT event_id, request_id, sha256, captured_at_utc FROM observation_artifacts WHERE observation_id = ?",
+                    (str(ref.observation_id),)).fetchone()
+                from datetime import datetime
+                if (not observation or observation["request_id"] != str(composition.request_id)
+                        or observation["sha256"] != ref.sha256
+                        or datetime.fromisoformat(observation["captured_at_utc"]) != ref.observed_at_utc):
+                    raise CompositionConflict("reconciliation requires a matching persisted observation")
+                predecessors = (UUID(observation["event_id"]),)
+            self.store._append_one(db, EventWrite(event, predecessors), self.store._format_utc(now))
             db.execute("INSERT INTO temporal_media_versions VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                 (str(composition.version_id), str(composition.composition_id), composition.version,
                  str(composition.parent_version_id) if composition.parent_version_id else None,

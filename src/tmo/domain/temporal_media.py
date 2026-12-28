@@ -135,6 +135,7 @@ class TemporalMediaComposition:
     state: CompositionState
     nodes: tuple[MediaNode, ...]
     dependencies: tuple[MediaDependency, ...]
+    reconciliation: CompositionReconciliation | None = None
 
     def __post_init__(self):
         for field in ("composition_id", "version_id", "request_id"):
@@ -163,6 +164,19 @@ class TemporalMediaComposition:
             raise ValueError("immutable dependencies required")
         if len({n.node_id for n in self.nodes}) != len(self.nodes) or len(set(self.dependencies)) != len(self.dependencies):
             raise ValueError("duplicate nodes or dependencies")
+        if self.state == CompositionState.PROJECTED and self.reconciliation is not None:
+            raise ValueError("projected versions cannot claim reconciliation")
+        if self.state == CompositionState.RECONCILED:
+            binding = self.reconciliation
+            if (not isinstance(binding, CompositionReconciliation) or
+                    binding.original_version_id != self.parent_version_id or
+                    binding.reconciled_version_id != self.version_id):
+                raise ValueError("reconciled versions require a binding to their parent and observation")
+            if any(n.state == DependencyState.PENDING for n in self.nodes):
+                raise ValueError("reconciled versions cannot contain pending dependencies")
+            if not any(n.reference and n.reference.sha256 == binding.observation.sha256 and
+                       n.reference.observed_at_utc == binding.observation.observed_at_utc for n in self.nodes):
+                raise ValueError("reconciliation must reference matching observed media")
         for node in self.nodes:
             if node.reference and node.reference.observed_at_utc and node.reference.observed_at_utc > self.created_at_utc:
                 raise ValueError("a version cannot contain evidence from its future")
@@ -201,6 +215,12 @@ class TemporalMediaComposition:
             **{key: getattr(self, key).isoformat() if getattr(self, key) else None for key in
                ("accepted_at_utc", "target_utc", "created_at_utc", "valid_from_utc", "valid_until_utc")},
             "state": self.state.value,
+            "reconciliation": None if self.reconciliation is None else {
+                "original_version_id": str(self.reconciliation.original_version_id),
+                "reconciled_version_id": str(self.reconciliation.reconciled_version_id),
+                "observation": {"observation_id": str(self.reconciliation.observation.observation_id),
+                    "observed_at_utc": self.reconciliation.observation.observed_at_utc.isoformat(),
+                    "sha256": self.reconciliation.observation.sha256}},
             "nodes": [{"node_id": str(n.node_id), "state": n.state.value, "reference": ref(n.reference)}
                       for n in sorted(self.nodes, key=lambda n: str(n.node_id))],
             "dependencies": [{"prerequisite": str(e.prerequisite), "dependent": str(e.dependent)}
@@ -221,6 +241,12 @@ class TemporalMediaComposition:
         for key in ("accepted_at_utc", "target_utc", "created_at_utc", "valid_from_utc", "valid_until_utc"):
             data[key] = datetime.fromisoformat(data[key]) if data[key] else None
         data["state"] = CompositionState(data["state"])
+        binding = data.get("reconciliation")
+        if binding:
+            observation = binding["observation"]
+            data["reconciliation"] = CompositionReconciliation(UUID(binding["original_version_id"]),
+                UUID(binding["reconciled_version_id"]), ObservationReference(UUID(observation["observation_id"]),
+                datetime.fromisoformat(observation["observed_at_utc"]), observation["sha256"]))
         nodes = []
         for item in data["nodes"]:
             r = item["reference"]

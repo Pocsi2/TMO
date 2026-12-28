@@ -133,3 +133,44 @@ class TemporalMediaTests(unittest.TestCase):
         reference = MediaReference(uuid4(), "media/a.png", "a" * 64, "capture:1", first.target_utc)
         with self.assertRaises(ValueError):
             replace(first, nodes=(MediaNode(uuid4(), D.OBSERVED, reference),))
+
+    def test_reconciliation_requires_evidence_and_latest_parent(self):
+        from tmo.domain.temporal_media import CompositionReconciliation, ObservationReference
+        first = composition()
+        with self.assertRaises(ValueError):
+            replace(first, version_id=uuid4(), version=2, parent_version_id=first.version_id, state=S.RECONCILED)
+        second_id = uuid4()
+        observation = ObservationReference(uuid4(), first.target_utc, "a" * 64)
+        binding = CompositionReconciliation(first.version_id, second_id, observation)
+        reference = MediaReference(uuid4(), "media/a.png", "a" * 64, "capture:1", first.target_utc)
+        second = replace(first, version_id=second_id, version=2, parent_version_id=first.version_id,
+                         created_at_utc=first.target_utc, state=S.RECONCILED,
+                         nodes=(MediaNode(uuid4(), D.OBSERVED, reference),), reconciliation=binding)
+        self.assertEqual(TemporalMediaComposition.deserialize(second.serialize()), second)
+        with self.assertRaises(ValueError):
+            replace(second, nodes=first.nodes)
+        with tempfile.TemporaryDirectory() as folder:
+            store = SQLiteCompositionStore(SQLiteEventStore(Path(folder) / "test.sqlite3", Clock()), Clock())
+            store.save(first)
+            with self.assertRaises(CompositionConflict):
+                store.save(second)
+            from tmo.domain.events import EventEnvelope, MediaMetadata
+            from tmo.domain.observation import ObservationArtifact
+            events = store.store
+            observed = ObservationArtifact(observation.observation_id, str(first.request_id), "attempt-1",
+                first.source_url, first.source_url, first.target_utc, first.target_utc, first.target_utc,
+                "test browser", 1280, 800, 1280, 800, "PNG", 40, "a" * 64, "media/a.png")
+            verified = EventEnvelope(uuid4(), "MediaVerified", str(first.request_id), 1, first.target_utc,
+                {"attempt_id": "attempt-1", "sha256": "a" * 64, "verified_size": 40, "verification_result": "PASS"},
+                str(first.request_id))
+            events.append(verified, media=MediaMetadata(str(first.request_id), "attempt-1", "media/a.png",
+                                                       40, "a" * 64, first.target_utc))
+            completed = EventEnvelope(uuid4(), "CaptureCompleted", str(first.request_id), 1, first.target_utc,
+                                      observed.to_payload(), str(first.request_id))
+            events.append(completed, causal_predecessors=(verified.event_id,), observation=observed)
+            store.save(second)
+            self.assertIn(completed.event_id, events.list_events()[-1].causal_predecessors)
+            stale = replace(first, version_id=uuid4(), version=3, parent_version_id=first.version_id)
+            with self.assertRaises(CompositionConflict):
+                store.save(stale)
+            self.assertEqual(len(store.versions(first.composition_id)), 2)
