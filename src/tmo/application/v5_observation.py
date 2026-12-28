@@ -76,6 +76,8 @@ class ObservationService:
     def _dispatch(self, cid, *, recover=False):
         request_event = self.request(cid)
         p = request_event.payload
+        if not self.pipeline.observation_authorized(cid):
+            return
         claim = self.latest(cid, "V5CaptureClaimed")
         terminal = self.latest(cid, "V5ObservationCompleted", "V5ObservationFailed",
                                "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed")
@@ -114,10 +116,6 @@ class ObservationService:
             return
         if not window.contains(now):
             self.append(cid, "V5ObservationFailed", {"reason": "Capture window closed"}, due, "v5:observation:failed")
-            return
-        if not p.get("observation_authorized", False):
-            self.append(cid, "V5ObservationBlocked", {"reason": "Public-origin observation not authorized"},
-                        due, "v5:observation:blocked")
             return
         fence_state = self.fence.inspect(cid)["state"]
         if fence_state != "UNCLAIMED":
@@ -396,6 +394,8 @@ class ObservationWorker:
             cid = event.aggregate_id
             if time.monotonic() < self.backoff.get(cid, (0, 0))[1]:
                 continue
+            if not self.pipeline.observation_authorized(cid):
+                continue
             history = self.pipeline.events(cid)
             kinds = {e.event_type for e in history}
             terminal = kinds & {"V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain",
@@ -407,7 +407,7 @@ class ObservationWorker:
             if ("V5ObservationCompleted" in kinds and "V5Reconciled" not in kinds
                     and "V5ReconciliationFailed" not in kinds):
                 state = self.pipeline.state(cid)
-                if state in {"RECONSTRUCTED", "BLOCKED", "FAILED"} and (
+                if state in {"RECONSTRUCTED", "BLOCKED", "FAILED", "NOT_REQUESTED"} and (
                         "V5ObservedOnly" not in kinds or state == "RECONSTRUCTED"):
                     self.current = cid
                     self.future = self.pool.submit(self.service.reconcile, cid)

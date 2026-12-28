@@ -48,6 +48,9 @@ class FilesystemWorkspace(QMainWindow):
         self.capture_optin = QCheckBox("Authorize public-origin browser observation at target")
         self.capture_optin.setChecked(False)
         layout.addWidget(self.capture_optin)
+        self.reconstruction_optin = QCheckBox("Request immediate reconstruction when a trusted target snapshot exists")
+        self.reconstruction_optin.setChecked(False)
+        layout.addWidget(self.reconstruction_optin)
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
         self.retry_storage.clicked.connect(self.retry_workers)
@@ -56,6 +59,9 @@ class FilesystemWorkspace(QMainWindow):
         self.revalidate = QPushButton("Revalidate blocked capture")
         self.revalidate.clicked.connect(self.revalidate_selected)
         actions.addWidget(self.revalidate)
+        self.authorize = QPushButton("Authorize selected observation")
+        self.authorize.clicked.connect(self.authorize_selected)
+        actions.addWidget(self.authorize)
         actions.addStretch()
         layout.addLayout(actions)
         captures = pipeline.root / "captures"
@@ -93,7 +99,8 @@ class FilesystemWorkspace(QMainWindow):
     def submit(self):
         try:
             cid = self.pipeline.submit(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()),
-                                       authorize_observation=self.capture_optin.isChecked())
+                                       authorize_observation=self.capture_optin.isChecked(),
+                                       request_reconstruction=self.reconstruction_optin.isChecked())
             folder = self.pipeline.materialize(cid)
             index = self.model.index(str(folder))
             self.tree.setCurrentIndex(index)
@@ -107,6 +114,34 @@ class FilesystemWorkspace(QMainWindow):
             self.worker.retry_storage()
         if self.observer:
             self.observer.retry_storage()
+
+    def authorize_selected(self):
+        index = self.tree.currentIndex()
+        if not index.isValid():
+            return
+        path = Path(self.model.filePath(index)).resolve()
+        folder = path if path.is_dir() else path.parent
+        try:
+            while folder.is_relative_to(self.pipeline.root / "captures") and not (folder / "request.json").exists():
+                folder = folder.parent
+            cid = str(__import__("uuid").UUID(folder.name))
+            events = self.pipeline.events(cid)
+            if not events or self.pipeline.folder(cid, datetime.fromisoformat(
+                    events[0].payload["requested_at_utc"])).resolve() != folder:
+                raise ValueError("Select a capture folder")
+            request = events[0].payload
+            if self.pipeline.observation_authorized(cid):
+                self.statusBar().showMessage("Observation already authorized")
+                return
+            answer = QMessageBox.question(self, "Authorize browser observation",
+                "Authorize a browser screenshot of " + request["url"] + " at " + request["target_utc"] + "?",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if answer == QMessageBox.Yes:
+                self.pipeline.authorize_observation(cid, operator_confirmed=True)
+                self.select_file(index)
+                self.statusBar().showMessage("Observation authorized")
+        except (ValueError, OSError, sqlite3.Error) as error:
+            self.statusBar().showMessage("Authorization unavailable: " + str(error))
 
     def revalidate_selected(self):
         index = self.tree.currentIndex()

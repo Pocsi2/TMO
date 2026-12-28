@@ -44,7 +44,12 @@ class LiveTemporalFixtureTests(unittest.TestCase):
                 expected_sha256=snapshot.sha256, version="static-fixture-v1", operator="fixture-operator",
                 provenance="Controlled immutable local HTTP fixture, captured before target",
                 viewport=(1280, 800))
-            cid = pipeline.submit(url, target, authorize_observation=True)
+            cid = pipeline.submit(url, target)
+            original_request = pipeline.events(cid)[0]
+            pipeline.authorize_observation(cid, operator_confirmed=True)
+            pipeline = CapturePipeline(SQLiteEventStore(root/"tmo.sqlite3"), root)
+            self.assertEqual(pipeline.events(cid)[0], original_request)
+            reconstruction = SnapshotReconstruction(pipeline)
             pipeline.transition(cid, "Resolving")
             reconstruction.perform(cid)
             self.assertEqual(pipeline.state(cid), "RECONSTRUCTED")
@@ -58,9 +63,19 @@ class LiveTemporalFixtureTests(unittest.TestCase):
                 calls.append(1)
                 return _LocalFixtureCapture(MediaStore(root/"media"), server.server_port)
             observation = ObservationService(pipeline, factory)
+            worker = ObservationWorker(pipeline, observation)
+            try:
+                deadline = time.monotonic() + 30
+                while time.monotonic() < deadline:
+                    worker.poll()
+                    kinds = {event.event_type for event in pipeline.events(cid)}
+                    if "V5Reconciled" in kinds:
+                        break
+                    time.sleep(.05)
+                self.assertIn("V5Reconciled", kinds, worker.errors)
+            finally:
+                worker.close(wait=True)
             observation.dispatch(cid)
-            observation.dispatch(cid)
-            observation.reconcile(cid)
             observation.reconcile(cid)
             self.assertEqual(len(calls), 1)
             self.assertEqual((folder/"Reconstructed.png").read_bytes(), original)

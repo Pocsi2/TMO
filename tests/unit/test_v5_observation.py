@@ -38,7 +38,16 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.service.dispatch(cid)
         self.service.dispatch(cid)
         self.factory.assert_not_called()
-        self.assertIsNotNone(self.service.latest(cid, "V5ObservationBlocked"))
+        self.assertIsNone(self.service.latest(cid, "V5CaptureDue", "V5CaptureClaimed"))
+        folder = self.service.folder(cid)
+        import json
+        manifest = json.loads((folder/"manifest.json").read_text())
+        self.assertEqual(manifest["observation"], "AWAITING_AUTHORIZATION")
+        self.assertEqual(manifest["artifacts"], {})
+        restored = CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root, self.clock)
+        self.assertFalse(restored.observation_authorized(cid))
+        with self.assertRaises(ValueError):
+            restored.authorize_observation(cid, operator_confirmed=True)
 
     def test_claim_restart_uncertain_no_repeat(self):
         cid = self.create_due(True)

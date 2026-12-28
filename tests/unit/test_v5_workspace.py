@@ -58,7 +58,7 @@ class V5PipelineTests(unittest.TestCase):
         clock = Clock()
         pipeline = CapturePipeline(self.pipeline.store, self.root, clock)
         target = clock.instant + timedelta(seconds=60)
-        cid = pipeline.submit("https://example.org/", target)
+        cid = pipeline.submit("https://example.org/", target, authorize_observation=True)
         pipeline.poll_schedule()
         clock.instant = target
         pipeline.poll_schedule()
