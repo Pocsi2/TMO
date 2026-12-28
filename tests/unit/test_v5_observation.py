@@ -42,7 +42,7 @@ class ObservationLifecycleTests(unittest.TestCase):
         folder = self.service.folder(cid)
         import json
         manifest = json.loads((folder/"manifest.json").read_text())
-        self.assertEqual(manifest["observation"], "AWAITING_AUTHORIZATION")
+        self.assertEqual(manifest["observation"], "AUTHORIZATION_EXPIRED")
         self.assertEqual(manifest["artifacts"], {})
         restored = CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root, self.clock)
         self.assertFalse(restored.observation_authorized(cid))

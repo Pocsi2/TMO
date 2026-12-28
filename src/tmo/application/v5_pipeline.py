@@ -145,10 +145,18 @@ class CapturePipeline:
             "V5CaptureClaimed": "CAPTURING", "V5CaptureStarted": "CAPTURING",
             "V5ObservationCompleted": "OBSERVED", "V5ObservationFailed": "FAILED",
             "V5ObservationUncertain": "FAILED", "V5ObservationBlocked": "FAILED"}
-        observation = (next((observation_states[e.event_type] for e in reversed(events)
-                             if e.event_type in observation_states), "SCHEDULED")
-                       if authorized else "AWAITING_AUTHORIZATION")
-        scheduled = next((e for e in reversed(events) if e.event_type == "V5CaptureScheduled"), None)
+        if authorized:
+            observation = next((observation_states[e.event_type] for e in reversed(events)
+                                if e.event_type in observation_states), "SCHEDULED")
+        elif any(e.event_type == "V5ObservationBlocked" for e in events):
+            observation = "FAILED"
+        elif self.clock.now_utc() >= datetime.fromisoformat(p["target_utc"]):
+            observation = "AUTHORIZATION_EXPIRED"
+        else:
+            observation = "AWAITING_AUTHORIZATION"
+        scheduled = next((e for e in reversed(events) if e.event_type == "V5ObservationAuthorized"), None)
+        if scheduled is None and authorized:
+            scheduled = next((e for e in reversed(events) if e.event_type == "V5CaptureScheduled"), None)
         observed = artifacts.get("Observed.png", {})
         rec = next((e for e in reversed(events) if e.event_type in
                     {"V5Reconciled", "V5ReconciliationFailed"}), None)
@@ -290,9 +298,16 @@ class CapturePipeline:
         events = self.events()
         for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
             cid = requested.aggregate_id
-            if not self.observation_authorized(cid):
-                continue
             history = [e for e in events if e.aggregate_id == cid]
+            if not self.observation_authorized(cid):
+                if (self.clock.now_utc() >= datetime.fromisoformat(requested.payload["target_utc"])
+                        and not any(e.event_type == "V5ObservationAuthorizationExpired" for e in history)):
+                    event = EventEnvelope(uuid4(), "V5ObservationAuthorizationExpired", cid, 1,
+                        self.clock.now_utc(), {"target_utc": requested.payload["target_utc"]}, cid,
+                        requested.event_id, "v5:observation:authorization-expired")
+                    self.store.append(event)
+                    self.materialize(cid)
+                continue
             if any(e.event_type in {"V5CaptureMissed", "V5CaptureClaimed", "V5ObservationBlocked",
                     "V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain"} for e in history):
                 continue

@@ -48,7 +48,7 @@ class IncidentCorrectionTests(unittest.TestCase):
         self.assertIsNone(worker.future)
         factory.assert_not_called()
         doc = self.manifest(restored, cid)
-        self.assertEqual(doc["observation"], "AWAITING_AUTHORIZATION")
+        self.assertEqual(doc["observation"], "AUTHORIZATION_EXPIRED")
         self.assertEqual(doc["artifacts"], {})
         self.assertEqual(doc["reconciliation"], "NOT_READY")
         self.assertFalse(any(e.event_type == "V5CaptureDue" for e in restored.events(cid)))
@@ -80,6 +80,21 @@ class IncidentCorrectionTests(unittest.TestCase):
         self.clock.instant = self.target
         self.pipeline.poll_schedule()
         self.assertTrue(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(cid)))
+
+    def test_legacy_schedule_does_not_imply_consent(self):
+        from uuid import uuid4
+        from tmo.domain.events import EventEnvelope
+        cid = self.pipeline.submit(self.url, self.target)
+        request = self.pipeline.events(cid)[0]
+        legacy = EventEnvelope(uuid4(), "V5CaptureScheduled", cid, 1, self.clock.now_utc(),
+                               {"target_utc": self.target.isoformat()}, cid, request.event_id, "legacy:scheduled")
+        self.pipeline.store.append(legacy)
+        self.assertEqual(self.manifest(self.pipeline, cid)["observation"], "AWAITING_AUTHORIZATION")
+        self.clock.instant += timedelta(seconds=10)
+        self.pipeline.authorize_observation(cid, operator_confirmed=True)
+        doc = self.manifest(self.pipeline, cid)
+        self.assertEqual(doc["observation_details"]["scheduled_at_utc"], self.clock.instant.isoformat())
+        self.assertEqual(self.pipeline.events(cid)[0], request)
 
     def test_optional_reconstruction_can_be_requested_later(self):
         cid = self.pipeline.submit(self.url, self.target, request_reconstruction=False)
