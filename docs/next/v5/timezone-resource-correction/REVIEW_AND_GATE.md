@@ -13,3 +13,6 @@ An earlier run found a zero-horizon compatibility error. The original inclusive 
 Corrective technical gate: PASS for the tested scope. Product Owner progression remains pending.
 Implementation commit: `cebd2ad656aa04e1e3b662c3a42a8a0e43937122`.
 
+
+
+Windows package built successfully from a clean tree. [Build manifest](WINDOWS_BUILD_MANIFEST.json) and [packaged smoke](WINDOWS_PACKAGED_SMOKE.json) record the results. The packaged smoke covers Qt, persistence, the snapshot path and bundled Chromium. The real URL test was performed from source.
