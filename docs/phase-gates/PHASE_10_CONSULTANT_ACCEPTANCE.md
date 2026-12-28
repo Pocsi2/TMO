@@ -84,3 +84,9 @@ Three independent AI consultative reviews covered recovery, Windows packaging an
 ### Final sequence
 
 Complete local R3/R4/R6/R7 and privacy assertions, then clean VM and target resource measurements. Run frozen smoke and full regression for the exact committed source and executable hash. Submit evidence to a distinct technical reviewer and record the decision. Record Project Owner approval separately. Phase 9 native acceptance remains deferred to release under the owner exception.
+
+### Recovery reviewer implementation findings
+
+DesktopDispatcher.authorize_recovery uses FactualCaptureWorkflow directly and reconciles without artifact_store. Verify the post-retry artifact and lineage end to end. The provider fence marks non-status AccessFailure UNCERTAIN, including DNS, while capture.py's own fence can classify DNS as FAILED. Verify both paths and preserve conservative handling for uncertain execution. R2 assertions should inspect persisted AccessFailureClassified category, status and sanitized endpoint after reopening, alongside forensic redaction. Current timeout/reset tests only assert failure state and forensic event presence.
+
+The privacy reviewer ran `PYTHONPATH=src;tests python -m unittest unit.test_forensic_privacy integration.test_access_resilience` with 5/5 passing. This covers source tests only. Packaged ACL and target-machine privacy acceptance remain open.
