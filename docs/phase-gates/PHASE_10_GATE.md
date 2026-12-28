@@ -1,6 +1,6 @@
 # Phase 10 — Windows executable
 
-Status IN_PROGRESS. Project Owner authorized packaging while Phase 9 native acceptance and independent approval remain pending. This sequencing exception does not certify Phase 9 or the release.
+Status PENDING_REVIEW. Project Owner authorized packaging while Phase 9 native acceptance and independent approval remain pending. This sequencing exception does not certify Phase 9 or the release.
 
 ## Packaging
 
@@ -126,3 +126,9 @@ The Project Owner responded “Vale, avancemos” to the proposal to accept a 4 
 [Contained smoke](PHASE_10_FINAL_CONTAINED_SMOKE.json) and [contained source capture](PHASE_10_FINAL_CONTAINED_CAPTURE.json) passed. The process is created suspended, assigned to the 4 GiB job, then resumed. Positive peak commit and zero active processes are required for PASS. Capture peak committed memory was 242393088 bytes, CPU 3.0 s and sampled temporary disk peak 307135 bytes at 100 ms. The disk figure is a sampled temporary-directory peak, including test overhead. The capture runs from source on the developer host. The scope does not establish 4 GB total-system compatibility.
 
 [Regression](PHASE_10_SCOPE_REGRESSION.json) passed 189/189 at the clean source commit. Packaged privacy probe passed on the rebuilt executable. Clean Windows remains waived and untested. Submit the revised gate to the distinct technical reviewer, then record owner closure separately. Phase 10 remains IN_PROGRESS pending approval.
+
+## Independent technical approval
+
+Reviewed commit fa974a8648a8552bb2364cd3c2e54966d7b29ffb. Independent AI technical reviewer returned APPROVED for the revised Phase 10 scope. The reviewer verified suspended assignment, positive job peak, zero active processes, CPU and disk accounting, clean-source build manifest and hash, and 189/189 regression. The reviewer independently ran the packaged privacy probe successfully. This is a distinct AI technical review, with no human technical signoff claimed.
+
+Phase 10 is PENDING_REVIEW for separate Project Owner closure. Clean Windows is WAIVED / NOT_RUN. Total-system 4 GB compatibility remains unverified. Do not advance to Phase 11 until the owner closure decision is recorded.
