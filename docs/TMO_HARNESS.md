@@ -1407,3 +1407,7 @@ Measure cold startup, idle and peak capture working set, CPU, disk growth and sh
 ### Gate
 
 Run full regression and frozen smoke after corrections. Record exact commands, timestamps, executable hash, results, environment, limitations and independent review. Mark unavailable clean-machine or hardware checks NOT_RUN. Phase 10 PASS requires evidence and recorded approval. Phase 11 retains deferred Phase 9 native accessibility acceptance.
+
+### Packaged validation follow-up
+
+The packaged local smoke, copied-distribution smoke, two-process projection and uncertain-claim persistence check, sampled process-tree resource measurement, and 178-test regression passed. Evidence and limitations are recorded in the Phase 10 gate. The claim test does not execute a physical capture. Clean Windows VM validation, packaged failure/recovery, remaining resource measurements and independent review remain open. Retain IN_PROGRESS and carry Phase 9 native acceptance into release certification.

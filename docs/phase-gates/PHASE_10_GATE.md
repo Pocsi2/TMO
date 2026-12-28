@@ -17,3 +17,15 @@ Verify startup on a clean Windows machine without Python, persistent data and re
 ## Independent review
 
 Reviewer /root/phase10_reviewer returned RETURN_FOR_CORRECTION at 74695fe. Frozen smoke passed with external browser cache disabled. Clean-machine, persistence, cleanup, recovery and resource evidence remain pending. The Harness and DevGuide define the verification sequence.
+
+## Packaged validation follow-up — 2026-12-28
+
+Environment: Windows 10 build 19045, Python 3.14.11 for build and test tooling, SQLite 3.50.4. Baseline commit f8f7397241c982caf70a6fcd31a1eee2dd98d64b with working-tree changes to the packaged validation entry point. Executable SHA-256 d751dd13de32295011b55a9986335ea3adc386c677d44ea0e1c09ae53ba6fc86.
+
+- Built with `python scripts/build_tmo_windows.py`. [Packaged validation](PHASE_10_PACKAGED_VALIDATION.json) records frozen Qt, SQLite and Chromium local PNG smoke, and two separate executable invocations reopening the same database. Projection digest and target matched. The second invocation rejected a duplicate claim and retained EXECUTION_UNCERTAIN. This is a controlled claim test, without a physical capture.
+- [Portable smoke](PHASE_10_PORTABLE_SMOKE.json) passed from a copied distribution with the external Playwright browser cache path disabled. The developer machine still supplied Windows dependencies.
+- [Resource measurement](PHASE_10_RESOURCE_MEASUREMENT.json) ran `python scripts/measure_tmo_packaged.py dist/TMO/TMO.exe docs/phase-gates/PHASE_10_RESOURCE_MEASUREMENT.json`. Local smoke took 2.82 seconds, sampled tree RSS peaked at 360873984 bytes, sampled CPU 2.58 seconds. RSS may double-count shared memory and sampling may miss peaks. [Smoke output](PHASE_10_RESOURCE_MEASUREMENT.smoke.json). Bundled processes remaining after the separate packaged validation run were zero.
+- [Regression](PHASE_10_REGRESSION.json) ran `python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_10_REGRESSION.json` with 178/178 passing, no skips. The report records the working tree and baseline commit.
+- Clean Windows VM without Python, packaged capture failure and full recovery lifecycle, idle/disk/shutdown measurements, and a new independent review remain NOT_RUN or pending. No external capture was used. Phase 10 remains IN_PROGRESS. Phase 9 native accessibility acceptance remains deferred under the recorded owner exception.
+
+Next action: validate the complete distribution on a clean Windows VM, exercise controlled packaged failure/recovery and record remaining measurements, then request independent technical review. Release certification also requires the deferred native accessibility checks.

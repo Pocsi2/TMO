@@ -174,3 +174,7 @@ Phase 9 IN_PROGRESS. PySide6 workspace and local projection submission are avail
 ## Phase 10 owner sequencing exception
 
 The Project Owner authorized Phase 10 packaging while Phase 9 native acceptance and independent approval remain pending. Phase 9 remains IN_PROGRESS. Carry its outstanding checks into release certification. Initial Windows onedir build and frozen Chromium/SQLite/Qt smoke passed. See the Phase 10 gate.
+
+### Phase 10 packaged validation follow-up
+
+Frozen and copied-distribution smoke, two-process persistence and duplicate-claim protection, sampled resources, and 178 regression tests passed. See the Phase 10 gate for evidence and limitations. Clean Windows validation, packaged failure/recovery and independent review remain open.

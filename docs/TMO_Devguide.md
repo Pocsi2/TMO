@@ -1418,3 +1418,7 @@ Measure cold startup, idle and peak capture working set, CPU, disk growth and sh
 ### Gate
 
 Run full regression and frozen smoke after corrections. Record exact commands, timestamps, executable hash, results, environment, limitations and independent review. Mark unavailable clean-machine or hardware checks NOT_RUN. Phase 10 PASS requires evidence and recorded approval. Phase 11 retains deferred Phase 9 native accessibility acceptance.
+
+### Phase 10 packaged validation follow-up
+
+The Windows frozen executable passed local smoke, copied-distribution smoke and a two-process persistence/duplicate-claim check. See the Phase 10 gate for evidence. Clean Windows VM validation and independent review remain open.
