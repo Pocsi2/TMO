@@ -7,3 +7,5 @@ The reconstruction adapter returns complete verified target inputs or a blocked 
 SQLite owns request identity, immutable target, events, job state, artifact references and version links. Files own original image bytes. The manifest records provenance and hashes. Existing event causality is retained; use dependency edges only for actual required inputs. No broker, new graph framework or renderer dependency.
 
 The existing v1–3 composition cards and branches remain historical. They do not satisfy the v5 complete-image contract. Reuse tested storage and event mechanisms where compatible. Do not migrate or relabel cards as screenshots.
+
+The input contract fixes image and worker limits. The event contract fixes admission and retry bounds. The filesystem contract defines recovery across the filesystem/SQLite commit boundary. These limits are initial engineering defaults subject to measured Phase 5 validation.
