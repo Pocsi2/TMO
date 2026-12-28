@@ -175,7 +175,7 @@ class V5GuiTests(unittest.TestCase):
             window = FilesystemWorkspace(pipeline)
             window.url.setText("https://example.org/")
             window.target.setText((datetime.now(timezone.utc)+timedelta(days=2)).isoformat())
-            window.submit()
+            window.save_draft()
             app.processEvents()
             ids = pipeline.recover()
             self.assertEqual(len(ids), 1)

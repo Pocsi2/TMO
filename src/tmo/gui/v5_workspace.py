@@ -37,7 +37,7 @@ class FilesystemWorkspace(QMainWindow):
         self.url.setAccessibleName("Capture URL")
         self.target = QLineEdit((pipeline.clock.now_utc()+timedelta(days=1)).isoformat(timespec="seconds"))
         self.target.setAccessibleName("Target timestamp with timezone")
-        submit = QPushButton("Create capture")
+        submit = QPushButton("PROGRAMAR CAPTURA")
         submit.clicked.connect(self.submit)
         form.addWidget(QLabel("URL"))
         form.addWidget(self.url, 3)
@@ -45,9 +45,9 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
-        self.capture_optin = QCheckBox("Authorize public-origin browser observation at target")
-        self.capture_optin.setChecked(False)
-        layout.addWidget(self.capture_optin)
+        self.draft = QPushButton("Guardar borrador")
+        self.draft.clicked.connect(self.save_draft)
+        layout.addWidget(self.draft)
         self.reconstruction_optin = QCheckBox("Request immediate reconstruction when a trusted target snapshot exists")
         self.reconstruction_optin.setChecked(False)
         layout.addWidget(self.reconstruction_optin)
@@ -62,6 +62,12 @@ class FilesystemWorkspace(QMainWindow):
         self.authorize = QPushButton("Authorize selected observation")
         self.authorize.clicked.connect(self.authorize_selected)
         actions.addWidget(self.authorize)
+        self.retry_schedule = QPushButton("Reintentar programación")
+        self.retry_schedule.clicked.connect(self.retry_selected_schedule)
+        actions.addWidget(self.retry_schedule)
+        self.cancel = QPushButton("Cancelar captura")
+        self.cancel.clicked.connect(self.cancel_selected)
+        actions.addWidget(self.cancel)
         actions.addStretch()
         layout.addLayout(actions)
         captures = pipeline.root / "captures"
@@ -78,6 +84,9 @@ class FilesystemWorkspace(QMainWindow):
         splitter.addWidget(self.tree)
         right = QWidget()
         panel = QVBoxLayout(right)
+        self.status = QLabel("Seleccione una captura")
+        self.status.setAccessibleName("Estado de captura")
+        panel.addWidget(self.status)
         self.details = QTextEdit()
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
@@ -97,17 +106,77 @@ class FilesystemWorkspace(QMainWindow):
         self.timer.start(500)
 
     def submit(self):
+        """Primary action requires explicit consent for the displayed URL and target."""
         try:
-            cid = self.pipeline.submit(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()),
-                                       authorize_observation=self.capture_optin.isChecked(),
-                                       request_reconstruction=self.reconstruction_optin.isChecked())
-            folder = self.pipeline.materialize(cid)
-            index = self.model.index(str(folder))
-            self.tree.setCurrentIndex(index)
-            self.tree.scrollTo(index)
+            url = self.url.text().strip()
+            target = datetime.fromisoformat(self.target.text().strip())
+            if not url or target.tzinfo is None:
+                raise ValueError("Ingrese una URL y una fecha con zona horaria")
+            answer = QMessageBox.question(self, "Autorizar captura futura",
+                "TMO navegará a " + url + " y capturará su contenido en " + target.isoformat() +
+                ". ¿Autoriza programar esta captura y conservar la imagen localmente?",
+                QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if answer != QMessageBox.Yes:
+                return
+            self.create_request(url, target, authorized=True)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            QMessageBox.warning(self, "No se pudo programar", str(error))
+
+    def save_draft(self):
+        try:
+            self.create_request(self.url.text().strip(), datetime.fromisoformat(self.target.text().strip()),
+                                authorized=False, draft=True)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            QMessageBox.warning(self, "No se pudo guardar el borrador", str(error))
+
+    def create_request(self, url, target, *, authorized, draft=False):
+        reconstruction = self.reconstruction_optin.isChecked()
+        cid = self.pipeline.matching_submission(url, target, reconstruction) if authorized else None
+        if cid is None:
+            cid = self.pipeline.submit(url, target, authorize_observation=authorized,
+                                       request_reconstruction=reconstruction, draft=draft)
+        elif not self.pipeline.registered_job(cid):
+            self.pipeline.register_observation(cid)
+        folder = self.pipeline.materialize(cid)
+        index = self.model.index(str(folder))
+        self.tree.setCurrentIndex(index)
+        self.tree.scrollTo(index)
+        self.select_file(index)
+        return cid
+
+    def selected_capture(self):
+        index = self.tree.currentIndex()
+        if not index.isValid():
+            raise ValueError("Seleccione una captura")
+        path = Path(self.model.filePath(index)).resolve()
+        folder = path if path.is_dir() else path.parent
+        while folder.is_relative_to(self.pipeline.root / "captures") and not (folder / "request.json").exists():
+            folder = folder.parent
+        cid = str(__import__("uuid").UUID(folder.name))
+        events = self.pipeline.events(cid)
+        if not events or self.pipeline.folder(cid, datetime.fromisoformat(
+                events[0].payload["requested_at_utc"])).resolve() != folder:
+            raise ValueError("Seleccione una captura")
+        return cid, index
+
+    def retry_selected_schedule(self):
+        try:
+            cid, index = self.selected_capture()
+            self.pipeline.register_observation(cid)
             self.select_file(index)
-        except (ValueError, OSError) as error:
-            QMessageBox.warning(self, "Capture could not be created", str(error))
+        except (ValueError, OSError, sqlite3.Error) as error:
+            self.statusBar().showMessage("No se pudo reintentar: " + str(error))
+
+    def cancel_selected(self):
+        try:
+            cid, index = self.selected_capture()
+            answer = QMessageBox.question(self, "Cancelar captura", "¿Cancelar esta observación futura?",
+                                          QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
+            if answer == QMessageBox.Yes:
+                self.pipeline.cancel_observation(cid, operator_confirmed=True)
+                self.select_file(index)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            self.statusBar().showMessage("No se pudo cancelar: " + str(error))
 
     def retry_workers(self):
         if self.worker:
@@ -177,6 +246,8 @@ class FilesystemWorkspace(QMainWindow):
         try:
             document = json.loads(manifest.read_text(encoding="utf-8"))
             self.details.setPlainText(json.dumps(document, indent=2, ensure_ascii=False))
+            self.status.setText("Observación · " + document.get("observation", "UNKNOWN") +
+                                "   |   Archivo · " + document.get("artifact_status", "NONE"))
             if path.suffix.lower() != ".png":
                 return
             filename = path.relative_to(folder).as_posix()

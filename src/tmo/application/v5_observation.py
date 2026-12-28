@@ -76,7 +76,7 @@ class ObservationService:
     def _dispatch(self, cid, *, recover=False):
         request_event = self.request(cid)
         p = request_event.payload
-        if not self.pipeline.observation_authorized(cid):
+        if not self.pipeline.observation_authorized(cid) or not self.pipeline.registered_job(cid):
             return
         claim = self.latest(cid, "V5CaptureClaimed")
         terminal = self.latest(cid, "V5ObservationCompleted", "V5ObservationFailed",
@@ -143,7 +143,11 @@ class ObservationService:
         if reservation is None:
             return
         try:
-            token = self.fence.claim(cid, "browser", window, cause=due.event_id)
+            with self.pipeline.metadata_lock:
+                if not self.pipeline.observation_authorized(cid) or not self.pipeline.registered_job(cid):
+                    self.admission.release(cid, attempt, endpoint, reservation)
+                    return
+                token = self.fence.claim(cid, "browser", window, cause=due.event_id)
         except Exception:
             self.admission.release(cid, attempt, endpoint, reservation)
             raise
@@ -153,6 +157,7 @@ class ObservationService:
                                "fence_claim_id": str(token.claim_id), "owner_id": token.owner_id,
                                "attempt_id": attempt}, fence_event, "v5:observation:claim")
             self.pipeline.store.append(claim)
+            self.pipeline.materialize(cid)
         except Exception:
             self.admission.release(cid, attempt, endpoint, reservation)
             raise
@@ -160,6 +165,7 @@ class ObservationService:
             event = self.event(cid, "V5CaptureStarted", {"started_at_utc": instant.isoformat()}, claim,
                                "v5:observation:started")
             self.pipeline.store.append(event)
+            self.pipeline.materialize(cid)
         try:
             browser = self.capture_factory(cid, p)
             with self.fence.activate(token):
@@ -394,7 +400,7 @@ class ObservationWorker:
             cid = event.aggregate_id
             if time.monotonic() < self.backoff.get(cid, (0, 0))[1]:
                 continue
-            if not self.pipeline.observation_authorized(cid):
+            if not self.pipeline.observation_authorized(cid) or not self.pipeline.registered_job(cid):
                 continue
             history = self.pipeline.events(cid)
             kinds = {e.event_type for e in history}

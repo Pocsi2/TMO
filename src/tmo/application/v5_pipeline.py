@@ -29,7 +29,9 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False):
+        if draft and authorize_observation:
+            raise ValueError("A draft cannot authorize observation")
         parts = urlsplit(url)
         if (parts.scheme not in ("http", "https") or not parts.hostname
                 or parts.username or parts.password or parts.query or parts.fragment):
@@ -40,8 +42,11 @@ class CapturePipeline:
             p = existing[0].payload
             if (p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat()
                     or p.get("observation_authorized", False) != authorize_observation
-                    or p.get("request_reconstruction", True) != request_reconstruction):
+                    or p.get("request_reconstruction", True) != request_reconstruction
+                    or p.get("draft", False) != draft):
                 raise IdempotencyConflict("Capture identity already belongs to a different request")
+            if authorize_observation and not self.registered_job(cid):
+                self.register_observation(cid)
             self.materialize(cid)
             return cid
         now = require_aware_utc(self.clock.now_utc(), "now")
@@ -50,15 +55,15 @@ class CapturePipeline:
             raise ValueError("Target must be between now and seven days from now")
         payload = dict(url=url, requested_at_utc=now.isoformat(), target_utc=utc.isoformat(),
                        submitted_target=target.isoformat(), observation_authorized=bool(authorize_observation),
-                       request_reconstruction=bool(request_reconstruction),
+                       request_reconstruction=bool(request_reconstruction), draft=bool(draft),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
         first = EventEnvelope(uuid4(), "V5CaptureRequested", cid, 1, now, payload, cid,
                               idempotency_key="v5:request")
-        kind = "V5CaptureScheduled" if authorize_observation else "V5ObservationAwaitingAuthorization"
-        second = EventEnvelope(uuid4(), kind, cid, 1, now,
-                               {"target_utc": utc.isoformat()}, cid, first.event_id, "v5:observation:initial")
-        entries = [first, second]
+        entries = [first]
+        if not authorize_observation:
+            entries.append(EventEnvelope(uuid4(), "V5ObservationAwaitingAuthorization", cid, 1, now,
+                               {"target_utc": utc.isoformat()}, cid, first.event_id, "v5:observation:initial"))
         if request_reconstruction:
             entries.append(EventEnvelope(uuid4(), "V5ReconstructionRequested", cid, 1, now,
                               {"job_key": cid+":reconstruction:1", "attempt": 0}, cid,
@@ -66,21 +71,59 @@ class CapturePipeline:
         try:
             self.store.append_many(tuple(EventWrite(e) for e in entries))
         except IdempotencyConflict:
-            # Concurrent submission must match the committed request.
             return self.submit(url, target, cid, authorize_observation=authorize_observation,
-                               request_reconstruction=request_reconstruction)
+                               request_reconstruction=request_reconstruction, draft=draft)
+        if authorize_observation:
+            self.register_observation(cid)
         self.materialize(cid)
         return cid
 
     def observation_authorized(self, cid):
         events = self.events(cid)
-        if not events:
-            return False
-        return bool(events[0].payload.get("observation_authorized", False) or
-                    any(e.event_type == "V5ObservationAuthorized" for e in events))
+        return bool(events and not any(e.event_type == "V5ObservationCancelled" for e in events) and
+                    (events[0].payload.get("observation_authorized", False) or
+                     any(e.event_type == "V5ObservationAuthorized" for e in events)))
+
+    def registered_job(self, cid):
+        """The scheduler consumes durable registration events, one per capture."""
+        events = self.events(cid)
+        if not events or not self.observation_authorized(cid):
+            return None
+        consent_index = max((i for i, e in enumerate(events) if e.event_type == "V5ObservationAuthorized"),
+                            default=0 if events[0].payload.get("observation_authorized") else len(events))
+        return next((e for e in reversed(events[consent_index+1:]) if e.event_type == "V5CaptureScheduled"
+                     and e.payload.get("target_utc") == events[0].payload["target_utc"]), None)
+
+    def register_observation(self, cid):
+        with self.metadata_lock:
+            events = self.events(cid)
+            if not events or not self.observation_authorized(cid):
+                raise ValueError("Observation authorization is required")
+            if self.registered_job(cid):
+                return
+            if self.clock.now_utc() > datetime.fromisoformat(events[0].payload["window_end_utc"]):
+                if not any(e.event_type == "V5ObservationSchedulingFailed" for e in events):
+                    failure = EventEnvelope(uuid4(), "V5ObservationSchedulingFailed", str(cid), 1,
+                        self.clock.now_utc(), {"reason": "Original capture window has closed"}, str(cid),
+                        events[0].event_id, "v5:observation:window-closed")
+                    self.store.append(failure)
+                    self.materialize(cid)
+                raise ValueError("Original capture window has closed")
+            now = self.clock.now_utc()
+            cause = next((e for e in reversed(events) if e.event_type == "V5ObservationAuthorized"), events[0])
+            event = EventEnvelope(uuid4(), "V5CaptureScheduled", str(cid), 1, now,
+                {"target_utc": events[0].payload["target_utc"], "job_id": str(cid)+":observation"},
+                str(cid), cause.event_id, "v5:observation:registered")
+            try:
+                self.store.append(event)
+            except (OSError, __import__("sqlite3").Error) as error:
+                failure = EventEnvelope(uuid4(), "V5ObservationSchedulingFailed", str(cid), 1, now,
+                    {"reason": type(error).__name__}, str(cid), cause.event_id,
+                    "v5:observation:registration-failed:"+str(uuid4()))
+                self.store.append(failure)
+                self.materialize(cid)
 
     def authorize_observation(self, cid, *, operator_confirmed=False):
-        """Append explicit consent; the original request and target remain immutable."""
         if operator_confirmed is not True:
             raise ValueError("Explicit operator confirmation is required")
         with self.metadata_lock:
@@ -88,27 +131,56 @@ class CapturePipeline:
             if not events:
                 raise ValueError("Unknown capture")
             if self.observation_authorized(cid):
+                self.register_observation(cid)
+                self.materialize(cid)
                 return
             request = events[0]
             if self.clock.now_utc() >= datetime.fromisoformat(request.payload["target_utc"]):
                 raise ValueError("Authorization must be provided before the original target")
             if any(e.event_type in {"V5CaptureClaimed", "V5CaptureMissed", "V5ObservationCompleted",
                                     "V5ObservationFailed", "V5ObservationBlocked",
-                                    "V5ObservationUncertain"} for e in events):
+                                    "V5ObservationUncertain", "V5ObservationCancelled"} for e in events):
                 raise ValueError("Capture is no longer eligible for authorization")
-            now = self.clock.now_utc()
-            consent = EventEnvelope(uuid4(), "V5ObservationAuthorized", str(cid), 1, now,
+            consent = EventEnvelope(uuid4(), "V5ObservationAuthorized", str(cid), 1, self.clock.now_utc(),
                                     {"target_utc": request.payload["target_utc"],
                                      "authorization_method": "operator-confirmation"}, str(cid),
                                     request.event_id, "v5:observation:authorized")
-            writes = [EventWrite(consent)]
-            if not any(e.event_type == "V5CaptureScheduled" for e in events):
-                scheduled = EventEnvelope(uuid4(), "V5CaptureScheduled", str(cid), 1, now,
-                                          {"target_utc": request.payload["target_utc"]}, str(cid),
-                                          consent.event_id, "v5:observation:scheduled")
-                writes.append(EventWrite(scheduled))
-            self.store.append_many(writes)
+            self.store.append(consent)
+            self.register_observation(cid)
             self.materialize(cid)
+
+    def cancel_observation(self, cid, *, operator_confirmed=False):
+        if operator_confirmed is not True:
+            raise ValueError("Explicit operator confirmation is required")
+        with self.metadata_lock:
+            events = self.events(cid)
+            if not events or not self.observation_authorized(cid):
+                raise ValueError("No authorized observation to cancel")
+            from tmo.infrastructure.capture_fence import CaptureFence
+            if CaptureFence(self.store, self.clock).inspect(str(cid))["state"] != "UNCLAIMED":
+                raise ValueError("Capture has already been claimed")
+            if any(e.event_type in {"V5CaptureClaimed", "V5ObservationCompleted", "V5ObservationFailed",
+                    "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed"} for e in events):
+                raise ValueError("Capture has already started or ended")
+            event = EventEnvelope(uuid4(), "V5ObservationCancelled", str(cid), 1, self.clock.now_utc(),
+                {"reason": "Operator cancelled"}, str(cid), events[0].event_id, "v5:observation:cancelled")
+            self.store.append(event)
+            self.materialize(cid)
+
+    def matching_submission(self, url, target, reconstruction):
+        utc = require_aware_utc(target, "target").isoformat()
+        for e in reversed(self.events()):
+            if e.event_type != "V5CaptureRequested":
+                continue
+            p = e.payload
+            if (p["url"] == url and p["target_utc"] == utc
+                    and p.get("request_reconstruction", True) == reconstruction
+                    and self.observation_authorized(e.aggregate_id)
+                    and not any(x.event_type in {"V5ObservationCompleted", "V5ObservationFailed",
+                        "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed"}
+                        for x in self.events(e.aggregate_id))):
+                return e.aggregate_id
+        return None
 
     def materialize(self, cid):
         with self.metadata_lock:
@@ -145,18 +217,22 @@ class CapturePipeline:
             "V5CaptureClaimed": "CAPTURING", "V5CaptureStarted": "CAPTURING",
             "V5ObservationCompleted": "OBSERVED", "V5ObservationFailed": "FAILED",
             "V5ObservationUncertain": "FAILED", "V5ObservationBlocked": "FAILED"}
-        if authorized:
+        job = self.registered_job(cid)
+        cancelled = any(e.event_type == "V5ObservationCancelled" for e in events)
+        if cancelled:
+            observation = "CANCELLED"
+        elif authorized:
+            failure = next((e for e in reversed(events) if e.event_type == "V5ObservationSchedulingFailed"), None)
             observation = next((observation_states[e.event_type] for e in reversed(events)
-                                if e.event_type in observation_states), "SCHEDULED")
+                                if e.event_type in observation_states), "SCHEDULED" if job else
+                               "SCHEDULING_FAILED" if failure else "SCHEDULING_PENDING")
         elif any(e.event_type == "V5ObservationBlocked" for e in events):
             observation = "FAILED"
         elif self.clock.now_utc() >= datetime.fromisoformat(p["target_utc"]):
             observation = "AUTHORIZATION_EXPIRED"
         else:
-            observation = "AWAITING_AUTHORIZATION"
-        scheduled = next((e for e in reversed(events) if e.event_type == "V5ObservationAuthorized"), None)
-        if scheduled is None and authorized:
-            scheduled = next((e for e in reversed(events) if e.event_type == "V5CaptureScheduled"), None)
+            observation = "DRAFT" if p.get("draft") else "AWAITING_AUTHORIZATION"
+        scheduled = job
         observed = artifacts.get("Observed.png", {})
         rec = next((e for e in reversed(events) if e.event_type in
                     {"V5Reconciled", "V5ReconciliationFailed"}), None)
@@ -168,7 +244,9 @@ class CapturePipeline:
             "reconstruction": reconstruction, "reconstruction_details": reconstruction_details,
             "artifacts": artifacts, "artifact_status": "VERIFIED" if artifacts else "NONE",
             "observation": observation, "observation_details": {
-                "status": observation, "authorized": authorized, "target_at_utc": p["target_utc"],
+                "status": observation, "authorized": authorized, "job_id": (
+                    scheduled.payload.get("job_id", str(scheduled.event_id)) if scheduled else None),
+                "target_at_utc": p["target_utc"],
                 "scheduled_at_utc": scheduled.occurred_at_utc.isoformat() if authorized and scheduled else None,
                 "captured_at_utc": observed.get("captured_at_utc", observed.get("observed_at_utc"))},
             "reconciliation": reconciliation,
@@ -299,6 +377,8 @@ class CapturePipeline:
         for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
             cid = requested.aggregate_id
             history = [e for e in events if e.aggregate_id == cid]
+            if any(e.event_type == "V5ObservationCancelled" for e in history):
+                continue
             if not self.observation_authorized(cid):
                 if (self.clock.now_utc() >= datetime.fromisoformat(requested.payload["target_utc"])
                         and not any(e.event_type == "V5ObservationAuthorizationExpired" for e in history)):
@@ -307,6 +387,13 @@ class CapturePipeline:
                         requested.event_id, "v5:observation:authorization-expired")
                     self.store.append(event)
                     self.materialize(cid)
+                continue
+            if not self.registered_job(cid):
+                if not any(e.event_type == "V5ObservationSchedulingFailed" for e in history):
+                    try:
+                        self.register_observation(cid)
+                    except ValueError:
+                        pass  # Closed window has been recorded as a scheduling failure.
                 continue
             if any(e.event_type in {"V5CaptureMissed", "V5CaptureClaimed", "V5ObservationBlocked",
                     "V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain"} for e in history):
