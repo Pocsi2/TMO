@@ -86,3 +86,9 @@ Project Owner explicitly deferred interactive accessibility acceptance and autho
 ## Owner scope decision
 
 The Project Owner removed the four interactive checks from mandatory Phase 9 and Phase 11 acceptance. They remain technically NOT_RUN and are WAIVED as requirements. Existing automated Qt and Windows UI Automation evidence remains available. Independent technical review of the revised scope and separate owner closure remain pending. Phase 9 is PENDING_REVIEW.
+
+## Independent technical review
+
+Decision APPROVED. A distinct AI technical reviewer evaluated commit 7fd46b3, the revised scope, workspace and dispatcher code, Qt Windows smoke, Windows UI Automation and regression evidence. No blocking defect was found within the revised scope. Qt smoke covers nine pages, Tab/Backtab and accessible names at scale factors 1, 1.25, 1.5 and 2. UIA confirms capture form and navigation names. Historical Phase 9 regression passed 178/178 and later Phase 10 regression passed 189/189.
+
+The four manual checks remain WAIVED / NOT_RUN. Automated evidence does not establish Narrator speech, complete manual traversal, actual Windows display scaling or dialog focus restoration. Separate Project Owner closure is pending. Phase 9 remains PENDING_REVIEW.
