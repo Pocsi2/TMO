@@ -1,0 +1,15 @@
+{
+  "product": "TMO NEXT v5",
+  "source_commit": "ec8d4fc997434c86d4d1b14e5cd07a6537ef21d0",
+  "source_commit_after": "ec8d4fc997434c86d4d1b14e5cd07a6537ef21d0",
+  "working_tree_dirty_before": false,
+  "working_tree_dirty_after": false,
+  "started_at_utc": "2026-12-28T21:41:37.026736+00:00",
+  "finished_at_utc": "2026-12-28T21:43:38.623312+00:00",
+  "command": "python scripts/build_tmo_windows.py",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.11",
+  "pyinstaller": "6.22.3",
+  "playwright": "1.58.0",
+  "executable_sha256": "fae510f5f54beca58df7d40c300d1d5f76a48e36aee68177f279f8dfcc489486"
+}

@@ -13,3 +13,6 @@ The full log contains nonfatal Qt timer messages from older workspace tests refe
 
 Implementation commit: `408eae922444266db8e84104ce9ffbfeec931caf`. Evidence: `work/projection-evidence-a1dcdfcc8e5b43acadefc7e597deed96/proof.json`.
 
+
+
+Windows package: built from ec8d4fc997434c86d4d1b14e5cd07a6537ef21d0 with a clean tree. [Build manifest](WINDOWS_BUILD_MANIFEST.json) and [packaged smoke](WINDOWS_PACKAGED_SMOKE.json) record the result. The packaged smoke checks the existing snapshot path, Qt, persistence and bundled Chromium. The new live carry-forward path was verified with the source-level real-browser integration test.
