@@ -1,6 +1,7 @@
 """Single-worker reconstruction queue. Phase 3 supplies the rendering implementation."""
 from concurrent.futures import ThreadPoolExecutor
 import sqlite3
+import time
 from threading import Lock
 
 
@@ -12,6 +13,7 @@ class ReconstructionWorker:
         self.pending = {}
         self.errors = []
         self.recovery = set()
+        self.preclaim = {}
         self.lock = Lock()
         self.closed = False
 
@@ -29,8 +31,15 @@ class ReconstructionWorker:
                         self.recovery.add(cid)
             for cid in tuple(self.recovery):
                 try:
-                    if self.pipeline.state(cid) == "RESOLVING":
+                    state = self.pipeline.state(cid)
+                    if state == "RESOLVING":
                         self.pipeline.retry_or_fail(cid, "Worker interrupted")
+                    elif state in {"REQUESTED", "RETRY_WAIT"}:
+                        count = self.preclaim.get(cid, (0, 0))[0] + 1
+                        deadline = time.monotonic() + ((1, 4)[count-1] if count < 3 else float("inf"))
+                        self.preclaim[cid] = (count, deadline)
+                        if count >= 3:
+                            self.errors = (self.errors + ["Storage retry paused; use Retry storage"])[-10:]
                     self.recovery.remove(cid)
                 except (OSError, sqlite3.Error) as error:
                     self.errors = (self.errors + [type(error).__name__])[-10:]
@@ -40,11 +49,18 @@ class ReconstructionWorker:
             try:
                 for event in self.pipeline.events():
                     cid = event.aggregate_id
+                    if time.monotonic() < self.preclaim.get(cid, (0, 0))[1]:
+                        continue
                     if event.event_type == "V5ReconstructionRequested" and self.pipeline.ready(cid):
                         self.pending[cid] = self.pool.submit(self.run, cid)
                         break
             except (OSError, sqlite3.Error) as error:
                 self.errors = (self.errors + [type(error).__name__])[-10:]
+
+    def retry_storage(self):
+        with self.lock:
+            self.preclaim.clear()
+            self.errors.clear()
 
     def run(self, cid):
         try:

@@ -113,6 +113,30 @@ class V5PipelineTests(unittest.TestCase):
         self.assertIsNot(worker.pending.get(cid), future)
         self.assertIn("OperationalError", worker.errors)
 
+    def test_preclaim_storage_failure_backs_off_and_pauses(self):
+        import sqlite3
+        from unittest.mock import patch
+        cid = self.pipeline.submit("https://example.org/", self.target)
+        worker = ReconstructionWorker(self.pipeline)
+        self.addCleanup(lambda: worker.close(wait=True))
+        with patch.object(self.pipeline, "transition", side_effect=sqlite3.OperationalError("busy")) as transition:
+            for attempt in range(3):
+                worker.poll()
+                with self.assertRaises(sqlite3.OperationalError):
+                    worker.pending[cid].result(timeout=5)
+                worker.poll()
+                self.assertNotIn(cid, worker.pending)
+                count, deadline = worker.preclaim[cid]
+                self.assertEqual(count, attempt+1)
+                if attempt < 2:
+                    worker.preclaim[cid] = (count, 0)
+            for _ in range(5):
+                worker.poll()
+            self.assertEqual(transition.call_count, 3)
+            worker.retry_storage()
+            worker.poll()
+            self.assertIn(cid, worker.pending)
+
     def test_worker_is_bounded_and_nonblocking(self):
         entered, release = Event(), Event()
         def resolve(cid):

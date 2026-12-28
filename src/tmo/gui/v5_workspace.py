@@ -44,6 +44,10 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
+        self.retry_storage = QPushButton("Retry storage")
+        self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
+        self.retry_storage.clicked.connect(lambda: self.worker.retry_storage() if self.worker else None)
+        layout.addWidget(self.retry_storage, 0, Qt.AlignLeft)
         captures = pipeline.root / "captures"
         captures.mkdir(parents=True, exist_ok=True)
         self.model = QFileSystemModel(self)
