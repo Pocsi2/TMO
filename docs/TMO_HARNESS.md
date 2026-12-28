@@ -570,3 +570,10 @@ For new primary GUI submissions, authorize both current-source projection and th
 Keep the source time strictly before the target. Record source provenance, resource checks, viewport, hash and immutable artifact paths. A missing mandatory resource blocks only projection. Keep the future job independent. Serialize browser work, retain the original target and reconcile only verified artifacts. Do not change historical requests or fabricate images.
 
 The correction evidence and independent review are recorded in docs/next/v5/projection-correction/PHASE_GATE_REPORT.md. Follow the linked test and resource reports before advancing.
+
+
+## Local time and viewport resource correction
+
+New GUI targets are entered in machine local time or with an explicit offset. Resolve the selected date using local timezone rules, show the UTC instant before confirmation and persist both representations. Reject past and over-seven-day targets. Ambiguous local times require an explicit offset.
+
+Projection classification uses DOM and viewport evidence. Preserve critical layout and editorial dependencies, distinguish degradable resources and nonblocking integrations, and retain requested/effective strategy on failure. Keep the existing origin guard. See docs/next/v5/timezone-resource-correction/REVIEW_AND_GATE.md and its live evidence. Product Owner progression is pending.
