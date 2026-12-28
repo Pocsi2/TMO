@@ -106,6 +106,37 @@ class ReconstructionTests(unittest.TestCase):
         self.assertFalse((folder/"Reconstructed.png").exists())
         self.assertTrue(list(folder.glob(".quarantine-*")))
 
+    def test_schedule_interleaving_does_not_change_job_lineage(self):
+        from uuid import uuid4
+        from tmo.domain.events import EventEnvelope
+        self.register()
+        cid = self.submit()
+        self.start(cid)
+        with patch.object(self.pipeline, "complete", side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                self.service.perform(cid)
+        verifying = self.pipeline.job_events(cid)[-1]
+        self.assertEqual(verifying.event_type, "V5ReconstructionVerifying")
+        self.pipeline.store.append(EventEnvelope(uuid4(), "V5CaptureDue", cid, 1,
+            datetime.now(timezone.utc), {}, cid, idempotency_key="test:due"))
+        self.service.recover()
+        written = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ArtifactWritten")
+        self.assertEqual(written.causation_id, verifying.event_id)
+
+    def test_storage_error_during_recovery_is_deferred(self):
+        self.register()
+        cid = self.submit()
+        self.start(cid)
+        with patch.object(self.pipeline, "complete", side_effect=OSError("interrupted")):
+            with self.assertRaises(OSError):
+                self.service.perform(cid)
+        with patch("tmo.application.v5_reconstruction.read_bounded", side_effect=PermissionError("locked")):
+            self.assertEqual(self.service.recover(), {cid})
+        self.pipeline.recover(skip={cid})
+        self.assertEqual(self.pipeline.state(cid), "VERIFYING")
+        self.assertEqual(self.service.recover(), set())
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+
     def test_gui_displays_only_committed_verified_image(self):
         from PySide6.QtWidgets import QApplication
         from tmo.gui.v5_workspace import FilesystemWorkspace

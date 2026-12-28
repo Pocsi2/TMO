@@ -15,6 +15,7 @@ class ReconstructionWorker:
         self.errors = []
         self.recovery = set()
         self.preclaim = {}
+        self.recovery_backoff = {}
         self.lock = Lock()
         self.closed = False
 
@@ -31,6 +32,8 @@ class ReconstructionWorker:
                         self.errors = (self.errors + [type(error).__name__])[-10:]
                         self.recovery.add(cid)
             for cid in tuple(self.recovery):
+                if time.monotonic() < self.recovery_backoff.get(cid, (0, 0))[1]:
+                    continue
                 try:
                     state = self.pipeline.state(cid)
                     if state in {"RESOLVING", "RENDERING", "VERIFYING"}:
@@ -51,9 +54,13 @@ class ReconstructionWorker:
                         if count >= 3:
                             self.errors = (self.errors + ["Storage retry paused; use Retry storage"])[-10:]
                     self.recovery.remove(cid)
+                    self.recovery_backoff.pop(cid, None)
                 except (OSError, sqlite3.Error) as error:
-                    self.errors = (self.errors + [type(error).__name__])[-10:]
-                    return
+                    count = self.recovery_backoff.get(cid, (0, 0))[0] + 1
+                    delay = (1, 4)[count-1] if count < 3 else float("inf")
+                    self.recovery_backoff[cid] = (count, time.monotonic()+delay)
+                    self.errors = (self.errors + ["Recovery paused: " + type(error).__name__ if count >= 3
+                                                  else type(error).__name__])[-10:]
             if self.pending:
                 return
             try:
@@ -70,6 +77,7 @@ class ReconstructionWorker:
     def retry_storage(self):
         with self.lock:
             self.preclaim.clear()
+            self.recovery_backoff.clear()
             self.errors.clear()
 
     def run(self, cid):

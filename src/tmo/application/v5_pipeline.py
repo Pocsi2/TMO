@@ -101,7 +101,6 @@ class CapturePipeline:
         events = self.events(cid)
         if not events:
             raise ValueError("Unknown capture")
-        previous = events[-1]
         allowed = {"REQUESTED": {"Resolving"}, "RETRY_WAIT": {"Resolving"},
                    "RESOLVING": {"Blocked", "Failed", "RetryScheduled", "Rendering"},
                    "RENDERING": {"Verifying", "Failed", "RetryScheduled"},
@@ -109,7 +108,7 @@ class CapturePipeline:
         if kind not in allowed.get(self.state(cid), set()):
             raise ValueError("Invalid reconstruction transition")
         events = self.job_events(cid)
-        previous = self.events(cid)[-1]
+        previous = events[-1]
         generation = self.generation(cid)
         attempts = sum(e.event_type == "V5ReconstructionResolving" for e in events)
         attempt = attempts + (kind == "Resolving")
@@ -125,7 +124,8 @@ class CapturePipeline:
     def job_events(self, cid):
         events = self.events(cid)
         start = max(i for i, e in enumerate(events) if e.event_type == "V5ReconstructionRequested")
-        return events[start:]
+        return tuple(e for e in events[start:]
+                     if e.event_type.startswith(("V5Reconstruction", "V5Artifact")))
 
     def generation(self, cid):
         return sum(e.event_type == "V5ReconstructionRequested" for e in self.events(cid))
@@ -137,7 +137,7 @@ class CapturePipeline:
         generation = self.generation(cid) + 1
         event = EventEnvelope(uuid4(), "V5ReconstructionRequested", str(cid), 1, self.clock.now_utc(),
                               {"job_key": f"{cid}:reconstruction:{generation}", "attempt": 0,
-                               "generation": generation}, str(cid), events[-1].event_id,
+                               "generation": generation}, str(cid), self.job_events(cid)[-1].event_id,
                               f"v5:reconstruction:{generation}")
         self.store.append(event)
         self.materialize(cid)
@@ -147,7 +147,7 @@ class CapturePipeline:
             raise ValueError("No active reconstruction claim")
         events = self.events(cid)
         generation = self.generation(cid)
-        previous = events[-1].event_id
+        previous = self.job_events(cid)[-1].event_id
         writes = []
         for kind, payload in (("V5ArtifactWritten", manifest), ("V5ArtifactVerified", manifest),
                               ("V5ReconstructionCompleted", {"reconstructed_at_utc": manifest["reconstructed_at_utc"]})):
@@ -177,9 +177,11 @@ class CapturePipeline:
             self.transition(cid, "RetryScheduled", {
                 "reason": reason, "eligible_at_utc": (self.clock.now_utc()+timedelta(seconds=delay)).isoformat()})
 
-    def recover(self):
+    def recover(self, skip=()):
         ids = [e.aggregate_id for e in self.events() if e.event_type == "V5CaptureRequested"]
         for cid in ids:
+            if cid in skip:
+                continue
             if self.state(cid) in {"RESOLVING", "RENDERING", "VERIFYING"}:
                 self.retry_or_fail(cid, "Interrupted reconstruction")
             self.materialize(cid)

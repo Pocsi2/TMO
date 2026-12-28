@@ -3,6 +3,7 @@ from datetime import datetime
 import hashlib
 import json
 import os
+import sqlite3
 from pathlib import Path
 import time
 from uuid import uuid4
@@ -111,6 +112,7 @@ class SnapshotReconstruction:
         return False
 
     def recover(self):
+        deferred = set()
         for event in self.pipeline.events():
             if event.event_type != "V5CaptureRequested":
                 continue
@@ -120,5 +122,11 @@ class SnapshotReconstruction:
             try:
                 if not self.recover_one(cid):
                     self.pipeline.retry_or_fail(cid, "Interrupted reconstruction")
+            except (OSError, sqlite3.Error):
+                deferred.add(cid)
             except (ValueError, KeyError, TypeError) as error:
-                self.pipeline.transition(cid, "Failed", {"reason": str(error)})
+                try:
+                    self.pipeline.transition(cid, "Failed", {"reason": str(error)})
+                except (OSError, sqlite3.Error):
+                    deferred.add(cid)
+        return deferred
