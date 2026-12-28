@@ -6,7 +6,7 @@ import os
 import sqlite3
 from pathlib import Path
 
-from PySide6.QtCore import Qt, QTimer, QLockFile
+from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (QApplication, QFileSystemModel, QTreeView, QMainWindow,
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QPushButton, QTextEdit,
@@ -47,7 +47,13 @@ class FilesystemWorkspace(QMainWindow):
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
         self.retry_storage.clicked.connect(lambda: self.worker.retry_storage() if self.worker else None)
-        layout.addWidget(self.retry_storage, 0, Qt.AlignLeft)
+        actions = QHBoxLayout()
+        actions.addWidget(self.retry_storage)
+        self.revalidate = QPushButton("Revalidate blocked capture")
+        self.revalidate.clicked.connect(self.revalidate_selected)
+        actions.addWidget(self.revalidate)
+        actions.addStretch()
+        layout.addLayout(actions)
         captures = pipeline.root / "captures"
         captures.mkdir(parents=True, exist_ok=True)
         self.model = QFileSystemModel(self)
@@ -91,6 +97,22 @@ class FilesystemWorkspace(QMainWindow):
         except (ValueError, OSError) as error:
             QMessageBox.warning(self, "Capture could not be created", str(error))
 
+    def revalidate_selected(self):
+        index = self.tree.currentIndex()
+        if not index.isValid():
+            return
+        path = Path(self.model.filePath(index)).resolve()
+        folder = path if path.is_dir() else path.parent
+        try:
+            cid = str(__import__("uuid").UUID(folder.name))
+            events = self.pipeline.events(cid)
+            if not events or self.pipeline.folder(cid, datetime.fromisoformat(
+                    events[0].payload["requested_at_utc"])).resolve() != folder:
+                raise ValueError("Select a capture folder")
+            self.pipeline.revalidate(cid)
+        except (ValueError, OSError, sqlite3.Error) as error:
+            self.statusBar().showMessage("Revalidation unavailable: " + str(error))
+
     def select_file(self, index, previous=None):
         self.image.clear()
         self.image.setText("No verified image selected")
@@ -112,13 +134,21 @@ class FilesystemWorkspace(QMainWindow):
                             and e.payload.get("filename") == path.name
                             and e.payload.get("sha256") == (entry or {}).get("sha256")
                             for e in self.pipeline.events(cid)) if cid else False
-            if not entry or not committed or path.stat().st_size > 32*1024*1024:
+            requests = [e for e in self.pipeline.events(cid) if e.event_type == "V5CaptureRequested"] if cid else []
+            expected_folder = self.pipeline.folder(cid, datetime.fromisoformat(
+                requests[0].payload["requested_at_utc"])) if requests else None
+            if not entry or not committed or folder != expected_folder:
                 self.image.setText("Unverified artifact")
                 return
-            if hashlib.sha256(path.read_bytes()).hexdigest() != entry["sha256"]:
+            from tmo.infrastructure.v5_snapshots import read_bounded
+            content = read_bounded(path)
+            if hashlib.sha256(content).hexdigest() != entry["sha256"]:
                 self.image.setText("Integrity check failed")
                 return
-            reader = QImageReader(str(path))
+            buffer = QBuffer()
+            buffer.setData(QByteArray(content))
+            buffer.open(QIODevice.ReadOnly)
+            reader = QImageReader(buffer, b"PNG")
             size = reader.size()
             if not size.isValid() or size.width()*size.height() > 16_000_000 or max(size.width(), size.height()) > 8192:
                 self.image.setText("Image exceeds limits")
@@ -162,7 +192,8 @@ class FilesystemWorkspace(QMainWindow):
 
 
 def main():
-    root = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TMO"
+    from tmo.infrastructure.v5_workspace import workspace_root
+    root = workspace_root()
     root.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
     lock = QLockFile(str(root / "v5-workspace.lock"))
@@ -171,8 +202,11 @@ def main():
         QMessageBox.warning(None, "TMO NEXT", "This workspace is already open.")
         return 1
     pipeline = CapturePipeline(SQLiteEventStore(root / "tmo.sqlite3"), root)
+    from tmo.application.v5_reconstruction import SnapshotReconstruction
+    reconstruction = SnapshotReconstruction(pipeline)
+    reconstruction.recover()
     pipeline.recover()
-    worker = ReconstructionWorker(pipeline)
+    worker = ReconstructionWorker(pipeline, reconstruction=reconstruction)
     window = FilesystemWorkspace(pipeline, worker)
     window.show()
     return app.exec()

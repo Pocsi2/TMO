@@ -26,10 +26,8 @@ class CapturePipeline:
     def folder(self, capture_id, requested_at):
         capture_id = UUID(str(capture_id))
         requested_at = require_aware_utc(requested_at, "requested_at")
-        path = self.root / "captures" / requested_at.strftime("%Y/%m/%d") / str(capture_id)
-        if not path.resolve().is_relative_to(self.root):
-            raise ValueError("Capture path escapes workspace")
-        return path
+        from tmo.infrastructure.v5_snapshots import safe_path
+        return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
     def submit(self, url, target, capture_id=None):
         parts = urlsplit(url)
@@ -83,6 +81,8 @@ class CapturePipeline:
         publish_metadata(folder / "manifest.json", {
             "capture_id": str(cid), "request": p,
             "reconstruction": self.state(cid),
+            "artifacts": {e.payload["filename"]: dict(e.payload) for e in events
+                          if e.event_type == "V5ArtifactVerified"},
             "observation": next((e.event_type for e in reversed(events) if e.event_type in {"V5CaptureDue", "V5CaptureMissed"}), "SCHEDULED"),
             "events": [str(e.event_id) for e in events],
         })
@@ -92,7 +92,9 @@ class CapturePipeline:
         events = self.events(cid)
         states = {"V5ReconstructionRequested": "REQUESTED", "V5ReconstructionResolving": "RESOLVING",
                   "V5ReconstructionBlocked": "BLOCKED", "V5ReconstructionFailed": "FAILED",
-                  "V5ReconstructionRetryScheduled": "RETRY_WAIT"}
+                  "V5ReconstructionRetryScheduled": "RETRY_WAIT",
+                  "V5ReconstructionRendering": "RENDERING", "V5ReconstructionVerifying": "VERIFYING",
+                  "V5ReconstructionCompleted": "RECONSTRUCTED"}
         return next((states[e.event_type] for e in reversed(events) if e.event_type in states), "UNKNOWN")
 
     def transition(self, cid, kind, payload=None):
@@ -101,18 +103,59 @@ class CapturePipeline:
             raise ValueError("Unknown capture")
         previous = events[-1]
         allowed = {"REQUESTED": {"Resolving"}, "RETRY_WAIT": {"Resolving"},
-                   "RESOLVING": {"Blocked", "Failed", "RetryScheduled"}}
+                   "RESOLVING": {"Blocked", "Failed", "RetryScheduled", "Rendering"},
+                   "RENDERING": {"Verifying", "Failed", "RetryScheduled"},
+                   "VERIFYING": {"Failed", "RetryScheduled"}}
         if kind not in allowed.get(self.state(cid), set()):
             raise ValueError("Invalid reconstruction transition")
+        events = self.job_events(cid)
+        previous = self.events(cid)[-1]
+        generation = self.generation(cid)
         attempts = sum(e.event_type == "V5ReconstructionResolving" for e in events)
         attempt = attempts + (kind == "Resolving")
         if kind == "Resolving":
             if attempt > 3 or not self.ready(cid):
                 raise ValueError("Reconstruction attempt is not eligible")
         event = EventEnvelope(uuid4(), "V5Reconstruction"+kind, str(cid), 1,
-                              self.clock.now_utc(), {**(payload or {}), "attempt": attempt}, str(cid), previous.event_id,
-                              f"v5:reconstruction:1:{kind}:{attempt}")
+                              self.clock.now_utc(), {**(payload or {}), "attempt": attempt, "generation": generation}, str(cid), previous.event_id,
+                              f"v5:reconstruction:{generation}:{kind}:{attempt}")
         self.store.append(event)
+        self.materialize(cid)
+
+    def job_events(self, cid):
+        events = self.events(cid)
+        start = max(i for i, e in enumerate(events) if e.event_type == "V5ReconstructionRequested")
+        return events[start:]
+
+    def generation(self, cid):
+        return sum(e.event_type == "V5ReconstructionRequested" for e in self.events(cid))
+
+    def revalidate(self, cid):
+        if self.state(cid) != "BLOCKED":
+            raise ValueError("Only blocked reconstruction can be revalidated")
+        events = self.events(cid)
+        generation = self.generation(cid) + 1
+        event = EventEnvelope(uuid4(), "V5ReconstructionRequested", str(cid), 1, self.clock.now_utc(),
+                              {"job_key": f"{cid}:reconstruction:{generation}", "attempt": 0,
+                               "generation": generation}, str(cid), events[-1].event_id,
+                              f"v5:reconstruction:{generation}")
+        self.store.append(event)
+        self.materialize(cid)
+
+    def complete(self, cid, manifest):
+        if self.state(cid) not in {"VERIFYING", "RENDERING", "RESOLVING"}:
+            raise ValueError("No active reconstruction claim")
+        events = self.events(cid)
+        generation = self.generation(cid)
+        previous = events[-1].event_id
+        writes = []
+        for kind, payload in (("V5ArtifactWritten", manifest), ("V5ArtifactVerified", manifest),
+                              ("V5ReconstructionCompleted", {"reconstructed_at_utc": manifest["reconstructed_at_utc"]})):
+            event = EventEnvelope(uuid4(), kind, str(cid), 1, self.clock.now_utc(), payload, str(cid),
+                                  previous, f"v5:reconstruction:{generation}:{kind}")
+            writes.append(EventWrite(event))
+            previous = event.event_id
+        self.store.append_many(writes)
         self.materialize(cid)
 
     def ready(self, cid):
@@ -126,7 +169,7 @@ class CapturePipeline:
         return self.clock.now_utc() >= datetime.fromisoformat(last.payload["eligible_at_utc"])
 
     def retry_or_fail(self, cid, reason):
-        attempts = sum(e.event_type == "V5ReconstructionResolving" for e in self.events(cid))
+        attempts = sum(e.event_type == "V5ReconstructionResolving" for e in self.job_events(cid))
         if attempts >= 3:
             self.transition(cid, "Failed", {"reason": reason})
         else:
@@ -137,7 +180,7 @@ class CapturePipeline:
     def recover(self):
         ids = [e.aggregate_id for e in self.events() if e.event_type == "V5CaptureRequested"]
         for cid in ids:
-            if self.state(cid) == "RESOLVING":
+            if self.state(cid) in {"RESOLVING", "RENDERING", "VERIFYING"}:
                 self.retry_or_fail(cid, "Interrupted reconstruction")
             self.materialize(cid)
         return ids

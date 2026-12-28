@@ -17,3 +17,9 @@ def publish_metadata(path, document):
     finally:
         if os.path.exists(temporary):
             os.unlink(temporary)
+
+
+def workspace_root():
+    configured = os.environ.get("TMO_WORKSPACE")
+    return Path(configured).expanduser().resolve() if configured else (
+        Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TMO").resolve()
