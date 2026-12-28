@@ -59,7 +59,7 @@ class CapturePipeline:
             local_instant = require_aware_utc(datetime.fromisoformat(local_target["local_datetime"]), "local_target")
             if local_instant != utc or local_target.get("target_utc") != utc.isoformat():
                 raise ValueError("Local target does not match UTC")
-        if not timedelta(0) < utc - now <= timedelta(days=7):
+        if not timedelta(0) <= utc - now <= timedelta(days=7):
             raise ValueError("Target must be between now and seven days from now")
         payload = dict(url=url, requested_at_utc=now.isoformat(), target_utc=utc.isoformat(),
                        submitted_target=target.isoformat(), observation_authorized=bool(authorize_observation),
