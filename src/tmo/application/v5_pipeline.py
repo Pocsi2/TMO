@@ -29,7 +29,11 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None, local_target=None):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None, local_target=None, capture_mode=None, extended_height=2400):
+        from tmo.application.vertical_capture import validate_mode
+        validate_mode(capture_mode or "VIEWPORT", extended_height)
+        if capture_mode and not request_reconstruction:
+            raise ValueError("A projection capture mode requires a projection request")
         if projection_strategy not in (None, "CARRY_FORWARD_LAST_OBSERVATION"):
             raise ValueError("Unknown projection strategy")
         if projection_strategy and (not request_reconstruction or not authorize_observation or draft):
@@ -47,7 +51,9 @@ class CapturePipeline:
             if (p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat()
                     or p.get("observation_authorized", False) != authorize_observation
                     or p.get("request_reconstruction", True) != request_reconstruction
-                    or p.get("draft", False) != draft or p.get("projection_strategy") != projection_strategy):
+                    or p.get("draft", False) != draft or p.get("projection_strategy") != projection_strategy
+                    or p.get("capture_mode", "VIEWPORT") != (capture_mode or "VIEWPORT")
+                    or p.get("extended_height", 2400) != extended_height):
                 raise IdempotencyConflict("Capture identity already belongs to a different request")
             if authorize_observation and not self.registered_job(cid):
                 self.register_observation(cid)
@@ -66,6 +72,8 @@ class CapturePipeline:
                        request_reconstruction=bool(request_reconstruction), draft=bool(draft),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
+        if capture_mode:
+            payload.update(capture_mode=capture_mode, extended_height=extended_height)
         if local_target:
             payload["local_target"] = local_target
         if projection_strategy:
@@ -85,7 +93,8 @@ class CapturePipeline:
             self.store.append_many(tuple(EventWrite(e) for e in entries))
         except IdempotencyConflict:
             return self.submit(url, target, cid, authorize_observation=authorize_observation,
-                               request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy, local_target=local_target)
+                               request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy, local_target=local_target,
+                               capture_mode=capture_mode, extended_height=extended_height)
         if authorize_observation:
             self.register_observation(cid)
         self.materialize(cid)
@@ -188,7 +197,7 @@ class CapturePipeline:
             self.store.append(event)
             self.materialize(cid)
 
-    def matching_submission(self, url, target, reconstruction, projection_strategy=None):
+    def matching_submission(self, url, target, reconstruction, projection_strategy=None, capture_mode=None, extended_height=2400):
         utc = require_aware_utc(target, "target").isoformat()
         for e in reversed(self.events()):
             if e.event_type != "V5CaptureRequested":
@@ -197,6 +206,8 @@ class CapturePipeline:
             if (p["url"] == url and p["target_utc"] == utc
                     and p.get("request_reconstruction", True) == reconstruction
                     and p.get("projection_strategy") == projection_strategy
+                    and p.get("capture_mode", "VIEWPORT") == (capture_mode or "VIEWPORT")
+                    and p.get("extended_height", 2400) == extended_height
                     and self.observation_authorized(e.aggregate_id)
                     and not any(x.event_type in {"V5ObservationCompleted", "V5ObservationFailed",
                         "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed"}

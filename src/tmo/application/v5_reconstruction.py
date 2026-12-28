@@ -39,6 +39,11 @@ class SnapshotReconstruction:
         request = self.request(cid)
         inputs = self.registry.resolve(request["url"], request["target_utc"])
         self.deadline(start)
+        if not isinstance(inputs, BlockedReason) and request.get("capture_mode", "VIEWPORT") != "VIEWPORT":
+            if request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION":
+                return self.carry_forward(cid, request, start)
+            return BlockedReason("Registered snapshot does not verify the requested document region",
+                                 "SNAPSHOT_MODE_UNVERIFIED")
         if isinstance(inputs, BlockedReason):
             if (request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION"
                     and inputs.reason == "No trusted snapshot registered for this URL and exact target"):
@@ -131,6 +136,8 @@ class SnapshotReconstruction:
                         "strategy": request["projection_strategy"], "authorized": True})
                 browser = service.browser(cid, request)
                 browser.resource_observer = resource
+                browser.capture_mode = request.get("capture_mode", "VIEWPORT")
+                browser.extended_height = request.get("extended_height", 2400)
                 async def started(instant):
                     with self.pipeline.metadata_lock:
                         if not self.pipeline.observation_authorized(cid):
@@ -144,6 +151,8 @@ class SnapshotReconstruction:
                     if isinstance(error, AccessFailure):
                         detail.update(http_status=error.status, scope=error.scope)
                     self.source_event(cid, "SourceStopped", detail)
+                    if isinstance(error, ValueError) and browser.capture_mode != "VIEWPORT":
+                        return BlockedReason(str(error), "CAPTURE_REGION_UNAVAILABLE")
                     if isinstance(error, AccessFailure):
                         return BlockedReason("Source navigation returned HTTP "+str(error.status),
                                              "SOURCE_ACCESS_DENIED" if error.status in (401, 403) else "SOURCE_HTTP_ERROR")
@@ -181,7 +190,8 @@ class SnapshotReconstruction:
             "source_observed_at_utc": result.captured_at_utc.isoformat(),
             "viewport": [result.viewport_width, result.viewport_height],
             "browser": "chromium", "browser_version": result.browser_version,
-            "rendering": {"full_page": False, "format": "PNG", "service_workers": "blocked"},
+            "rendering": {"full_page": browser.capture_mode == "FULL_PAGE", "format": "PNG",
+                          "service_workers": "blocked", **(browser.last_render_metadata or {})},
             "resolved_resources": resources, "sha256": digest, "path": source_path,
             "strategy": "CARRY_FORWARD_LAST_OBSERVATION",
             "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"]}

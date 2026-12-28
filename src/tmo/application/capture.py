@@ -51,7 +51,7 @@ class PlaywrightCapture:
                  authorized_session: AuthorizedSession | None = None,
                  block_service_workers: bool = False,
                  navigation_observer: Callable[[str, str, dict], None] | None = None,
-                 resource_observer=None) -> None:
+                 resource_observer=None, capture_mode="VIEWPORT", extended_height=2400) -> None:
         if not 1 <= timeout_ms <= 120_000 or min(viewport) <= 0 or viewport[0] > 3840 or viewport[1] > 2160:
             raise ValueError("capture timeout or viewport is outside its supported bound")
         if not 1 <= max_screenshot_bytes <= 32 * 1024 * 1024:
@@ -67,6 +67,11 @@ class PlaywrightCapture:
         self.block_service_workers = block_service_workers
         self.navigation_observer = navigation_observer
         self.resource_observer = resource_observer
+        from tmo.application.vertical_capture import validate_mode
+        validate_mode(capture_mode, extended_height)
+        self.capture_mode = capture_mode
+        self.extended_height = extended_height
+        self.last_render_metadata = None
 
     def _proxy(self) -> PinnedEgressProxy:
         return PinnedEgressProxy()
@@ -210,12 +215,29 @@ class PlaywrightCapture:
                                                 retry_after=retry_after_seconds(headers.get("retry-after"), self.clock.now_utc()),
                                                 redirects=tuple(reversed(redirects)), browser_version=browser.version,
                                                 headers=headers, scope="MAIN_DOCUMENT")
+                        from tmo.application.vertical_capture import prepare_vertical, take_vertical
                         with stage("rendering", readiness="load"):
-                            await page.wait_for_load_state("load", timeout=self.timeout_ms)
+                            if self.capture_mode == "VIEWPORT":
+                                await page.wait_for_load_state("load", timeout=self.timeout_ms)
+                            else:
+                                from playwright.async_api import TimeoutError as PlaywrightTimeout
+                                try:
+                                    await page.wait_for_load_state("load", timeout=min(1000, self.timeout_ms))
+                                except PlaywrightTimeout:
+                                    pass  # Optional third-party resources may still be loading.
+                            render = await prepare_vertical(page, self.capture_mode, self.extended_height,
+                                                            self.viewport, self.timeout_ms)
+                            self.last_render_metadata = {"capture_mode": self.capture_mode,
+                                "extended_height": self.extended_height, "document_scroll_height": render["height"],
+                                "viewport": list(self.viewport), "device_scale_factor": render["scale"],
+                                "lazy_scroll_steps": render["steps"],
+                                "capture_dimensions": [render["captureWidth"], render["captureHeight"]]}
                         if self.resource_observer is not None:
                             from tmo.infrastructure.render_dependencies import classify_resource, VIEWPORT_EVIDENCE
                             urls = list(dict.fromkeys(key[0] for key in render_resources))
-                            evidence = await page.evaluate(VIEWPORT_EVIDENCE, urls)
+                            evidence = await page.evaluate(VIEWPORT_EVIDENCE,
+                                {"urls": urls, "height": render["captureHeight"] if self.capture_mode != "VIEWPORT" else None,
+                                 "width": render["captureWidth"] if self.capture_mode != "VIEWPORT" else None})
                             for item in render_resources.values():
                                 self.resource_observer(classify_resource(item, evidence["found"].get(item["url"], {}),
                                                                         evidence["rendered"]))
@@ -233,12 +255,14 @@ class PlaywrightCapture:
                                 visible_text = ""
                             self.visible_page_observer(page.url, visible_text[:32_768], self.clock.now_utc())
                         with stage("screenshot"):
-                            screenshot = await page.screenshot(type="png", full_page=False, timeout=self.timeout_ms)
+                            screenshot = await take_vertical(page, self.capture_mode, render, self.timeout_ms)
                         if self.navigation_observer is not None:
                             self.navigation_observer(request_id, attempt_id, dict(counts))
                         if len(screenshot) > self.max_screenshot_bytes:
                             raise CaptureFailed("screenshot exceeds the configured byte limit")
                         image_width, image_height = self._png_dimensions(screenshot)
+                        if (image_width, image_height) != (render["captureWidth"], render["captureHeight"]):
+                            raise CaptureFailed("Screenshot dimensions differ from the requested document region")
                         captured = self.clock.now_utc()
                         with stage("storage_and_hash_verification"):
                             path, size, digest = await asyncio.to_thread(self.media_store.store, request_id, attempt_id, screenshot)

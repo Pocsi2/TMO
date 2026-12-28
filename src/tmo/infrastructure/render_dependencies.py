@@ -32,12 +32,14 @@ def classify_resource(resource, evidence, page_rendered):
             "visible": visible, "fallback": fallback}
 
 
-VIEWPORT_EVIDENCE = r'''(urls) => {
+VIEWPORT_EVIDENCE = r'''(input) => {
+ const urls=input.urls, region=input.height, regionWidth=input.width;
  const wanted = new Set(urls), found = {};
  const visible = e => {
    const r=e.getBoundingClientRect(), s=getComputedStyle(e);
-   return r.width>0 && r.height>0 && r.bottom>0 && r.right>0 &&
-     r.top<innerHeight && r.left<innerWidth && s.visibility!=='hidden' &&
+   return r.width>0 && r.height>0 && (region ? r.bottom+scrollY>0 && r.top+scrollY<region :
+     r.bottom>0 && r.top<innerHeight) && (regionWidth ?
+     r.right+scrollX>0 && r.left+scrollX<regionWidth : r.right>0 && r.left<innerWidth) && s.visibility!=='hidden' &&
      s.display!=='none' && Number(s.opacity)>0;
  };
  const rendered = Array.from(document.querySelectorAll('main,article,h1,h2,p,img,video,svg'))

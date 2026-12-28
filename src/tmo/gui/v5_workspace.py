@@ -10,7 +10,7 @@ from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImageReader, QPixmap
 from PySide6.QtWidgets import (QApplication, QFileSystemModel, QTreeView, QMainWindow,
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QPushButton, QTextEdit,
-    QMessageBox, QSplitter, QCheckBox)
+    QMessageBox, QSplitter, QCheckBox, QComboBox, QSpinBox, QScrollArea)
 
 from tmo.application.v5_pipeline import CapturePipeline
 from tmo.application.v5_worker import ReconstructionWorker
@@ -46,6 +46,22 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
+        modes = QHBoxLayout()
+        modes.addWidget(QLabel("Modo de proyeccion"))
+        self.capture_mode = QComboBox()
+        self.capture_mode.addItems(["VIEWPORT", "FULL_PAGE", "EXTENDED_VIEWPORT"])
+        self.capture_mode.setToolTip("Solo proyeccion inmediata. Observacion y reconciliacion futuras conservan el viewport configurado.")
+        modes.addWidget(self.capture_mode)
+        modes.addWidget(QLabel("Altura extendida (px)"))
+        self.extended_height = QSpinBox()
+        self.extended_height.setRange(1, 8192)
+        self.extended_height.setValue(2400)
+        self.extended_height.setEnabled(False)
+        self.capture_mode.currentTextChanged.connect(
+            lambda mode: self.extended_height.setEnabled(mode == "EXTENDED_VIEWPORT"))
+        modes.addWidget(self.extended_height)
+        modes.addStretch()
+        layout.addLayout(modes)
         self.draft = QPushButton("Guardar borrador sin proyeccion")
         self.draft.clicked.connect(self.save_draft)
         layout.addWidget(self.draft)
@@ -94,14 +110,23 @@ class FilesystemWorkspace(QMainWindow):
         self.details = QTextEdit()
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
-        self.details.setMaximumHeight(250)
+        self.details.setMaximumHeight(110)
         self.artifact_label = QLabel("Ninguna imagen verificada seleccionada")
         panel.addWidget(self.artifact_label)
         self.image = QLabel("No verified image selected")
         self.image.setAlignment(Qt.AlignCenter)
-        self.image.setMinimumSize(260, 180)
+        self.image.setMinimumSize(0, 0)
+        self.image_scroll = QScrollArea()
+        self.image_scroll.setWidget(self.image)
+        self.image_scroll.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
+        self.image_scroll.setWidgetResizable(False)
+        self.image.resize(260, 180)
+        self.artifact_metadata = QLabel("Sin artefacto verificado")
+        self.artifact_metadata.setWordWrap(True)
+        self.artifact_metadata.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        panel.addWidget(self.artifact_metadata)
+        panel.addWidget(self.image_scroll, 1)
         panel.addWidget(self.details)
-        panel.addWidget(self.image, 1)
         splitter.addWidget(right)
         splitter.setStretchFactor(1, 1)
         layout.addWidget(splitter, 1)
@@ -140,10 +165,13 @@ class FilesystemWorkspace(QMainWindow):
     def create_request(self, url, target, *, authorized, draft=False, local_target=None):
         reconstruction = not draft
         strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and not draft else None
-        cid = self.pipeline.matching_submission(url, target, reconstruction, strategy) if authorized else None
+        mode = self.capture_mode.currentText() if reconstruction else None
+        height = self.extended_height.value() if reconstruction else 2400
+        cid = self.pipeline.matching_submission(url, target, reconstruction, strategy, mode, height) if authorized else None
         if cid is None:
             cid = self.pipeline.submit(url, target, authorize_observation=authorized,
-                                       request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy, local_target=local_target)
+                                       request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy, local_target=local_target,
+                                       capture_mode=mode, extended_height=height)
         elif not self.pipeline.registered_job(cid):
             self.pipeline.register_observation(cid)
         folder = self.pipeline.materialize(cid)
@@ -239,6 +267,8 @@ class FilesystemWorkspace(QMainWindow):
 
     def select_file(self, index, previous=None):
         self.image.clear()
+        self.image.resize(260, 180)
+        self.artifact_metadata.setText("Sin artefacto verificado")
         self.image.setText("No verified image selected")
         self.artifact_label.setText("Ninguna imagen verificada seleccionada")
         self.revalidate.setEnabled(False)
@@ -310,7 +340,23 @@ class FilesystemWorkspace(QMainWindow):
             if document.get("reconstruction") == "NOT_REQUESTED" and filename != "Observed.png":
                 label += " (historial)"
             self.artifact_label.setText(label)
-            self.image.setPixmap(QPixmap.fromImage(image).scaled(self.image.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+            render = (entry.get("source") or {}).get("rendering") or {}
+            source = entry.get("source") or {}
+            viewport = source.get("viewport") or [entry.get("viewport_width"), entry.get("viewport_height")]
+            self.artifact_metadata.setText(
+                "Modo: " + str(render.get("capture_mode", "VIEWPORT")) +
+                " | PNG: " + str(image.width()) + " x " + str(image.height()) +
+                " | Viewport: " + str(viewport[0]) + " x " + str(viewport[1]) +
+                " | Documento: " + str(render.get("document_scroll_height", "desconocido")) +
+                " | UTC: " + str(source.get("source_observed_at_utc") or entry.get("captured_at_utc") or
+                                  entry.get("reconstructed_at_utc") or entry.get("reconciled_at_utc")) +
+                "\nArchivo: " + str(path) + " | SHA-256: " + entry["sha256"])
+            pixmap = QPixmap.fromImage(image)
+            available = self.image_scroll.viewport().width() if self.isVisible() else max(260, self.width()-350)
+            if pixmap.width() > available:
+                pixmap = pixmap.scaledToWidth(available, Qt.SmoothTransformation)
+            self.image.setPixmap(pixmap)
+            self.image.resize(pixmap.size())
         except (OSError, ValueError, KeyError, TypeError):
             self.details.setPlainText("Capture metadata unavailable")
 
