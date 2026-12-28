@@ -34,13 +34,15 @@ class FixtureHandler(BaseHTTPRequestHandler):
             return
         if route == "/slow":
             time.sleep(0.5)
+        if route == "/slow-timeout":
+            time.sleep(5)
         status = int(route[1:]) if route[1:].isdigit() else 200
         self.send_response(status)
         if status == 429:
             self.send_header("Retry-After", "5")
         self.send_header("Content-Type", "text/html")
         self.end_headers()
-        body = (b'<html><img src="/slow"></html>') if route == "/render" else (b'<html><script>throw new Error("fixture")</script>'
+        body = (b'<html><img src="/slow-timeout"></html>') if route == "/render-timeout" else (b'<html><img src="/slow"></html>') if route == "/render" else (b'<html><script>throw new Error("fixture")</script>'
                 b'<img src="/404"><img src="/403"></html>') if route == "/script" else b"<html><body>Local fixture</body></html>"
         try:
             self.wfile.write(body)
@@ -353,12 +355,14 @@ class FixtureTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_navigation_and_rendering_timeouts(self):
         from tmo.infrastructure.access_resilience import AccessFailure
-        for route, stage in (("/slow", "navigation"), ("/render", "rendering")):
+        for route, stage in (("/slow-timeout", "navigation"), ("/render-timeout", "rendering")):
             with self.subTest(stage=stage):
                 root = Path(self.tmp.name) / stage
                 store = SQLiteEventStore(root / "events.sqlite")
                 service = _LocalFixtureCapture(MediaStore(root / "media"), self.server.server_port)
-                service.timeout_ms = 200
+                # Allow DOM navigation to complete on slower Windows hosts while
+                # the fixture deliberately delays the selected response for 5 s.
+                service.timeout_ms = 1500
                 workflow = FactualCaptureWorkflow(CaptureWorker(service), store)
                 now = datetime.now(timezone.utc)
                 window = CaptureWindow(now - timedelta(seconds=5), now + timedelta(seconds=35))
