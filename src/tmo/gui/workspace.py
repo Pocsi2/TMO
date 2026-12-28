@@ -7,7 +7,7 @@ from PySide6.QtCore import Qt, QTimer
 from PySide6.QtGui import QPixmap
 from PySide6.QtWidgets import (QApplication, QWidget, QMainWindow, QHBoxLayout, QVBoxLayout,
     QLabel, QPushButton, QListWidget, QStackedWidget, QTableWidget, QTableWidgetItem,
-    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox, QInputDialog)
+    QHeaderView, QLineEdit, QTextEdit, QMessageBox, QFrame, QCheckBox, QInputDialog, QListWidgetItem)
 from tmo.domain.temporal import CaptureRequest
 from tmo.application.projection_service import ProjectionService
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
@@ -49,13 +49,35 @@ def label(text, name=None):
     if name: item.setObjectName(name)
     return item
 
+class CompositionPreviewLabel(QLabel):
+    def __init__(self):
+        super().__init__()
+        self.original_pixmap = None
+        self.setAlignment(Qt.AlignCenter)
+        self.setMinimumSize(300, 160)
+
+    def set_preview(self, image):
+        self.original_pixmap = QPixmap.fromImage(image)
+        self.update_preview()
+
+    def update_preview(self):
+        if self.original_pixmap:
+            self.setPixmap(self.original_pixmap.scaled(self.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self.update_preview()
+
+
 class Workspace(QMainWindow):
     pages = ("Overview", "Capture request", "Timeline", "Projections", "Observations",
-             "Reconciliation", "Diagnostics", "Recovery", "System monitor")
+             "Reconciliation", "Diagnostics", "Recovery", "System monitor", "Compositions")
     def __init__(self, store, dispatcher=None):
         super().__init__()
         self.store = store
         self.dispatcher = dispatcher
+        from tmo.infrastructure.sqlite_composition_store import SQLiteCompositionStore
+        self.compositions = SQLiteCompositionStore(store)
         self.last_event_id = None
         self.refresh_ticks = 0
         self.setWindowTitle("TMO — Temporal Media Oracle")
@@ -114,7 +136,7 @@ class Workspace(QMainWindow):
         self.capture_optin.setChecked(False); f.addWidget(self.capture_optin)
         submit = QPushButton("Create projection"); submit.setObjectName("primary"); submit.clicked.connect(self.submit); f.addWidget(submit)
         self.stack.addWidget(form); self.views = []
-        for _ in self.pages[2:]:
+        for _ in self.pages[2:-1]:
             panel = QWidget(); v = QVBoxLayout(panel); v.setContentsMargins(0,0,0,0)
             table = self.make_table(); table.setAccessibleName(_ + " events")
             table.setAccessibleDescription("Select a row to inspect the recorded evidence.")
@@ -142,6 +164,18 @@ class Workspace(QMainWindow):
                 self.image_preview.setAlignment(Qt.AlignCenter)
                 self.image_preview.setMaximumHeight(220); v.addWidget(self.image_preview)
                 table.itemSelectionChanged.connect(lambda t=table: self.preview_image(t))
+        composition_panel = QWidget(); cv = QVBoxLayout(composition_panel)
+        self.composition_list = QListWidget()
+        self.composition_list.setAccessibleName("Temporal compositions")
+        self.composition_list.setMaximumHeight(110)
+        cv.addWidget(self.composition_list)
+        self.composition_image = CompositionPreviewLabel()
+        self.composition_image.setAccessibleName("Temporal composition preview")
+        self.composition_image.setAlignment(Qt.AlignCenter)
+        self.composition_image.setMinimumSize(300, 160)
+        cv.addWidget(self.composition_image, 1)
+        self.composition_list.currentItemChanged.connect(lambda *_: self.show_composition())
+        self.stack.addWidget(composition_panel)
         layout.addWidget(body,1); self.setCentralWidget(root)
         QWidget.setTabOrder(self.url, self.target)
         QWidget.setTabOrder(self.target, self.capture_optin)
@@ -245,6 +279,8 @@ class Workspace(QMainWindow):
     def navigate(self,index):
         if index < 0: return
         self.heading.setText(self.pages[index]); self.stack.setCurrentIndex(index); self.refresh()
+        if self.pages[index] == "Compositions":
+            self.refresh_compositions()
     def refresh(self):
         stored = self.store.list_events()
         self.last_event_id = str(stored[-1].envelope.event_id) if stored else ""
@@ -277,9 +313,47 @@ class Workspace(QMainWindow):
             request = CaptureRequest.create(url, datetime.now(timezone.utc), datetime.fromisoformat(self.target.text().strip()))
             ProjectionService(self.store).commit_request(request, evidence_references=
                 ("desktop:physical-capture-opt-in",) if self.capture_optin.isChecked() else ())
+            from tmo.application.composition_service import CompositionService
+            composition = CompositionService(self.compositions).create(request)
         except (ValueError, TypeError) as error:
             QMessageBox.warning(self,"Request could not be created",str(error)); return
-        self.nav.setCurrentRow(0)
+        self.nav.setCurrentRow(len(self.pages) - 1)
+        self.refresh_compositions(composition.composition_id)
+
+    def refresh_compositions(self, selected=None):
+        if selected is None and self.composition_list.currentItem():
+            selected = self.composition_list.currentItem().data(Qt.UserRole)
+        self.composition_list.blockSignals(True)
+        self.composition_list.clear()
+        index = 0
+        for cid in self.compositions.composition_ids():
+            versions = self.compositions.versions(cid)
+            if not versions:
+                continue
+            latest = versions[-1]
+            item = QListWidgetItem(
+                f"{latest.source_url} · {latest.target_utc.isoformat()}")
+            item.setData(Qt.UserRole, cid)
+            self.composition_list.addItem(item)
+            if cid == selected:
+                index = self.composition_list.count() - 1
+        if self.composition_list.count():
+            self.composition_list.setCurrentRow(index)
+        self.composition_list.blockSignals(False)
+        self.show_composition()
+
+    def show_composition(self):
+        item = self.composition_list.currentItem()
+        if not item:
+            self.composition_image.setText("No temporal compositions yet.")
+            return
+        from tmo.gui.composition_preview import render_preview
+        versions = self.compositions.versions(item.data(Qt.UserRole))
+        if not versions:
+            self.composition_image.setText("Composition unavailable.")
+            return
+        image = render_preview(versions[-1])
+        self.composition_image.set_preview(image)
 
 def main():
     import os

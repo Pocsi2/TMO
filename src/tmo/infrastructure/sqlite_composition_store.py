@@ -123,3 +123,11 @@ class SQLiteCompositionStore:
             return None
         finally:
             db.close()
+
+    def composition_ids(self) -> tuple[UUID, ...]:
+        db = self.store._connect()
+        try:
+            return tuple(UUID(row[0]) for row in db.execute(
+                "SELECT composition_id FROM temporal_media_versions WHERE version = 1 ORDER BY created_at_utc DESC, composition_id"))
+        finally:
+            db.close()
