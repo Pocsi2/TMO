@@ -1,5 +1,12 @@
 # TMO — AUTONOMOUS END-TO-END ENGINEERING MASTER PROMPT
 
+## Current Phase 9 scope — Project Owner decision
+
+The Project Owner requested removal of the four outstanding interactive checks from mandatory acceptance. Full manual keyboard traversal, Windows Narrator speech verification, actual Windows display scaling changes, and dialog focus restoration are WAIVED as acceptance requirements. Their historical execution remains NOT_RUN. No successful manual test is claimed.
+
+Existing automated Qt keyboard, scale and Windows UI Automation evidence remains valid within its tested scope. Independent technical review and separate Project Owner closure remain required for Phase 9. Phase 11 release certification does not require the four waived checks. Historical procedures below are retained for optional future use and do not override this scope decision.
+
+
 ## MISSION
 
 You are responsible for taking the existing Temporal Media Oracle (TMO) repository from its current state to a fully tested, documented, packaged, and validated Windows executable.
@@ -1482,4 +1489,4 @@ Phase 10 independent AI technical review returned APPROVED for the revised scope
 
 ### Phase 10 closure
 
-Phase 10 is PASS after independent AI technical approval and Project Owner APPROVED. Phase 11 may begin with the deferred Phase 9 native acceptance. See the Phase 10 gate for scope limitations.
+Phase 10 is PASS after independent AI technical approval and Project Owner APPROVED. Phase 11 may begin. The four interactive Phase 9 checks are waived under the subsequent owner scope decision. See the Phase 10 gate for scope limitations.

@@ -1,6 +1,6 @@
 # Phase 10 — Windows executable
 
-Status PASS. Independent AI technical approval and separate Project Owner closure approval are recorded below. Phase 9 native acceptance remains deferred to release. Phase 10 does not certify the release.
+Status PASS. Independent AI technical approval and separate Project Owner closure approval are recorded below. The subsequent owner decision waives the four Phase 9 interactive checks. Phase 10 does not certify the release.
 
 ## Packaging
 
@@ -136,3 +136,7 @@ Phase 10 is PENDING_REVIEW for separate Project Owner closure. Clean Windows is 
 ## Project Owner closure approval
 
 Decision APPROVED. The Project Owner replied “aprovado” to the Phase 10 closure request at 2026-12-28T02:01:08.8372247Z UTC. The distinct AI technical reviewer approved the revised scope at fa974a8. Phase 10 is PASS. Clean Windows remains WAIVED / NOT_RUN. The accepted 4 GiB application process-tree budget does not certify 4 GB total-system compatibility. Phase 11 release certification is eligible to start. Phase 9 native accessibility acceptance remains deferred to release under the recorded owner exception.
+
+## Subsequent Phase 9 scope decision
+
+The Project Owner waived the four interactive Phase 9 checks. Historical references to deferral above describe the scope at the time of Phase 10 approval. See the Phase 9 gate for the current scope.

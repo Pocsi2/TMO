@@ -15,8 +15,8 @@
 | 6.3 | Multi-provider observation and capture | `PASS` | Project Owner APPROVED and separate AI Team Lead technical review APPROVED at 7e84e3e. Human independent signoff not supplied. | [Gate](phase-gates/PHASE_6_3_GATE.md); [review](phase-gates/PHASE_6_3_INDEPENDENT_REVIEW.md) |
 | 7 | Dual-time web capture | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 1a520fd. | [Gate](phase-gates/PHASE_07_GATE.md); [review](phase-gates/PHASE_07_INDEPENDENT_REVIEW.md) |
 | 8 | Long-horizon scheduling | `PASS` | Project Owner APPROVED; separate AI Team Lead APPROVED 88bd7c1. | [Gate](phase-gates/PHASE_08_GATE.md); [review](phase-gates/PHASE_08_INDEPENDENT_REVIEW.md) |
-| 9 | Windows GUI | `IN_PROGRESS` | Owner deferred native acceptance; Phase 10 packaging authorized by exception. | [Gate](phase-gates/PHASE_09_GATE.md) |
+| 9 | Windows GUI | `PENDING_REVIEW` | Owner waived four interactive accessibility checks. Automated evidence retained; independent review and owner closure pending. | [Gate](phase-gates/PHASE_09_GATE.md) |
 | 10 | Windows executable | `PASS` | Project Owner APPROVED closure after independent AI technical APPROVED. Revised 4 GiB process-tree budget accepted; clean Windows waived. | [Gate](phase-gates/PHASE_10_GATE.md) |
-| 11 | Release certification | `NOT_STARTED` | Eligible after Phase 10 PASS. Deferred Phase 9 native acceptance remains required for release. | — |
+| 11 | Release certification | `NOT_STARTED` | Eligible after Phase 10 PASS. Phase 9 interactive checks waived; retain automated accessibility evidence and record Phase 9 review. | — |
 
 Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.

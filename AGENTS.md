@@ -12,6 +12,6 @@
 10. Keep Time.is failure evidence unchanged. Timeanddate live capture remains blocked until permission for automated access and retention is documented. Do not bypass restrictions or start Phase 7 execution during Phase 6.2.
 11. Phase 8 remains gated until Phase 7 has PASS and APPROVED. Run `python scripts/check_phase_6_2_harness.py` when changing Phase 6.2 governance.
 
-12. Project Owner authorized Phase 10 packaging work while Phase 9 native interactive acceptance and independent approval remain pending. Record this exception in the gates. Phase 11 release certification retains the outstanding Phase 9 acceptance.
+12. Project Owner authorized Phase 10 packaging with Phase 9 interactive acceptance deferred, and subsequently waived the four Phase 9 manual keyboard, Narrator, display and dialog-focus checks. Preserve historical NOT_RUN results. Phase 9 independent review and owner closure remain required. Phase 11 does not require the waived checks.
 
 13. Phase 10 Project Owner scope exception waives clean Windows VM acceptance and checks specific to that environment. Record technical execution as NOT_RUN and the requirement as WAIVED. Local privacy, target resource evidence and distinct technical review remain required.

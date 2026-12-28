@@ -1,6 +1,13 @@
 # Phase 9 — Windows desktop
 
-Status IN_PROGRESS. Phase 8 PASS is recorded in the gate register.
+## Current Phase 9 scope — Project Owner decision
+
+The Project Owner requested removal of the four outstanding interactive checks from mandatory acceptance. Full manual keyboard traversal, Windows Narrator speech verification, actual Windows display scaling changes, and dialog focus restoration are WAIVED as acceptance requirements. Their historical execution remains NOT_RUN. No successful manual test is claimed.
+
+Existing automated Qt keyboard, scale and Windows UI Automation evidence remains valid within its tested scope. Independent technical review and separate Project Owner closure remain required for Phase 9. Phase 11 release certification does not require the four waived checks. Historical procedures below are retained for optional future use and do not override this scope decision.
+
+
+Status PENDING_REVIEW. Phase 8 PASS is recorded in the gate register. The interactive checks are waived under the current scope decision.
 
 ## Desktop workspace
 
@@ -75,3 +82,7 @@ The launched test application was stopped. Existing Qt keyboard and Windows UI A
 ## Owner sequencing exception
 
 Project Owner explicitly deferred interactive accessibility acceptance and authorized Phase 10 work. Phase 9 remains IN_PROGRESS. Native Narrator, full keyboard and actual display checks and independent approval remain outstanding for release certification.
+
+## Owner scope decision
+
+The Project Owner removed the four interactive checks from mandatory Phase 9 and Phase 11 acceptance. They remain technically NOT_RUN and are WAIVED as requirements. Existing automated Qt and Windows UI Automation evidence remains available. Independent technical review of the revised scope and separate owner closure remain pending. Phase 9 is PENDING_REVIEW.

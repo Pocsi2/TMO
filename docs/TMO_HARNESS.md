@@ -1,5 +1,12 @@
 
 
+## Current Phase 9 scope — Project Owner decision
+
+The Project Owner requested removal of the four outstanding interactive checks from mandatory acceptance. Full manual keyboard traversal, Windows Narrator speech verification, actual Windows display scaling changes, and dialog focus restoration are WAIVED as acceptance requirements. Their historical execution remains NOT_RUN. No successful manual test is claimed.
+
+Existing automated Qt keyboard, scale and Windows UI Automation evidence remains valid within its tested scope. Independent technical review and separate Project Owner closure remain required for Phase 9. Phase 11 release certification does not require the four waived checks. Historical procedures below are retained for optional future use and do not override this scope decision.
+
+
 # TMO — Complete Technical Engineering Harness
 ## Deterministic Temporal Projection, Factual Observation, Reconciliation and GitHub Continuity
 
@@ -1464,4 +1471,4 @@ Phase 10 technical review of fa974a8 returned APPROVED from a distinct AI review
 
 ### Phase 10 closure
 
-Project Owner APPROVED Phase 10 closure after distinct AI technical approval. Phase 10 is PASS under the revised scope. Phase 11 release certification may start. Carry the deferred Phase 9 native accessibility acceptance into release. Clean Windows remains waived and 4 GB total-system compatibility remains unverified.
+Project Owner APPROVED Phase 10 closure after distinct AI technical approval. Phase 10 is PASS under the revised scope. Phase 11 release certification may start. The four interactive Phase 9 checks are waived under the subsequent owner scope decision. Clean Windows remains waived and 4 GB total-system compatibility remains unverified.
