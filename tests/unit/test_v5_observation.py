@@ -84,6 +84,37 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in self.pipeline.events(cid)), 1)
 
+    def test_post_commit_metadata_failure_never_changes_terminal_outcome(self):
+        from unittest.mock import patch
+        from tmo.domain.observation import ObservationArtifact
+        from uuid import uuid4
+        cid = self.create_due(True)
+        class Browser:
+            async def capture(inner, capture_id, attempt, url, window, started):
+                from PySide6.QtGui import QImage, QColor
+                from tmo.infrastructure.media_store import MediaStore
+                import hashlib
+                image = QImage(8, 8, QImage.Format_RGB32)
+                image.fill(QColor("red"))
+                path = self.root/"fixture.png"
+                image.save(str(path))
+                content = path.read_bytes()
+                now = self.clock.now_utc()
+                await started(now)
+                return ObservationArtifact(uuid4(), capture_id, attempt, url, url, now, now, now,
+                    "test-browser", 8, 8, 8, 8, "PNG", len(content), hashlib.sha256(content).hexdigest(), str(path))
+        service = ObservationService(self.pipeline, lambda *_: Browser())
+        original = self.pipeline.materialize
+        def fail_after_complete(capture_id):
+            if service.latest(capture_id, "V5ObservationCompleted"):
+                raise OSError("metadata locked")
+            return original(capture_id)
+        with patch.object(self.pipeline, "materialize", side_effect=fail_after_complete):
+            with self.assertRaises(OSError):
+                service.dispatch(cid)
+        self.assertIsNotNone(service.latest(cid, "V5ObservationCompleted"))
+        self.assertIsNone(service.latest(cid, "V5ObservationUncertain", "V5ObservationFailed"))
+
     def test_crash_between_fence_and_claim_closes_uncertain(self):
         from unittest.mock import patch
         cid = self.create_due(True)

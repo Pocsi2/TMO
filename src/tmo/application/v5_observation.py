@@ -181,6 +181,8 @@ class ObservationService:
             self.verify_observation(cid, claim, manifest)
             self.commit_observation(cid, claim, manifest)
         except Exception as error:
+            if self.latest(cid, "V5ObservationCompleted"):
+                raise  # A metadata publication failure cannot undo a committed observation.
             # Once started, failures may leave physical evidence. Recover only a verified pair.
             try:
                 if self.recover_observation(cid, claim):
@@ -339,6 +341,8 @@ class ObservationWorker:
         self.errors = []
         self.backoff = {}
         self.recoverable = set()
+        self.repairs = set()
+        self.repairing = False
         self.closed = False
 
     def start_recovery(self):
@@ -360,7 +364,12 @@ class ObservationWorker:
                 self.future.result()
                 self.backoff.pop(self.current, None)
                 self.recoverable.discard(self.current)
+                if self.repairing:
+                    self.repairs.discard(self.current)
             except Exception as error:
+                if not self.repairing:
+                    self.repairs.add(self.current)
+                    self.recoverable.add(self.current)
                 self.errors = (self.errors + [type(error).__name__])[-10:]
                 count = self.backoff.get(self.current, (0, 0))[0]+1
                 delay = (1, 4)[count-1] if count < 3 else float("inf")
@@ -369,6 +378,13 @@ class ObservationWorker:
                     self.errors = (self.errors + ["Observation recovery paused; use Retry storage"])[-10:]
             self.future = None
             self.current = None
+            self.repairing = False
+        for cid in sorted(self.repairs):
+            if time.monotonic() >= self.backoff.get(cid, (0, 0))[1]:
+                self.current = cid
+                self.repairing = True
+                self.future = self.pool.submit(self.pipeline.materialize, cid)
+                return
         for event in self.pipeline.events():
             if event.event_type != "V5CaptureRequested":
                 continue
