@@ -1453,3 +1453,7 @@ Use the packaged privacy probe and Windows job-budget tests recorded in the gate
 ### Phase 10 closure verifier
 
 Independent AI review of c781012 returned RETURN_FOR_CORRECTION. Follow the gate for job containment, target resource evidence and build provenance. Clean Windows remains waived. Do not mark PASS without independent approval and separate owner closure.
+
+### Phase 10 revised resource criterion
+
+The Project Owner accepted the 4 GiB process-tree commit budget as the Phase 10 resource criterion. Follow the gate for suspended launch, job containment, disk and CPU accounting and build manifest. Preserve the clean Windows waiver and the limitation on total-system RAM. Require independent technical approval and separate owner closure.

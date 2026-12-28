@@ -36,6 +36,19 @@ class Accounting(ctypes.Structure):
         (name, wintypes.DWORD) for name in
         ("page_faults", "total_processes", "active_processes", "terminated_processes")]
 
+class StartupInfo(ctypes.Structure):
+    _fields_ = [("cb", wintypes.DWORD), ("reserved", wintypes.LPWSTR),
+        ("desktop", wintypes.LPWSTR), ("title", wintypes.LPWSTR),
+        ("x", wintypes.DWORD), ("y", wintypes.DWORD), ("x_size", wintypes.DWORD),
+        ("y_size", wintypes.DWORD), ("x_chars", wintypes.DWORD), ("y_chars", wintypes.DWORD),
+        ("fill", wintypes.DWORD), ("flags", wintypes.DWORD), ("show", wintypes.WORD),
+        ("reserved_size", wintypes.WORD), ("reserved_bytes", ctypes.c_void_p),
+        ("stdin", wintypes.HANDLE), ("stdout", wintypes.HANDLE), ("stderr", wintypes.HANDLE)]
+
+class ProcessInfo(ctypes.Structure):
+    _fields_ = [("process", wintypes.HANDLE), ("thread", wintypes.HANDLE),
+                ("pid", wintypes.DWORD), ("tid", wintypes.DWORD)]
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -49,8 +62,15 @@ def main():
     k = ctypes.WinDLL("kernel32", use_last_error=True)
     k.CreateJobObjectW.argtypes = [ctypes.c_void_p, wintypes.LPCWSTR]
     k.CreateJobObjectW.restype = wintypes.HANDLE
-    k.OpenProcess.argtypes = [wintypes.DWORD, wintypes.BOOL, wintypes.DWORD]
-    k.OpenProcess.restype = wintypes.HANDLE
+    k.CreateProcessW.argtypes = [wintypes.LPCWSTR, wintypes.LPWSTR, ctypes.c_void_p,
+        ctypes.c_void_p, wintypes.BOOL, wintypes.DWORD, ctypes.c_void_p, wintypes.LPCWSTR,
+        ctypes.POINTER(StartupInfo), ctypes.POINTER(ProcessInfo)]
+    k.ResumeThread.argtypes = [wintypes.HANDLE]
+    k.ResumeThread.restype = wintypes.DWORD
+    k.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
+    k.WaitForSingleObject.restype = wintypes.DWORD
+    k.GetExitCodeProcess.argtypes = [wintypes.HANDLE, ctypes.POINTER(wintypes.DWORD)]
+    k.TerminateProcess.argtypes = [wintypes.HANDLE, wintypes.UINT]
     k.SetInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
     k.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
     k.QueryInformationJobObject.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p,
@@ -63,8 +83,8 @@ def main():
         return value
 
     job = check(k.CreateJobObjectW(None, None))
-    process_handle = None
-    process = None
+    info = ProcessInfo()
+    assigned = False
     try:
         limits = ExtendedLimits()
         limits.basic.flags = 0x200 | 0x2000  # JOB_MEMORY and KILL_ON_JOB_CLOSE
@@ -79,19 +99,50 @@ def main():
                 root = Path(__file__).resolve().parents[1]
                 env = os.environ.copy()
                 env["PYTHONPATH"] = os.pathsep.join((str(root / "src"), str(root / "tests")))
+                env["TEMP"] = env["TMP"] = tmp
                 command = [sys.executable, "-m", "unittest",
                     "integration.test_phase10_dispatcher.DispatcherAcceptance.test_capture_reconcile_reopen_and_reject_duplicate"]
-                process = subprocess.Popen(command, cwd=root, env=env)
+                cwd = str(root)
             else:
-                process = subprocess.Popen([str(exe), "--smoke", str(output)])
-            process_handle = check(k.OpenProcess(0x100 | 0x1, False, process.pid))
-            check(k.AssignProcessToJobObject(job, process_handle))
-            code = process.wait(timeout=60)
+                command = [str(exe), "--smoke", str(output)]
+                cwd, env = None, None
+            startup = StartupInfo()
+            startup.cb = ctypes.sizeof(startup)
+            command_line = ctypes.create_unicode_buffer(subprocess.list2cmdline(command))
+            env_block = None if env is None else ctypes.create_unicode_buffer(
+                "\0".join(f"{key}={value}" for key, value in sorted(env.items(), key=lambda p: p[0].upper())) + "\0\0")
+            check(k.CreateProcessW(None, command_line, None, None, False, 0x4 | 0x400,
+                env_block, cwd, ctypes.byref(startup), ctypes.byref(info)))
+            check(k.AssignProcessToJobObject(job, info.process))
+            assigned = True
+            if k.ResumeThread(info.thread) == 0xFFFFFFFF:
+                raise ctypes.WinError(ctypes.get_last_error())
+            peak_disk = 0
+            deadline = time.monotonic() + 60
+            while True:
+                wait = k.WaitForSingleObject(info.process, 100)
+                size = 0
+                for path in Path(tmp).rglob("*"):
+                    try:
+                        if path.is_file():
+                            size += path.stat().st_size
+                    except OSError:
+                        pass  # Temporary files can disappear between samples.
+                peak_disk = max(peak_disk, size)
+                if wait == 0:
+                    break
+                if wait != 0x102 or time.monotonic() >= deadline:
+                    raise RuntimeError("Job process did not exit within 60 seconds")
+            exit_code = wintypes.DWORD()
+            check(k.GetExitCodeProcess(info.process, ctypes.byref(exit_code)))
+            code = exit_code.value
             check(k.QueryInformationJobObject(job, 9, ctypes.byref(limits), ctypes.sizeof(limits), None))
             accounting = Accounting()
             check(k.QueryInformationJobObject(job, 1, ctypes.byref(accounting), ctypes.sizeof(accounting), None))
             smoke = json.loads(output.read_text(encoding="utf-8")) if output.exists() else {}
-            passed = code == 0 and (args.capture_test or smoke.get("status") == "PASS")
+            passed = (assigned and code == 0 and limits.peak_job_memory > 0
+                      and accounting.active_processes == 0
+                      and (args.capture_test or smoke.get("status") == "PASS"))
             report = {"status": "PASS" if passed else "FAIL",
                 "started_at_utc": started, "mode": "source_capture_test" if args.capture_test else "packaged_smoke",
                 "source_head": subprocess.check_output(["git", "rev-parse", "HEAD"],
@@ -100,18 +151,24 @@ def main():
                 "job_commit_limit_bytes": limits.job_memory, "peak_job_commit_bytes": limits.peak_job_memory,
                 "job_cpu_seconds": (accounting.user_time + accounting.kernel_time) / 10_000_000,
                 "job_active_processes_after_exit": accounting.active_processes,
+                "assigned_before_resume": assigned,
+                "peak_sampled_temporary_disk_bytes": peak_disk,
+                "disk_sample_interval_ms": 100,
                 "elapsed_seconds": time.monotonic() - start, "exit_code": code, "smoke": smoke,
                 "scope": "Developer host with 4 GiB job commit limit. Source capture fixture or packaged smoke; not a 4 GiB Windows machine."}
             args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
             if report["status"] != "PASS":
                 raise SystemExit(1)
     finally:
-        if process_handle:
-            k.CloseHandle(process_handle)
+        if info.process:
+            # Also handles assignment failure while the process is suspended.
+            if k.WaitForSingleObject(info.process, 0) == 0x102:
+                k.TerminateProcess(info.process, 1)
+                k.WaitForSingleObject(info.process, 10000)
+            k.CloseHandle(info.process)
+        if info.thread:
+            k.CloseHandle(info.thread)
         k.CloseHandle(job)
-        if process is not None and process.poll() is None:
-            process.kill()
-            process.wait(timeout=10)
 
 
 if __name__ == "__main__":

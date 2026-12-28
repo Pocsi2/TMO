@@ -94,3 +94,7 @@ The privacy reviewer ran `PYTHONPATH=src;tests python -m unittest unit.test_fore
 ## Phase 10 scope exception
 
 The Project Owner elected to skip clean Windows validation. The clean-VM procedure above is historical and waived for this phase. Record NOT_RUN for the technical test and WAIVED for the acceptance requirement. Clean-VM-specific privacy checks are waived. Local privacy, approximately 4 GB target resource evidence and independent technical review remain required. No clean Windows compatibility claim is made.
+
+## Resource scope revision
+
+Owner accepted the 4 GiB application process-tree commit budget for Phase 10 in response to the scope proposal. This supersedes the approximately 4 GB total-system requirement for this gate. Measure contained smoke and source capture, CPU, peak commit, temporary disk growth and cleanup. Record independent review and owner closure separately.

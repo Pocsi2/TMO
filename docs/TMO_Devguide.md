@@ -1471,3 +1471,7 @@ Packaged privacy canary and local ACL observations passed. Windows Job Object te
 ### Phase 10 closure verifier
 
 The independent review returned RETURN_FOR_CORRECTION. The gate records the remaining resource, job containment and build provenance requirements. Clean Windows remains waived.
+
+### Phase 10 resource scope revision
+
+The owner accepted the 4 GiB application process-tree commit budget as the Phase 10 resource criterion. Run the contained job smoke and capture tests, record peak commit, CPU, temporary disk growth and cleanup. This does not establish 4 GB total-machine compatibility. Clean Windows remains waived. Require independent technical review and separate owner closure.

@@ -114,3 +114,7 @@ Remaining actions
 4. Re-run the relevant tests and request distinct technical review. Record Project Owner closure separately.
 
 Phase 10 remains IN_PROGRESS. Clean Windows remains WAIVED / NOT_RUN.
+
+## Phase 10 resource scope revision — Project Owner
+
+The Project Owner responded “Vale, avancemos” to the proposal to accept a 4 GiB Windows Job Object process-tree commit budget for Phase 10. Record this as authorization of the revised resource criterion. The budget applies to application processes, including descendants, and does not establish performance on a machine with 4 GB total physical RAM. Actual low-memory machine compatibility remains unverified and may be considered during release planning. Clean Windows validation remains waived. Require contained smoke and source capture tests, CPU, peak commit, temporary disk growth and process cleanup evidence, a build manifest, fresh regression and independent technical review. Owner closure is recorded separately.
