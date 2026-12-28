@@ -1478,3 +1478,8 @@ Phase 9 independent AI technical review of 7fd46b3 returned APPROVED for the rev
 ### Phase 9 closure
 
 Project Owner APPROVED after distinct AI technical approval. Phase 9 is PASS under the revised scope. The four manual accessibility checks remain WAIVED / NOT_RUN. Phase 11 release certification may proceed.
+
+
+### Phase 11 release verification
+
+Local build, regression and packaged probes passed. Release remains BLOCKED / NOT_CERTIFIED pending the Phase 6.1 HTTP gate decision, final GitHub checkpoint verification and distinct independent release review. See [Phase 11 gate](phase-gates/PHASE_11_GATE.md) and [release certification](RELEASE_CERTIFICATION.md). Preserve the recorded scope waivers and historical evidence.

@@ -1496,3 +1496,8 @@ Phase 9 revised-scope technical review is APPROVED. Project Owner closure remain
 ### Phase 9 closure
 
 Phase 9 is PASS following independent AI technical approval and separate Project Owner APPROVED. The four interactive checks remain waived. Phase 11 may proceed under the revised scope.
+
+
+### Phase 11 release verification
+
+Local build, regression and packaged probes passed. Release remains BLOCKED / NOT_CERTIFIED pending the Phase 6.1 HTTP gate decision, final GitHub checkpoint verification and distinct independent release review. See [Phase 11 gate](phase-gates/PHASE_11_GATE.md) and [release certification](RELEASE_CERTIFICATION.md). Preserve the recorded scope waivers and historical evidence.

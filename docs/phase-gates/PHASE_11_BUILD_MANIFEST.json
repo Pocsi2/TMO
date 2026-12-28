@@ -1,0 +1,14 @@
+{
+  "source_commit": "7f54d7a4d7a7135f9d4d283ac3a8912fc5594844",
+  "source_commit_after": "7f54d7a4d7a7135f9d4d283ac3a8912fc5594844",
+  "working_tree_dirty_before": false,
+  "working_tree_dirty_after": false,
+  "started_at_utc": "2026-12-28T02:09:07.685610+00:00",
+  "finished_at_utc": "2026-12-28T02:10:31.277816+00:00",
+  "command": "python scripts/build_tmo_windows.py",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.11",
+  "pyinstaller": "6.22.3",
+  "playwright": "1.58.0",
+  "executable_sha256": "f47ad8eb8ece6b84cdc44ae54a994f6099a5871ca7812814c8344d384cb50484"
+}

@@ -1,0 +1,109 @@
+{
+  "status": "PASS",
+  "timestamp_utc": "2026-12-28T02:13:34.650255+00:00",
+  "exe_sha256": "f47ad8eb8ece6b84cdc44ae54a994f6099a5871ca7812814c8344d384cb50484",
+  "packaged_probes": {
+    "privacy": {
+      "status": "PASS",
+      "scope": "packaged synthetic redaction and export",
+      "frozen": true,
+      "canary_absent": true
+    },
+    "failures": {
+      "status": "PASS",
+      "scope": "local browser and media primitives",
+      "results": {
+        "main_document_denial": 403,
+        "navigation_timeout": "PASS",
+        "local_png": "PASS",
+        "browser_closed": "PASS",
+        "corruption_rejected": "PASS"
+      }
+    },
+    "persistence1": {
+      "status": "PASS",
+      "phase": "CREATED_CLAIM",
+      "projection_digest": "4bbea6648c97b9f7d370f2d11b9345d723ab45b417f4e6371645dbad37ce21d0",
+      "target_utc": "2026-12-28T02:13:33.497897+00:00",
+      "fence": "EXECUTION_UNCERTAIN",
+      "frozen": true
+    },
+    "persistence2": {
+      "status": "PASS",
+      "phase": "REOPENED_UNCERTAIN",
+      "projection_digest": "4bbea6648c97b9f7d370f2d11b9345d723ab45b417f4e6371645dbad37ce21d0",
+      "target_utc": "2026-12-28T02:13:33.497897+00:00",
+      "fence": "EXECUTION_UNCERTAIN",
+      "frozen": true
+    },
+    "recovery1": {
+      "status": "PASS",
+      "phase": "STAGED",
+      "projection_digest": "7f38e5f9e7395a9a817679de4568cec234590cde20a9a82e77e465ab2e2cbde1",
+      "target_utc": "2026-12-28T02:13:34.198638+00:00",
+      "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+      "fence": "EXECUTION_UNCERTAIN",
+      "scope": "controlled staged document; no external capture"
+    },
+    "recovery2": {
+      "status": "PASS",
+      "phase": "RECOVERED_WITHOUT_REEXECUTION",
+      "projection_digest": "7f38e5f9e7395a9a817679de4568cec234590cde20a9a82e77e465ab2e2cbde1",
+      "target_utc": "2026-12-28T02:13:34.198638+00:00",
+      "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+      "fence": "EXECUTION_UNCERTAIN",
+      "scope": "controlled staged document; no external capture"
+    }
+  },
+  "historical_local_png_readback": {
+    "7": [
+      {
+        "capture_id": "3f3abdcb-2dd8-49d3-9822-270e6c7c0114",
+        "path": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase07-dual-e0c69342-8b99-4aff-a130-6da091102da8\\media\\3f3abdcb-2dd8-49d3-9822-270e6c7c0114\\a8c39da7-7214-426e-9c05-51bc1945d08d.png",
+        "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+        "dimensions": [
+          1280,
+          800
+        ],
+        "target_utc": "2026-12-27T22:40:07.845215+00:00",
+        "observed_at_utc": "2026-12-27T22:40:09.786181+00:00"
+      },
+      {
+        "capture_id": "024ba376-488d-493a-959d-6884e5b718f8",
+        "path": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase07-dual-e0c69342-8b99-4aff-a130-6da091102da8\\media\\024ba376-488d-493a-959d-6884e5b718f8\\9abe1b7f-6e66-44df-a89e-60abf30768f8.png",
+        "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+        "dimensions": [
+          1280,
+          800
+        ],
+        "target_utc": "2026-12-27T22:41:07.845215+00:00",
+        "observed_at_utc": "2026-12-27T22:41:09.487863+00:00"
+      }
+    ],
+    "8": [
+      {
+        "capture_id": "a53a10ad-aa97-44ef-befc-a306b4d9a853",
+        "path": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase08-validation-bd087528-0099-4251-9114-6084e1b42530\\media\\a53a10ad-aa97-44ef-befc-a306b4d9a853\\9e493476-1876-4836-906a-445d89a3387a.png",
+        "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+        "dimensions": [
+          1280,
+          800
+        ],
+        "target_utc": "2026-12-27T23:14:40.361112+00:00",
+        "observed_at_utc": "2026-12-27T23:14:42.302994+00:00"
+      },
+      {
+        "capture_id": "6fec1d22-5827-469a-84fe-c2a98b831498",
+        "path": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase08-validation-bd087528-0099-4251-9114-6084e1b42530\\media\\6fec1d22-5827-469a-84fe-c2a98b831498\\b9d7e2be-13f5-4cdf-a4a8-fb73ba22788a.png",
+        "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+        "dimensions": [
+          1280,
+          800
+        ],
+        "target_utc": "2026-12-27T23:19:40.361112+00:00",
+        "observed_at_utc": "2026-12-27T23:19:41.963505+00:00"
+      }
+    ]
+  },
+  "probe_directory": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase11-probes-2kfjalvh"
+}

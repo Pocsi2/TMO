@@ -206,3 +206,8 @@ Phase 9 interactive keyboard traversal, Narrator speech, actual display scaling 
 Phase 9 revised-scope independent AI technical review APPROVED. Record separate Project Owner closure before marking Phase 9 PASS.
 
 Phase 9 PASS. Project Owner approved closure after distinct AI technical review. Manual accessibility checks remain waived. Phase 11 release certification is eligible to start.
+
+
+### Phase 11 release verification
+
+Local build, regression and packaged probes passed. Release remains BLOCKED / NOT_CERTIFIED pending the Phase 6.1 HTTP gate decision, final GitHub checkpoint verification and distinct independent release review. See [Phase 11 gate](phase-gates/PHASE_11_GATE.md) and [release certification](RELEASE_CERTIFICATION.md). Preserve the recorded scope waivers and historical evidence.
