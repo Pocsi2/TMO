@@ -1,0 +1,121 @@
+import os
+os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import json
+import time
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+from tempfile import TemporaryDirectory
+from threading import Event
+import unittest
+from uuid import uuid4
+
+from tmo.application.v5_pipeline import CapturePipeline
+from tmo.application.v5_worker import ReconstructionWorker
+from tmo.infrastructure.sqlite_event_store import SQLiteEventStore, IdempotencyConflict
+
+
+class V5PipelineTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name)
+        self.pipeline = CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root)
+        self.target = datetime.now(timezone.utc) + timedelta(days=2)
+
+    def test_submit_restart_and_duplicate(self):
+        cid = str(uuid4())
+        self.assertEqual(cid, self.pipeline.submit("https://example.org/", self.target, cid))
+        folder = self.pipeline.folder(cid, self.target)
+        data = json.loads((folder/"request.json").read_text(encoding="utf-8"))
+        self.assertEqual(data["capture_id"], cid)
+        self.assertEqual(data["target_utc"], self.target.isoformat())
+        self.assertEqual(cid, self.pipeline.submit("https://example.org/", self.target, cid))
+        self.assertEqual(len(self.pipeline.events(cid)), 3)
+        with self.assertRaises(IdempotencyConflict):
+            self.pipeline.submit("https://example.org/other", self.target, cid)
+        restored = CapturePipeline(SQLiteEventStore(self.root/"tmo.sqlite3"), self.root)
+        self.assertEqual(restored.recover(), [cid])
+        self.assertEqual(restored.state(cid), "REQUESTED")
+        self.assertEqual(json.loads((folder/"manifest.json").read_text())["request"]["target_utc"], self.target.isoformat())
+
+    def test_validation_and_interrupted_job(self):
+        with self.assertRaises(ValueError):
+            self.pipeline.submit("https://example.org/", datetime.now())
+        with self.assertRaises(ValueError):
+            self.pipeline.submit("https://example.org/", self.target+timedelta(days=8))
+        cid = self.pipeline.submit("https://example.org/", self.target)
+        self.pipeline.transition(cid, "Resolving")
+        self.pipeline.recover()
+        self.assertEqual(self.pipeline.state(cid), "FAILED")
+        with self.assertRaises(ValueError):
+            self.pipeline.transition(cid, "Blocked")
+
+    def test_scheduler_persists_one_decision_without_changing_target(self):
+        class Clock:
+            instant = datetime.now(timezone.utc)
+            def now_utc(self):
+                return self.instant
+        clock = Clock()
+        pipeline = CapturePipeline(self.pipeline.store, self.root, clock)
+        target = clock.instant + timedelta(seconds=60)
+        cid = pipeline.submit("https://example.org/", target)
+        pipeline.poll_schedule()
+        clock.instant = target
+        pipeline.poll_schedule()
+        pipeline.poll_schedule()
+        events = pipeline.events(cid)
+        self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in events), 1)
+        self.assertEqual(events[0].payload["target_utc"], target.isoformat())
+
+    def test_worker_is_bounded_and_nonblocking(self):
+        entered, release = Event(), Event()
+        def resolve(cid):
+            entered.set()
+            release.wait(5)
+            return "Missing snapshot"
+        cid = self.pipeline.submit("https://example.org/", self.target)
+        worker = ReconstructionWorker(self.pipeline, resolve)
+        self.addCleanup(lambda: worker.close(wait=True))
+        self.addCleanup(release.set)
+        worker.poll()
+        self.assertTrue(entered.wait(3))
+        worker.poll()
+        self.assertEqual(self.pipeline.state(cid), "RESOLVING")
+        release.set()
+        deadline = time.monotonic()+5
+        while self.pipeline.state(cid) == "RESOLVING" and time.monotonic() < deadline:
+            time.sleep(.02)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+
+
+try:
+    from PySide6.QtWidgets import QApplication
+except ImportError:
+    QApplication = None
+
+
+@unittest.skipIf(QApplication is None, "PySide6 required")
+class V5GuiTests(unittest.TestCase):
+    def test_create_and_browse_real_files(self):
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            pipeline = CapturePipeline(SQLiteEventStore(root/"tmo.sqlite3"), root)
+            window = FilesystemWorkspace(pipeline)
+            window.url.setText("https://example.org/")
+            window.target.setText((datetime.now(timezone.utc)+timedelta(days=2)).isoformat())
+            window.submit()
+            app.processEvents()
+            ids = pipeline.recover()
+            self.assertEqual(len(ids), 1)
+            folder = pipeline.folder(ids[0], datetime.fromisoformat(json.loads(
+                (next((root/"captures").rglob("request.json"))).read_text())["target_utc"]))
+            self.assertTrue((folder/"manifest.json").exists())
+            self.assertFalse(list(folder.glob("*.png")))
+            window.close()
+
+
+if __name__ == "__main__":
+    unittest.main()
+

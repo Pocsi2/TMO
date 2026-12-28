@@ -1,0 +1,142 @@
+"""Durable v5 capture requests and reconstruction job transitions."""
+from datetime import datetime, timedelta
+from pathlib import Path
+from urllib.parse import urlsplit
+from uuid import UUID, uuid4
+from threading import RLock
+
+from tmo.domain.clocks import SystemPhysicalClock
+from tmo.domain.events import EventEnvelope, EventWrite
+from tmo.domain.temporal import require_aware_utc, WINDOW_BEFORE, WINDOW_AFTER
+from tmo.infrastructure.sqlite_event_store import IdempotencyConflict
+
+
+class CapturePipeline:
+    def __init__(self, store, root, clock=None):
+        self.store = store
+        self.root = Path(root).resolve()
+        self.clock = clock or SystemPhysicalClock()
+        self.metadata_lock = RLock()
+
+    def events(self, capture_id=None):
+        return tuple(e.envelope for e in self.store.list_events()
+                     if e.envelope.event_type.startswith("V5")
+                     and (capture_id is None or e.envelope.aggregate_id == str(capture_id)))
+
+    def folder(self, capture_id, target):
+        capture_id = UUID(str(capture_id))
+        target = require_aware_utc(target, "target")
+        path = self.root / "captures" / target.strftime("%Y/%m/%d") / str(capture_id)
+        if not path.resolve().is_relative_to(self.root):
+            raise ValueError("Capture path escapes workspace")
+        return path
+
+    def submit(self, url, target, capture_id=None):
+        parts = urlsplit(url)
+        if (parts.scheme not in ("http", "https") or not parts.hostname
+                or parts.username or parts.password or parts.query or parts.fragment):
+            raise ValueError("Enter an HTTP(S) URL without credentials, query or fragment")
+        cid = str(UUID(str(capture_id))) if capture_id else str(uuid4())
+        existing = self.events(cid)
+        if existing:
+            p = existing[0].payload
+            if p["url"] != url or p["target_utc"] != require_aware_utc(target, "target").isoformat():
+                raise IdempotencyConflict("Capture identity already belongs to a different request")
+            self.materialize(cid)
+            return cid
+        now = require_aware_utc(self.clock.now_utc(), "now")
+        utc = require_aware_utc(target, "target")
+        if not timedelta(0) <= utc - now <= timedelta(days=7):
+            raise ValueError("Target must be between now and seven days from now")
+        payload = dict(url=url, requested_at_utc=now.isoformat(), target_utc=utc.isoformat(),
+                       submitted_target=target.isoformat(),
+                       window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
+                       window_end_utc=(utc+WINDOW_AFTER).isoformat())
+        first = EventEnvelope(uuid4(), "V5CaptureRequested", cid, 1, now, payload, cid,
+                              idempotency_key="v5:request")
+        second = EventEnvelope(uuid4(), "V5CaptureScheduled", cid, 1, now,
+                               {"target_utc": utc.isoformat()}, cid, first.event_id, "v5:scheduled")
+        third = EventEnvelope(uuid4(), "V5ReconstructionRequested", cid, 1, now,
+                              {"job_key": cid+":reconstruction:1", "attempt": 0}, cid,
+                              first.event_id, "v5:reconstruction:1")
+        try:
+            self.store.append_many(tuple(EventWrite(e) for e in (first, second, third)))
+        except IdempotencyConflict:
+            # Concurrent submission must match the committed request.
+            return self.submit(url, target, cid)
+        self.materialize(cid)
+        return cid
+
+    def materialize(self, cid):
+        with self.metadata_lock:
+            return self._materialize(cid)
+
+    def _materialize(self, cid):
+        events = self.events(cid)
+        if not events:
+            raise ValueError("Unknown capture")
+        p = dict(events[0].payload)
+        folder = self.folder(cid, datetime.fromisoformat(p["target_utc"]))
+        folder.mkdir(parents=True, exist_ok=True)
+        from tmo.infrastructure.v5_workspace import publish_metadata
+        publish_metadata(folder / "request.json", {"capture_id": str(cid), **p})
+        publish_metadata(folder / "manifest.json", {
+            "capture_id": str(cid), "request": p,
+            "reconstruction": self.state(cid),
+            "observation": next((e.event_type for e in reversed(events) if e.event_type in {"V5CaptureDue", "V5CaptureMissed"}), "SCHEDULED"),
+            "events": [str(e.event_id) for e in events],
+        })
+        return folder
+
+    def state(self, cid):
+        events = self.events(cid)
+        states = {"V5ReconstructionRequested": "REQUESTED", "V5ReconstructionResolving": "RESOLVING",
+                  "V5ReconstructionBlocked": "BLOCKED", "V5ReconstructionFailed": "FAILED"}
+        return next((states[e.event_type] for e in reversed(events) if e.event_type in states), "UNKNOWN")
+
+    def transition(self, cid, kind, payload=None):
+        events = self.events(cid)
+        if not events:
+            raise ValueError("Unknown capture")
+        previous = events[-1]
+        allowed = {"REQUESTED": {"Resolving"}, "RESOLVING": {"Blocked", "Failed"}}
+        if kind not in allowed.get(self.state(cid), set()):
+            raise ValueError("Invalid reconstruction transition")
+        event = EventEnvelope(uuid4(), "V5Reconstruction"+kind, str(cid), 1,
+                              self.clock.now_utc(), payload or {}, str(cid), previous.event_id,
+                              "v5:reconstruction:1:"+kind)
+        self.store.append(event)
+        self.materialize(cid)
+
+    def recover(self):
+        ids = [e.aggregate_id for e in self.events() if e.event_type == "V5CaptureRequested"]
+        for cid in ids:
+            if self.state(cid) == "RESOLVING":
+                self.transition(cid, "Failed", {"reason": "Interrupted reconstruction"})
+            self.materialize(cid)
+        return ids
+
+    def poll_schedule(self):
+        """Persist due/missed decisions; physical dispatch is connected in Phase 4."""
+        from types import SimpleNamespace
+        from tmo.application.scheduler import TemporalScheduler, ScheduleDecision
+        from tmo.domain.temporal import CaptureWindow
+        events = self.events()
+        for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
+            cid = requested.aggregate_id
+            history = [e for e in events if e.aggregate_id == cid]
+            if any(e.event_type in {"V5CaptureDue", "V5CaptureMissed"} for e in history):
+                continue
+            p = requested.payload
+            window = CaptureWindow(datetime.fromisoformat(p["window_start_utc"]),
+                                   datetime.fromisoformat(p["window_end_utc"]))
+            decision = TemporalScheduler(self.clock).evaluate(
+                SimpleNamespace(request_id=cid, window=window))
+            if decision.decision == ScheduleDecision.WAIT:
+                continue
+            kind = "V5CaptureDue" if decision.decision == ScheduleDecision.DUE else "V5CaptureMissed"
+            event = EventEnvelope(uuid4(), kind, cid, 1, decision.checked_at_utc,
+                                  {"target_utc": p["target_utc"]}, cid,
+                                  requested.event_id, "v5:schedule:decision")
+            self.store.append(event)
+            self.materialize(cid)
