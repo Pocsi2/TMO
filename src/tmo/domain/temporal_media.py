@@ -124,9 +124,11 @@ class MediaAlternative:
     """Ordered candidates for a media slot; order expresses author preference."""
     alternative_id: UUID
     candidates: tuple[UUID, ...]
+    dependent: UUID
 
     def __post_init__(self):
         _uuid(self.alternative_id, "alternative_id")
+        _uuid(self.dependent, "dependent")
         if (not isinstance(self.candidates, tuple) or len(self.candidates) < 2 or
                 len(set(self.candidates)) != len(self.candidates)):
             raise ValueError("alternatives require distinct ordered candidates")
@@ -197,7 +199,8 @@ class TemporalMediaComposition:
         if len({a.alternative_id for a in self.alternatives}) != len(self.alternatives):
             raise ValueError("duplicate alternative identities")
         node_ids = {n.node_id for n in self.nodes}
-        if any(candidate not in node_ids for a in self.alternatives for candidate in a.candidates):
+        if any(a.dependent not in node_ids or any(c not in node_ids for c in a.candidates)
+               for a in self.alternatives):
             raise ValueError("alternative references unknown node")
         object.__setattr__(self, "alternatives", tuple(sorted(self.alternatives, key=lambda a: str(a.alternative_id))))
         if self.state == CompositionState.PROJECTED and self.reconciliation is not None:
@@ -228,6 +231,9 @@ class TemporalMediaComposition:
             if edge.prerequisite not in remaining or edge.dependent not in remaining:
                 raise ValueError("dependency references an unknown node")
             remaining[edge.dependent].add(edge.prerequisite)
+        for alternative in self.alternatives:
+            for candidate in alternative.candidates:
+                remaining[alternative.dependent].add(candidate)
         result = []
         while remaining:
             ready = sorted((key for key, deps in remaining.items() if not deps), key=str)
@@ -245,12 +251,21 @@ class TemporalMediaComposition:
         order = self.topological_order()
         nodes = {n.node_id: n for n in self.nodes}
         prerequisites = {key: [] for key in nodes}
+        groups = {key: [] for key in nodes}
         for edge in self.dependencies:
             prerequisites[edge.dependent].append(edge.prerequisite)
-        states = {}
+        for alternative in self.alternatives:
+            groups[alternative.dependent].append(alternative)
+        states, selections = {}, {}
         available = (DependencyState.KNOWN, DependencyState.OBSERVED, DependencyState.RESOLVED)
         for key in order:
             required = [states[p] for p in prerequisites[key]]
+            for group in groups[key]:
+                selected = next((c for c in group.candidates if states[c] in available), None)
+                selections[group.alternative_id] = selected
+                required.append(states[selected] if selected else
+                    DependencyState.PENDING if any(states[c] == DependencyState.PENDING for c in group.candidates)
+                    else DependencyState.UNAVAILABLE)
             state = nodes[key].state
             if state == DependencyState.UNAVAILABLE or DependencyState.UNAVAILABLE in required:
                 states[key] = DependencyState.UNAVAILABLE
@@ -258,9 +273,8 @@ class TemporalMediaComposition:
                 states[key] = DependencyState.PENDING
             else:
                 states[key] = state
-        selections = tuple((a.alternative_id, next((c for c in a.candidates if states[c] in available), None))
-                           for a in self.alternatives)
-        return MediaResolution(order, tuple((key, states[key]) for key in order), selections)
+        return MediaResolution(order, tuple((key, states[key]) for key in order),
+            tuple((a.alternative_id, selections[a.alternative_id]) for a in self.alternatives))
 
     def document(self) -> dict:
         def ref(r):
@@ -277,7 +291,7 @@ class TemporalMediaComposition:
             "state": self.state.value,
             **({"branch": self.branch} if self.branch != "main" else {}),
             **({"alternatives": [{"alternative_id": str(a.alternative_id),
-                "candidates": [str(c) for c in a.candidates]} for a in self.alternatives]} if self.alternatives else {}),
+                "candidates": [str(c) for c in a.candidates], "dependent": str(a.dependent)} for a in self.alternatives]} if self.alternatives else {}),
             "reconciliation": None if self.reconciliation is None else {
                 "original_version_id": str(self.reconciliation.original_version_id),
                 "reconciled_version_id": str(self.reconciliation.reconciled_version_id),
@@ -304,7 +318,7 @@ class TemporalMediaComposition:
         for key in ("accepted_at_utc", "target_utc", "created_at_utc", "valid_from_utc", "valid_until_utc"):
             data[key] = datetime.fromisoformat(data[key]) if data[key] else None
         data["state"] = CompositionState(data["state"])
-        data["alternatives"] = tuple(MediaAlternative(UUID(a["alternative_id"]), tuple(UUID(c) for c in a["candidates"]))
+        data["alternatives"] = tuple(MediaAlternative(UUID(a["alternative_id"]), tuple(UUID(c) for c in a["candidates"]), UUID(a["dependent"]))
                                      for a in data.get("alternatives", ()))
         binding = data.get("reconciliation")
         if binding:

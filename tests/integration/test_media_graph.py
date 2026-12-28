@@ -34,18 +34,22 @@ class GraphTests(unittest.TestCase):
         base = initial()
         pending = next(n for n in base.nodes if n.state == D.PENDING)
         available = [n for n in base.nodes if n.state == D.KNOWN]
-        group = MediaAlternative(uuid4(), (pending.node_id, available[0].node_id, available[1].node_id))
-        graph = replace(base, dependencies=(MediaDependency(pending.node_id, available[0].node_id),),
-                        alternatives=(group,))
+        consumer = known()
+        group = MediaAlternative(uuid4(), (pending.node_id, available[0].node_id, available[1].node_id), consumer.node_id)
+        graph = replace(base, nodes=base.nodes + (consumer,),
+                        dependencies=(MediaDependency(pending.node_id, available[0].node_id),), alternatives=(group,))
         result = graph.resolve()
         self.assertEqual(dict(result.states)[available[0].node_id], D.PENDING)
         self.assertEqual(dict(result.selections)[group.alternative_id], available[1].node_id)
+        self.assertEqual(dict(result.states)[consumer.node_id], D.KNOWN)
         self.assertEqual(TemporalMediaComposition.deserialize(graph.serialize()).resolve(), result)
         self.assertEqual(graph.resolve(), result)
         with self.assertRaises(ValueError):
-            replace(graph, alternatives=(MediaAlternative(uuid4(), (pending.node_id, uuid4())),))
+            replace(graph, dependencies=(MediaDependency(consumer.node_id, available[1].node_id),))
         with self.assertRaises(ValueError):
-            MediaAlternative(uuid4(), (pending.node_id, pending.node_id))
+            replace(graph, alternatives=(MediaAlternative(uuid4(), (pending.node_id, uuid4()), consumer.node_id),))
+        with self.assertRaises(ValueError):
+            MediaAlternative(uuid4(), (pending.node_id, pending.node_id), consumer.node_id)
 
     def test_branch_heads_and_historical_queries(self):
         with TemporaryDirectory() as directory:
