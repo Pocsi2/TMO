@@ -132,11 +132,17 @@ class RuntimeExecutionTests(unittest.TestCase):
             from tmo.gui.v5_workspace import FilesystemWorkspace
             app = QApplication.instance() or QApplication([])
             window = FilesystemWorkspace(pipeline)
+            ui_path = None
             try:
                 window.select_file(window.model.index(str(png)))
                 self.assertIn("OBSERVED", window.status.text())
                 self.assertIsNotNone(window.image.pixmap())
                 self.assertFalse(window.image.pixmap().isNull())
+                window.show()
+                app.processEvents()
+                if os.environ.get("TMO_RUNTIME_EVIDENCE"):
+                    ui_path = root/"filesystem-ui.png"
+                    self.assertTrue(window.grab().save(str(ui_path), "PNG"))
             finally:
                 window.close()
             if os.environ.get("TMO_RUNTIME_EVIDENCE"):
@@ -147,4 +153,4 @@ class RuntimeExecutionTests(unittest.TestCase):
                     "sha256": observation["sha256"], "manifest": str(folder/"manifest.json"),
                     "browser_version": observation["browser_version"], "events": kinds,
                     "authorization_checks": auth.call_count, "fixture_requests": RecordingHandler.requests_seen,
-                    "ui_pixmap_verified": True}, indent=2), encoding="utf-8")
+                    "ui_pixmap_verified": True, "ui_screenshot": str(ui_path)}, indent=2), encoding="utf-8")
