@@ -134,12 +134,17 @@ class RuntimeExecutionTests(unittest.TestCase):
             window = FilesystemWorkspace(pipeline)
             ui_path = None
             try:
-                window.select_file(window.model.index(str(png)))
+                window.timer.stop()
+                window.show()
+                app.processEvents()
+                index = window.model.index(str(png))
+                self.assertTrue(index.isValid())
+                window.tree.setCurrentIndex(index)
+                app.processEvents()
+                window.select_file(index)
                 self.assertIn("OBSERVED", window.status.text())
                 self.assertIsNotNone(window.image.pixmap())
                 self.assertFalse(window.image.pixmap().isNull())
-                window.show()
-                app.processEvents()
                 if os.environ.get("TMO_RUNTIME_EVIDENCE"):
                     ui_path = root/"filesystem-ui.png"
                     self.assertTrue(window.grab().save(str(ui_path), "PNG"))
