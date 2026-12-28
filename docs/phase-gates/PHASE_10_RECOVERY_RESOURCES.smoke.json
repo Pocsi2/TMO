@@ -1,0 +1,9 @@
+{
+  "status": "PASS",
+  "gui": "PASS",
+  "sqlite": "PASS",
+  "chromium": "PASS",
+  "chromium_version": "145.0.7632.6",
+  "png_bytes": 9088,
+  "frozen": true
+}

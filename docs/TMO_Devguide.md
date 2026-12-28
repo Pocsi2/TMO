@@ -1451,3 +1451,7 @@ The local dispatcher tests now cover real Chromium success, denial, timeout, res
 ### Specialist review follow-up
 
 The recovery, Windows and privacy/resource reviewers returned RETURN_FOR_CORRECTION for Phase 10 closure at 9fa755b. Follow the specialist findings in the [acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md). Complete R3/R4/R6/R7, privacy canaries, clean VM and target resource measurements before exact-build closure review. Phase 10 remains IN_PROGRESS.
+
+### Phase 10 recovery follow-up
+
+Authorized retry now stages provider evidence and uncertain capture cannot reconcile successfully. Local dispatcher, diagnostic redaction and recovery tests passed, with 189/189 regression. Follow the remaining clean VM, target resource/privacy and independent approval requirements in the gate.

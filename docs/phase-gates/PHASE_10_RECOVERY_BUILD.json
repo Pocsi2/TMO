@@ -1,0 +1,69 @@
+{
+  "production_browser_path": "Source integration tests only",
+  "finished_at_utc": "2026-12-28T01:32:33.7335053Z",
+  "r1": {
+    "status": "PASS",
+    "phase": "STAGED",
+    "projection_digest": "14b5e93eca2810259664a52840b8f28a84a908f15a4a79b808fdbe71114d6094",
+    "target_utc": "2026-12-27T19:32:33.094494-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "failures": {
+    "status": "PASS",
+    "scope": "local browser and media primitives",
+    "results": {
+      "main_document_denial": 403,
+      "navigation_timeout": "PASS",
+      "local_png": "PASS",
+      "browser_closed": "PASS",
+      "corruption_rejected": "PASS"
+    }
+  },
+  "started_at_utc": "2026-12-28T01:32:25.7375982Z",
+  "source_commit": "5bcc9694db8455d89a42fba562d22549c8eae768",
+  "clean_vm": "NOT_RUN",
+  "executable_sha256": "D1BCE1002BD85D3CCF4E3354DA30A403561CC459CB3C4975D87776EEFEB4A5EC",
+  "r2": {
+    "status": "PASS",
+    "phase": "RECOVERED_WITHOUT_REEXECUTION",
+    "projection_digest": "14b5e93eca2810259664a52840b8f28a84a908f15a4a79b808fdbe71114d6094",
+    "target_utc": "2026-12-27T19:32:33.094494-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "p2": {
+    "status": "PASS",
+    "phase": "REOPENED_UNCERTAIN",
+    "projection_digest": "0c2938557a020821e0ff9b0ffee3e7bad65fe3fdca6447b11997435c3c64f98e",
+    "target_utc": "2026-12-27T19:32:32.283894-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "p1": {
+    "status": "PASS",
+    "phase": "CREATED_CLAIM",
+    "projection_digest": "0c2938557a020821e0ff9b0ffee3e7bad65fe3fdca6447b11997435c3c64f98e",
+    "target_utc": "2026-12-27T19:32:32.283894-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "environment": "Windows 10 Pro 19045 developer host",
+  "commands": [
+    "--smoke",
+    "--verify-failures",
+    "--verify-persistence twice",
+    "--verify-recovery twice"
+  ]
+}

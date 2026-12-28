@@ -1433,3 +1433,7 @@ Phase 10 follow-up at 2aa1003 passed 183/183 and local real-browser dispatcher t
 ### Phase 10 specialist findings
 
 Use the [specialist acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.md) to implement remaining production-path assertions, collect clean Windows and target resource/privacy evidence, then run exact-build regression and request distinct approval. Review verdict RETURN_FOR_CORRECTION at 9fa755b. Retain IN_PROGRESS until closure.
+
+### Phase 10 recovery follow-up
+
+Source 5bcc969 passed 189/189 tests and frozen developer-host probes. The recovery corrections and evidence are recorded in the gate. Clean VM, target resources/privacy and independent approval remain open. Retain IN_PROGRESS.

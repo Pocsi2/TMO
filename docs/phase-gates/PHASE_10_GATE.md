@@ -72,3 +72,9 @@ R1, R2, R5 and parts of R7 passed locally through DesktopDispatcher.capture. Tes
 [Exact-commit regression](PHASE_10_DISPATCHER_REGRESSION.json) passed 183/183. [Frozen build](PHASE_10_DISPATCHER_BUILD.json) passed smoke, failure, persistence and staged-document recovery probes on the developer host. [Resource sample](PHASE_10_DISPATCHER_RESOURCES.json) measures local smoke only. Clean Windows VM, remaining production interruption/authorization cases, target resource and privacy acceptance remain open. Phase 10 remains IN_PROGRESS.
 
 Specialist review at 9fa755b returned RETURN_FOR_CORRECTION. The consultant acceptance plan records the three reviews and prioritized closure criteria. No new runtime acceptance was executed in this consultation.
+
+## Recovery corrections and verification
+
+Source 5bcc9694db8455d89a42fba562d22549c8eae768 routes authorized browser retries through provider staging and verified reconciliation. Reconciliation refuses success when a capture fence remains uncertain after interrupted staging. Local Chromium tests cover explicit retry with original window and causal authorization, expiry rejection, interruption before and after staging, offline replay, opt-in polling and persisted denial diagnostic redaction including export canaries.
+
+[Regression](PHASE_10_RECOVERY_REGRESSION.json) passed 189/189 on the clean source commit. [Frozen build](PHASE_10_RECOVERY_BUILD.json) passed smoke and primitive probes on the developer host. [Resource sample](PHASE_10_RECOVERY_RESOURCES.json) covers local smoke. Full production dispatcher tests ran from source. Clean Windows VM, target hardware resource and packaged privacy acceptance, and independent approval remain open. Phase 10 remains IN_PROGRESS.
