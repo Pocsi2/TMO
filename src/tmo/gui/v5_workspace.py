@@ -47,7 +47,7 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(submit)
         layout.addLayout(form)
         modes = QHBoxLayout()
-        modes.addWidget(QLabel("Modo de proyeccion"))
+        modes.addWidget(QLabel("Proyeccion (observacion futura: viewport)"))
         self.capture_mode = QComboBox()
         self.capture_mode.addItems(["VIEWPORT", "FULL_PAGE", "EXTENDED_VIEWPORT"])
         self.capture_mode.setToolTip("Solo proyeccion inmediata. Observacion y reconciliacion futuras conservan el viewport configurado.")

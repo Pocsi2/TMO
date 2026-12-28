@@ -24,6 +24,7 @@ class VerticalPage(BaseHTTPRequestHandler):
     short = False
     wide = False
     broken = False
+    virtual = False
 
     def do_GET(self):
         if self.path == "/lazy.svg" and self.broken:
@@ -43,6 +44,8 @@ class VerticalPage(BaseHTTPRequestHandler):
                 new IntersectionObserver(entries => {if(entries[0].isIntersecting && !el.src)
                   el.src='/lazy.svg';}).observe(el);
               }</script></body></html>""" % (height, "" if self.short else '<img id="lazy">')).encode()
+            if self.virtual:
+                body = body.replace(b"</body>", b"<script>addEventListener('scroll',()=>{if(scrollY>1000) document.querySelector('h1').style.visibility='hidden'})</script></body>")
             if self.wide:
                 body = body.replace(b"height:3500px", b"height:900px;width:1800px").replace(
                     b"top:2000px;left:0", b"top:100px;left:1550px")
@@ -69,6 +72,7 @@ class VerticalCaptureTests(unittest.TestCase):
         VerticalPage.short = False
         VerticalPage.wide = False
         VerticalPage.broken = False
+        VerticalPage.virtual = False
         server = ThreadingHTTPServer(("127.0.0.1", 0), VerticalPage)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(server.server_close)
@@ -168,3 +172,17 @@ class VerticalCaptureTests(unittest.TestCase):
         self.assertEqual(blocked[-1].payload["reason_code"], "MANDATORY_RESOURCE_UNAVAILABLE")
         self.assertFalse((self.pipeline.materialize(cid)/"projection/projection.png").exists())
 
+
+    def test_virtualized_editorial_content_is_not_silently_omitted(self):
+        VerticalPage.virtual = True
+        cid = self.pipeline.submit(self.url, self.clock.now_utc()+timedelta(minutes=5),
+            authorize_observation=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION", capture_mode="FULL_PAGE")
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        try:
+            worker.run(cid)
+        finally:
+            worker.close(wait=True)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        event = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionBlocked")
+        self.assertIn("removed previously visible", event.payload["reason"])
+        self.assertFalse((self.pipeline.materialize(cid)/"projection/projection.png").exists())

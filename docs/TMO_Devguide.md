@@ -487,3 +487,8 @@ The correction evidence and independent review are recorded in docs/next/v5/proj
 New GUI targets are entered in machine local time or with an explicit offset. Resolve the selected date using local timezone rules, show the UTC instant before confirmation and persist both representations. Reject past and over-seven-day targets. Ambiguous local times require an explicit offset.
 
 Projection classification uses DOM and viewport evidence. Preserve critical layout and editorial dependencies, distinguish degradable resources and nonblocking integrations, and retain requested/effective strategy on failure. Keep the existing origin guard. See docs/next/v5/timezone-resource-correction/REVIEW_AND_GATE.md and its live evidence. Product Owner progression is pending.
+
+
+## Extended vertical projection capture
+
+New submissions can select VIEWPORT, FULL_PAGE or EXTENDED_VIEWPORT (default height 2400 px). The setting applies to immediate projection; future observation retains its configured viewport. Preserve native pixels, immutable artifacts, provenance and SHA-256. Extended capture clamps to document height. Full-page lazy loading uses bounded scrolling and fails when limits are exceeded. See docs/next/v5/vertical-capture-correction/REVIEW_AND_GATE.md for the independent review, evidence and limitations.
