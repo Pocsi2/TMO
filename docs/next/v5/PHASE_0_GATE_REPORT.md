@@ -21,4 +21,4 @@ Esteban APPROVED 70adb788be036b4c746bbc052ac397e3ad9ddfdb after the gate-field c
 
 ## Product Owner closure
 
-Decision APPROVED. The Product Owner replied ‘apruevο’ (user message ‘apruevο’). Recorded 2026-12-28T05:15:43.127925+00:00. Phase 0 PASS. Phase 1 minimum architecture contracts may proceed.
+Decision APPROVED. The Product Owner replied ‘apruevo’ (user message ‘apruevo’). Recorded 2026-12-28T05:15:43.127925+00:00. Phase 0 PASS. Phase 1 minimum architecture contracts may proceed.
