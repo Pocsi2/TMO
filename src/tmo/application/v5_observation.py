@@ -123,6 +123,12 @@ class ObservationService:
         if fence_state != "UNCLAIMED":
             if not recover:
                 return
+            if fence_state == "EXECUTION_UNCERTAIN":
+                event = next(e.envelope for e in reversed(self.pipeline.store.list_events())
+                             if e.envelope.aggregate_id == cid and e.envelope.event_type == "FactualCaptureFenceClaimed")
+                token = FenceToken(cid, event.payload["owner_id"], event.event_id, event.payload["provider_id"])
+                if self.fence.owns(token):
+                    self.fence.finish(token, "UNCERTAIN")
             self.append(cid, "V5ObservationUncertain", {"reason": "Interrupted capture fence"},
                         due, "v5:observation:uncertain")
             return

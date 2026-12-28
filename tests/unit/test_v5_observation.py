@@ -84,6 +84,24 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationUncertain"))
         self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in self.pipeline.events(cid)), 1)
 
+    def test_crash_between_fence_and_claim_closes_uncertain(self):
+        from unittest.mock import patch
+        cid = self.create_due(True)
+        original = self.pipeline.store.append
+        def fail(event, *args, **kwargs):
+            if event.event_type == "V5CaptureClaimed":
+                raise OSError("interrupted")
+            return original(event, *args, **kwargs)
+        with patch.object(self.pipeline.store, "append", side_effect=fail):
+            with self.assertRaises(OSError):
+                self.service.dispatch(cid)
+        self.service.dispatch(cid, recover=True)
+        self.assertEqual(self.service.fence.inspect(cid)["state"], "UNCERTAIN")
+        self.assertIsNotNone(self.service.latest(cid, "V5ObservationUncertain"))
+        self.factory.assert_not_called()
+        self.assertTrue(any(e.envelope.event_type == "AccessAttemptReleased"
+                            for e in self.pipeline.store.list_events()))
+
     def test_concurrent_dispatch_does_not_recover_active_capture(self):
         from threading import Event, Thread
         entered, release = Event(), Event()
