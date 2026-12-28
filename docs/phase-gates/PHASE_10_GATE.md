@@ -13,3 +13,7 @@ Run `python -m pip install -e .[desktop,packaging]`, then `python -m playwright 
 ## Remaining validation
 
 Verify startup on a clean Windows machine without Python, persistent data and restart, browser cleanup, capture failure/recovery and resource usage. Verify the deferred Phase 9 accessibility checks before release certification. Independent review and owner approval remain pending.
+
+## Independent review
+
+Reviewer /root/phase10_reviewer returned RETURN_FOR_CORRECTION at 74695fe. Frozen smoke passed with external browser cache disabled. Clean-machine, persistence, cleanup, recovery and resource evidence remain pending. The Harness and DevGuide define the verification sequence.
