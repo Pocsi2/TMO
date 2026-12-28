@@ -47,3 +47,16 @@ The new --verify-recovery probe passed in two separate frozen processes using a 
 [Current build resource sample](PHASE_10_CURRENT_RESOURCES.json) covers local smoke only. Clean Windows VM, full browser workflow recovery, target idle/disk/shutdown measurements and privacy acceptance remain open. Follow the DevGuide checklist. Phase 10 remains IN_PROGRESS. Request another independent review after the mandatory checks pass.
 
 Fresh regression passed 178/178 with the packaging probe changes in the working tree. [Regression report](PHASE_10_FOLLOWUP_REGRESSION.json). This run used the current source working tree based on 351298b. The packaged recovery result records a separate executable hash. Independent re-review is deferred until mandatory acceptance is complete.
+
+## Independent technical re-review of 8bb3fd4
+
+Verdict RETURN_FOR_CORRECTION. The independent AI reviewer verified the current executable hash against the recovery/resource evidence. The probe exercises the fence and artifact store with controlled bytes. Production browser dispatch, completed capture and reconciliation remain unverified in the packaged application.
+
+Priority closure steps
+
+1. Run production-path success, denial, timeout and network-failure scenarios with isolated fixtures. Verify durable sanitized diagnostics, interruption before durable media, corruption, completed restart, reconciliation, original targets and lineage, and no duplicate execution. Verify authorized retries remain inside the original window.
+2. Measure cold startup, idle and capture peak memory/CPU, disk growth and shutdown. Verify writable user data and credential protection. Record the approximately 4 GB target context.
+3. Run the full onedir application as a standard user on a clean Windows 10/11 VM without Python, Playwright or browser cache. Verify UI projection and restart under LOCALAPPDATA, packaged probes and process cleanup. Record OS, timestamps and executable hash.
+4. Run smoke and full regression on the exact committed source and build. Submit the evidence and limitations for distinct technical review. Record owner approval separately.
+
+Phase 9 native keyboard, display and Narrator acceptance remains deferred to release under the owner exception. Phase 10 remains IN_PROGRESS.
