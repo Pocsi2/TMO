@@ -96,18 +96,16 @@ class IncidentCorrectionTests(unittest.TestCase):
         self.assertEqual(doc["observation_details"]["scheduled_at_utc"], self.clock.instant.isoformat())
         self.assertEqual(self.pipeline.events(cid)[0], request)
 
-    def test_optional_reconstruction_can_be_requested_later(self):
+    def test_disabled_reconstruction_cannot_be_requested_later(self):
         cid = self.pipeline.submit(self.url, self.target, request_reconstruction=False)
         self.assertEqual(self.pipeline.state(cid), "NOT_REQUESTED")
-        self.pipeline.request_reconstruction(cid)
-        self.assertEqual(self.pipeline.state(cid), "REQUESTED")
-        self.assertFalse(self.pipeline.observation_authorized(cid))
         with self.assertRaises(ValueError):
             self.pipeline.request_reconstruction(cid)
         worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
         self.addCleanup(lambda: worker.close(wait=True))
         worker.run(cid)
-        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        self.assertEqual(self.pipeline.state(cid), "NOT_REQUESTED")
+        self.assertFalse(any(e.event_type.startswith("V5Reconstruction") for e in self.pipeline.events(cid)))
 
     def test_GUI_authorization_requires_confirmation(self):
         from PySide6.QtWidgets import QApplication, QMessageBox

@@ -33,6 +33,8 @@ class SnapshotReconstruction:
             raise TimeoutError("Reconstruction deadline exceeded")
 
     def perform(self, cid):
+        if not self.pipeline.reconstruction_requested(cid):
+            raise ValueError("Reconstruction was not requested")
         start = time.monotonic()
         request = self.request(cid)
         inputs = self.registry.resolve(request["url"], request["target_utc"])
@@ -67,6 +69,8 @@ class SnapshotReconstruction:
         return None
 
     def verify_published(self, cid, manifest):
+        if not self.pipeline.reconstruction_requested(cid):
+            raise ValueError("Reconstruction was not requested")
         request = self.request(cid)
         source = self.registry.resolve(request["url"], request["target_utc"])
         if isinstance(source, BlockedReason):
@@ -89,6 +93,8 @@ class SnapshotReconstruction:
             raise ValueError("Published PNG integrity mismatch")
 
     def recover_one(self, cid):
+        if not self.pipeline.reconstruction_requested(cid):
+            return False
         folder = self.folder(cid)
         relative = folder.relative_to(self.pipeline.root)
         image = safe_path(self.pipeline.root, relative/"Reconstructed.png")

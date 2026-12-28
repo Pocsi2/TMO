@@ -83,6 +83,9 @@ class ReconstructionWorker:
                 self.diagnostic(type(error).__name__)
 
     def recover_capture(self, cid):
+        if not self.pipeline.reconstruction_requested(cid):
+            self.pipeline.materialize(cid)
+            return
         if self.pipeline.state(cid) in {"RESOLVING", "RENDERING", "VERIFYING"}:
             try:
                 if self.reconstruction and self.reconstruction.recover_one(cid):
@@ -99,6 +102,8 @@ class ReconstructionWorker:
             self.errors.clear()
 
     def run(self, cid):
+        if not self.pipeline.reconstruction_requested(cid):
+            return
         active = {"RESOLVING", "RENDERING", "VERIFYING"}
         try:
             self.pipeline.transition(cid, "Resolving")

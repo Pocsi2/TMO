@@ -267,6 +267,8 @@ class ObservationService:
         return True
 
     def reconcile(self, cid):
+        if not self.pipeline.reconstruction_requested(cid):
+            return
         observed = self.latest(cid, "V5ObservedArtifactVerified")
         reconstruction = self.latest(cid, "V5ArtifactVerified")
         if not observed:
@@ -413,7 +415,7 @@ class ObservationWorker:
             if ("V5ObservationCompleted" in kinds and "V5Reconciled" not in kinds
                     and "V5ReconciliationFailed" not in kinds):
                 state = self.pipeline.state(cid)
-                if state in {"RECONSTRUCTED", "BLOCKED", "FAILED", "NOT_REQUESTED"} and (
+                if state in {"RECONSTRUCTED", "BLOCKED", "FAILED"} and (
                         "V5ObservedOnly" not in kinds or state == "RECONSTRUCTED"):
                     self.current = cid
                     self.future = self.pool.submit(self.service.reconcile, cid)

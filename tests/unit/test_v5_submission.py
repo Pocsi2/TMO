@@ -67,7 +67,7 @@ class SubmissionTests(unittest.TestCase):
         doc = self.document(cid)
         self.assertEqual(doc["reconstruction"], "NOT_REQUESTED")
         self.assertEqual(doc["observation"], "SCHEDULED")
-        self.assertEqual(doc["reconciliation"], "NOT_READY")
+        self.assertEqual(doc["reconciliation"], "NOT_APPLICABLE")
 
     def test_T03_draft_has_no_job(self):
         window = self.window()

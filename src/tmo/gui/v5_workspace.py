@@ -56,7 +56,7 @@ class FilesystemWorkspace(QMainWindow):
         self.retry_storage.clicked.connect(self.retry_workers)
         actions = QHBoxLayout()
         actions.addWidget(self.retry_storage)
-        self.revalidate = QPushButton("Request / revalidate reconstruction")
+        self.revalidate = QPushButton("Revalidate reconstruction")
         self.revalidate.clicked.connect(self.revalidate_selected)
         actions.addWidget(self.revalidate)
         self.authorize = QPushButton("Authorize selected observation")
@@ -91,6 +91,8 @@ class FilesystemWorkspace(QMainWindow):
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
         self.details.setMaximumHeight(250)
+        self.artifact_label = QLabel("Ninguna imagen verificada seleccionada")
+        panel.addWidget(self.artifact_label)
         self.image = QLabel("No verified image selected")
         self.image.setAlignment(Qt.AlignCenter)
         self.image.setMinimumSize(260, 180)
@@ -224,16 +226,15 @@ class FilesystemWorkspace(QMainWindow):
             if not events or self.pipeline.folder(cid, datetime.fromisoformat(
                     events[0].payload["requested_at_utc"])).resolve() != folder:
                 raise ValueError("Select a capture folder")
-            if self.pipeline.state(cid) == "NOT_REQUESTED":
-                self.pipeline.request_reconstruction(cid)
-            else:
-                self.pipeline.revalidate(cid)
+            self.pipeline.revalidate(cid)
         except (ValueError, OSError, sqlite3.Error) as error:
             self.statusBar().showMessage("Revalidation unavailable: " + str(error))
 
     def select_file(self, index, previous=None):
         self.image.clear()
         self.image.setText("No verified image selected")
+        self.artifact_label.setText("Ninguna imagen verificada seleccionada")
+        self.revalidate.setEnabled(False)
         if not index.isValid():
             return
         path = Path(self.model.filePath(index)).resolve()
@@ -246,6 +247,7 @@ class FilesystemWorkspace(QMainWindow):
         try:
             document = json.loads(manifest.read_text(encoding="utf-8"))
             self.details.setPlainText(json.dumps(document, indent=2, ensure_ascii=False))
+            self.revalidate.setEnabled(document.get("reconstruction") == "BLOCKED")
             self.status.setText("Observación · " + document.get("observation", "UNKNOWN") +
                                 "   |   Archivo · " + document.get("artifact_status", "NONE"))
             if path.suffix.lower() != ".png":
@@ -280,6 +282,11 @@ class FilesystemWorkspace(QMainWindow):
             if image.isNull():
                 self.image.setText("Invalid PNG")
                 return
+            label = {"Reconstructed.png": "Imagen reconstruida",
+                     "Observed.png": "Captura observada"}.get(filename, "Artefacto reconciliado")
+            if document.get("reconstruction") == "NOT_REQUESTED" and filename != "Observed.png":
+                label += " (historial)"
+            self.artifact_label.setText(label)
             self.image.setPixmap(QPixmap.fromImage(image).scaled(self.image.size(), Qt.KeepAspectRatio, Qt.SmoothTransformation))
         except (OSError, ValueError, KeyError, TypeError):
             self.details.setPlainText("Capture metadata unavailable")

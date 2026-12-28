@@ -236,12 +236,18 @@ class CapturePipeline:
         observed = artifacts.get("Observed.png", {})
         rec = next((e for e in reversed(events) if e.event_type in
                     {"V5Reconciled", "V5ReconciliationFailed"}), None)
-        reconciliation = ("RECONCILED" if rec and rec.event_type == "V5Reconciled" else
+        reconciliation = ("NOT_APPLICABLE" if reconstruction == "NOT_REQUESTED" else
+                          "RECONCILED" if rec and rec.event_type == "V5Reconciled" else
                           "FAILED" if rec else "PENDING" if observed and
                           "Reconstructed.png" in artifacts else "NOT_READY")
         publish_metadata(folder / "manifest.json", {
             "capture_id": str(cid), "request": p, "request_status": "ACCEPTED",
             "reconstruction": reconstruction, "reconstruction_details": reconstruction_details,
+            "historical_reconstruction_events": [
+                {"event_id": str(e.event_id), "event_type": e.event_type} for e in events
+                if reconstruction == "NOT_REQUESTED" and e.event_type.startswith(
+                    ("V5Reconstruction", "V5Artifact", "V5Reconciled", "V5Reconciliation"))
+            ],
             "artifacts": artifacts, "artifact_status": "VERIFIED" if artifacts else "NONE",
             "observation": observation, "observation_details": {
                 "status": observation, "authorized": authorized, "job_id": (
@@ -256,8 +262,14 @@ class CapturePipeline:
         })
         return folder
 
+    def reconstruction_requested(self, cid):
+        events = self.events(cid)
+        return bool(events and events[0].payload.get("request_reconstruction", True))
+
     def state(self, cid):
         events = self.events(cid)
+        if events and not events[0].payload.get("request_reconstruction", True):
+            return "NOT_REQUESTED"
         states = {"V5ReconstructionRequested": "REQUESTED", "V5ReconstructionResolving": "RESOLVING",
                   "V5ReconstructionBlocked": "BLOCKED", "V5ReconstructionFailed": "FAILED",
                   "V5ReconstructionRetryScheduled": "RETRY_WAIT",
@@ -269,6 +281,8 @@ class CapturePipeline:
         events = self.events(cid)
         if not events:
             raise ValueError("Unknown capture")
+        if not self.reconstruction_requested(cid):
+            raise ValueError("Reconstruction was not requested")
         allowed = {"REQUESTED": {"Resolving"}, "RETRY_WAIT": {"Resolving"},
                    "RESOLVING": {"Blocked", "Failed", "RetryScheduled", "Rendering"},
                    "RENDERING": {"Verifying", "Failed", "RetryScheduled"},
@@ -299,19 +313,11 @@ class CapturePipeline:
         return sum(e.event_type == "V5ReconstructionRequested" for e in self.events(cid))
 
     def request_reconstruction(self, cid):
-        """Request the optional operation after a capture request was created."""
-        with self.metadata_lock:
-            events = self.events(cid)
-            if not events or self.state(cid) != "NOT_REQUESTED":
-                raise ValueError("Reconstruction has already been requested or capture is unknown")
-            request = events[0]
-            event = EventEnvelope(uuid4(), "V5ReconstructionRequested", str(cid), 1, self.clock.now_utc(),
-                                  {"job_key": f"{cid}:reconstruction:1", "attempt": 0}, str(cid),
-                                  request.event_id, "v5:reconstruction:1")
-            self.store.append(event)
-            self.materialize(cid)
+        raise ValueError("Reconstruction is fixed by the original request; create a new request to enable it")
 
     def revalidate(self, cid):
+        if not self.reconstruction_requested(cid):
+            raise ValueError("Reconstruction was not requested")
         if self.state(cid) != "BLOCKED":
             raise ValueError("Only blocked reconstruction can be revalidated")
         events = self.events(cid)
@@ -340,6 +346,8 @@ class CapturePipeline:
         self.materialize(cid)
 
     def ready(self, cid):
+        if not self.reconstruction_requested(cid):
+            return False
         events = self.events(cid)
         state = self.state(cid)
         if state == "REQUESTED":

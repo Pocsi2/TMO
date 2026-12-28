@@ -64,6 +64,10 @@ class SubmissionBrowserTests(unittest.TestCase):
             self.assertGreaterEqual(datetime.fromisoformat(metadata["captured_at_utc"]), target)
             manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["observation"], "OBSERVED")
+            self.assertEqual(manifest["reconciliation"], "NOT_APPLICABLE")
+            service.dispatch(cid)
+            service.reconcile(cid)
+            self.assertFalse(any(e.event_type == "V5ObservedOnly" for e in pipeline.events(cid)))
             self.assertEqual(manifest["artifacts"]["Observed.png"]["sha256"], metadata["sha256"])
             self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in pipeline.events(cid)), 1)
             import os
