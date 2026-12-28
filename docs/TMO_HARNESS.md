@@ -1437,3 +1437,7 @@ Use the [specialist acceptance plan](phase-gates/PHASE_10_CONSULTANT_ACCEPTANCE.
 ### Phase 10 recovery follow-up
 
 Source 5bcc969 passed 189/189 tests and frozen developer-host probes. The recovery corrections and evidence are recorded in the gate. Clean VM, target resources/privacy and independent approval remain open. Retain IN_PROGRESS.
+
+### Phase 10 local resource evidence
+
+Record GUI lifecycle and source capture resource measurements using the scripts documented in the gate. Preserve the distinction between developer-host measurements and clean Windows or target hardware acceptance. Phase 10 remains IN_PROGRESS until independent approval and mandatory evidence are recorded.

@@ -78,3 +78,13 @@ Specialist review at 9fa755b returned RETURN_FOR_CORRECTION. The consultant acce
 Source 5bcc9694db8455d89a42fba562d22549c8eae768 routes authorized browser retries through provider staging and verified reconciliation. Reconciliation refuses success when a capture fence remains uncertain after interrupted staging. Local Chromium tests cover explicit retry with original window and causal authorization, expiry rejection, interruption before and after staging, offline replay, opt-in polling and persisted denial diagnostic redaction including export canaries.
 
 [Regression](PHASE_10_RECOVERY_REGRESSION.json) passed 189/189 on the clean source commit. [Frozen build](PHASE_10_RECOVERY_BUILD.json) passed smoke and primitive probes on the developer host. [Resource sample](PHASE_10_RECOVERY_RESOURCES.json) covers local smoke. Full production dispatcher tests ran from source. Clean Windows VM, target hardware resource and packaged privacy acceptance, and independent approval remain open. Phase 10 remains IN_PROGRESS.
+
+## Local lifecycle and resource follow-up
+
+[GUI lifecycle](PHASE_10_GUI_LIFECYCLE.json) measured the frozen executable identified by SHA-256 on the Windows 10 developer host with an isolated LOCALAPPDATA. Visible-window startup was 0.73 s, five-second idle sampled peak RSS 82,964,480 bytes, shutdown 0.086 s, and zero observed processes remained. The isolated database was created. Its directory and database ACL summaries showed zero broad allow/write rules for Everyone, Users and Authenticated Users. Inheritance was enabled. This is a limited ACL observation and does not certify credential storage or a clean installation.
+
+[Capture resources](PHASE_10_CAPTURE_RESOURCES.json) sampled the source dispatcher test with real local Chromium at 50 ms. Peak process-tree RSS was 333,320,192 bytes, sampled CPU 2.84 s, and zero observed processes remained. RSS may double-count shared memory and sampling may miss peaks. These measurements used a 17 GB developer host. They do not establish performance on the approximately 4 GB target or packaged capture performance.
+
+Reproduce with `python scripts/measure_tmo_windows_lifecycle.py dist/TMO/TMO.exe <report.json>` and `python scripts/measure_tmo_capture_test.py <report.json>` on the build host with psutil and PowerShell. The first launches the GUI in an isolated temporary data directory. The second runs the source integration fixture.
+
+Remaining closure evidence: clean Windows standard-user VM, target hardware capture and resource measurements, packaged privacy acceptance and distinct technical review. No clean VM tooling was found on the developer host. Record reviewer and owner decisions separately. Phase 10 remains IN_PROGRESS.

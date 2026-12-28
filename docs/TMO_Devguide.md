@@ -1455,3 +1455,7 @@ The recovery, Windows and privacy/resource reviewers returned RETURN_FOR_CORRECT
 ### Phase 10 recovery follow-up
 
 Authorized retry now stages provider evidence and uncertain capture cannot reconcile successfully. Local dispatcher, diagnostic redaction and recovery tests passed, with 189/189 regression. Follow the remaining clean VM, target resource/privacy and independent approval requirements in the gate.
+
+### Phase 10 lifecycle measurements
+
+Local frozen GUI lifecycle and source Chromium capture resource measurements passed. The gate records limits and ACL observations. Use the two measurement scripts on the build host. Clean Windows VM, target hardware acceptance and independent approval remain required.
