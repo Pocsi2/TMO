@@ -22,4 +22,8 @@ The seven-day test schedules a future coordinate and materializes immediately us
 
 The supplied Phase 6 specification ends at `### A` after “Add tests for”. The remainder of that list was never supplied. Known requirements have test evidence above. Complete Phase 6 acceptance requires the missing list or an explicit Product Owner decision to adopt the documented known scope. No unknown tests are represented as passed.
 
-Esteban independently returned **APPROVED for known Phase 6 technical coverage only**. The missing test list remains uncertified. Product Owner final acceptance remains separate.
+Esteban independently returned **APPROVED for known Phase 6 technical coverage only**. The missing test list remains uncertified.
+
+## Product Owner decision
+
+The Product Owner explicitly approved closing Phase 6 with the documented known scope. **PASS — accepted scope**. The omitted test list remains outside this acceptance. This decision does not expand support to complex web layouts or establish a seven-day elapsed physical observation.

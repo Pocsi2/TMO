@@ -593,4 +593,4 @@ Capture Workspace explicitly selects projection plus future observation or futur
 
 ## Temporal composition acceptance
 
-Phases 0–5 and the Phase 6 regression evidence are recorded under `docs/next/v5/temporal-composition-correction/`. Phase 6 technical review approves the known scope. The supplied Phase 6 test list ends at `### A`; complete acceptance requires the remaining specification or an explicit Product Owner decision adopting the documented known scope. Preserve the static-layer feasibility boundary and separate factual observation.
+Phases 0–5 and the Phase 6 regression evidence are recorded under `docs/next/v5/temporal-composition-correction/`. Phase 6 is PASS for the documented known scope after independent technical approval and explicit Product Owner acceptance. The supplied Phase 6 test list ends at `### A`; omitted cases remain uncertified. Preserve the static-layer feasibility boundary and separate factual observation.
