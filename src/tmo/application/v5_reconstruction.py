@@ -192,6 +192,9 @@ class SnapshotReconstruction:
             "resolved_resources": resources, "sha256": digest, "path": source_path,
             "strategy": "CARRY_FORWARD_LAST_OBSERVATION",
             "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"]}
+        from tmo.domain.temporal_resources import inventory_from_diagnostics
+        source["resource_inventory"] = [r.document() for r in inventory_from_diagnostics(
+            cid, result.captured_at_utc.isoformat(), resources, observation_id=operation)]
         self.source_event(cid, "InputsResolved", {"source": source, "target_utc": request["target_utc"],
             "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid)}, cause=completed)
         self.pipeline.transition(cid, "Verifying")

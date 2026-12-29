@@ -1,6 +1,7 @@
 """Classify browser resource failures using observed viewport and DOM evidence."""
 from urllib.parse import urlsplit, urlunsplit
 import re
+import hashlib
 
 NONVISUAL = re.compile(r"(^|[./_?&=;-])(analytics|telemetry|tracking|tracker|pixel|doubleclick|adsystem|adservice|advertising|adsbygoogle|googletagmanager|audience|adtech|marfeel|boomerang|liveramp|taboola|googlesyndication|retargetly)([./_?&=;-]|$)", re.I)
 
@@ -27,7 +28,9 @@ def classify_resource(resource, evidence, page_rendered):
         importance, reason = "DEGRADABLE", "secondary or unproven viewport dependency"
     clean = (urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, "", ""))
              if parts.scheme in ("http", "https") else "inline-resource")
-    return {"url": clean[:2048], "resource_type": kind, "status": resource.get("status"),
+    identity_url = urlunsplit((parts.scheme, parts.netloc.rsplit("@", 1)[-1], parts.path, parts.query, ""))
+    return {"url": clean[:2048], "resource_key": hashlib.sha256(identity_url.encode()).hexdigest(),
+            "resource_type": kind, "status": resource.get("status"),
             "failed": bool(resource.get("failed")), "importance": importance, "reason": reason,
             "visible": visible, "fallback": fallback}
 
