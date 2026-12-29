@@ -177,36 +177,38 @@ class SnapshotReconstruction:
         digest = hashlib.sha256(content).hexdigest()
         if digest != result.sha256 or dimensions != (result.image_width, result.image_height):
             raise ValueError("Source screenshot integrity mismatch")
-        self.deadline(start)
-        self.pipeline.transition(cid, "Rendering")
-        folder = self.folder(cid)
-        source_path = "projection/source.png"
-        filename = "projection/projection.png"
-        source = {"source_operation_id": operation, "source_url": request["url"],
-            "final_url": result.final_url.split("?")[0].split("#")[0],
-            "source_observed_at_utc": result.captured_at_utc.isoformat(),
-            "viewport": [result.viewport_width, result.viewport_height],
-            "browser": "chromium", "browser_version": result.browser_version,
-            "rendering": {"full_page": browser.capture_mode == "FULL_PAGE", "format": "PNG",
-                          "service_workers": "blocked", **(browser.last_render_metadata or {})},
-            "resolved_resources": resources, "sha256": digest, "path": source_path,
-            "strategy": "CARRY_FORWARD_LAST_OBSERVATION",
-            "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"]}
+        from tmo.application.composition_layout import render_layout
+        from tmo.application.temporal_compositor import CompositionBlocked
+        try:
+            output, composition = render_layout(self.pipeline.root, cid, request["target_utc"],
+                                                 digest, result.captured_at_utc.isoformat(), content)
+        except (CompositionBlocked, OSError, ValueError, KeyError) as error:
+            return BlockedReason(str(error), "COMPOSITION_BLOCKED")
         from tmo.domain.temporal_resources import inventory_from_diagnostics
-        source["resource_inventory"] = [r.document() for r in inventory_from_diagnostics(
-            cid, result.captured_at_utc.isoformat(), resources, observation_id=operation)]
-        self.source_event(cid, "InputsResolved", {"source": source, "target_utc": request["target_utc"],
-            "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid)}, cause=completed)
-        self.pipeline.transition(cid, "Verifying")
-        manifest = {"capture_id": cid, "filename": filename, "path": filename,
-            "artifact_id": str(uuid4()), "source_operation_id": operation,
-            "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
-            "target_utc": request["target_utc"], "url": request["url"], "sha256": digest,
-            "byte_size": len(content), "width": dimensions[0], "height": dimensions[1],
-            "format": "PNG", "renderer_version": "carry-forward/1", "source": source,
+        source = {"source_operation_id": operation, "source_url": request["url"],
+            "source_observed_at_utc": result.captured_at_utc.isoformat(),
+            "sha256": digest, "path": "projection/source.png", "strategy": request["projection_strategy"],
+            "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"],
+            "resolved_resources": resources,
+            "resource_inventory": [r.document() for r in inventory_from_diagnostics(
+                cid, result.captured_at_utc.isoformat(), resources, observation_id=operation)]}
+        width, height = inspect_png(output)
+        manifest = {"capture_id": cid, "filename": "projection/projection.png",
+            "path": "projection/projection.png", "artifact_id": str(uuid4()),
+            "source_operation_id": operation, "generation": self.pipeline.generation(cid),
+            "attempt": self.attempt(cid), "target_utc": request["target_utc"], "url": request["url"],
+            "sha256": hashlib.sha256(output).hexdigest(), "byte_size": len(output),
+            "width": width, "height": height, "format": "PNG",
+            "renderer_version": composition["renderer_version"], "source": source,
             "reconstructed_at_utc": clock.now_utc().isoformat()}
-        for name, data in ((source_path, content), (filename, content),
-                           ("reconstruction.json", json.dumps(manifest, sort_keys=True).encode())):
+        self.source_event(cid, "InputsResolved", {"source": source, "target_utc": request["target_utc"],
+            "composition": composition, "generation": manifest["generation"], "attempt": manifest["attempt"]}, cause=completed)
+        folder = self.folder(cid)
+        composition["projection_dimensions"] = [width, height]
+        composition["source_dimensions"] = list(dimensions)
+        for name, data in (("projection/source.png", content), ("projection/projection.png", output),
+                ("composition_manifest.json", json.dumps(composition, sort_keys=True).encode()),
+                ("reconstruction.json", json.dumps(manifest, sort_keys=True).encode())):
             publish_once(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)), data)
         self.verify_published(cid, manifest)
         self.pipeline.complete(cid, manifest)
@@ -260,6 +262,8 @@ class SnapshotReconstruction:
         if not self.pipeline.reconstruction_requested(cid):
             raise ValueError("Reconstruction was not requested")
         request = self.request(cid)
+        if manifest.get("renderer_version") == "temporal-raster-layers/1":
+            return self.verify_composition(cid, manifest, request)
         if manifest.get("renderer_version") == "carry-forward/1":
             return self.verify_carry_forward(cid, manifest, request)
         source = self.registry.resolve(request["url"], request["target_utc"])
@@ -284,6 +288,50 @@ class SnapshotReconstruction:
                 or inspect_png(content) != (manifest["width"], manifest["height"])
                 or (manifest["width"], manifest["height"]) != (source.manifest["width"], source.manifest["height"])):
             raise ValueError("Published PNG integrity mismatch")
+
+    def verify_composition(self, cid, manifest, request):
+        from tmo.application.composition_layout import render_layout
+        folder = self.folder(cid)
+        source = manifest["source"]
+        events = self.pipeline.job_events(cid)
+        completed = next((e for e in events if e.event_type == "V5ReconstructionSourceCompleted"
+                          and e.payload["source_operation_id"] == source["source_operation_id"]), None)
+        started = next((e for e in events if e.event_type == "V5ReconstructionSourceStarted"
+                        and completed and e.event_id == completed.causation_id), None)
+        resolved = next((e for e in events if e.event_type == "V5ReconstructionInputsResolved"
+                         and e.payload.get("source") == source), None)
+        if (not started or not started.payload.get("authorized") or not request.get("source_observation_authorized")
+                or not completed or not resolved or resolved.causation_id != completed.event_id
+                or started.payload.get("source_operation_id") != source["source_operation_id"]
+                or manifest.get("source_operation_id") != source["source_operation_id"]
+                or started.payload.get("url") != request["url"]
+                or started.payload.get("target_utc") != request["target_utc"]
+                or started.payload.get("generation") != manifest["generation"]
+                or started.payload.get("attempt") != manifest["attempt"]
+                or not started.occurred_at_utc <= datetime.fromisoformat(source["source_observed_at_utc"]) < datetime.fromisoformat(request["target_utc"])
+                or completed.payload["sha256"] != source["sha256"]
+                or completed.payload["captured_at_utc"] != source["source_observed_at_utc"]
+                or manifest["capture_id"] != cid or manifest["target_utc"] != request["target_utc"]
+                or manifest["url"] != request["url"] or manifest["generation"] != self.pipeline.generation(cid)
+                or manifest["attempt"] != self.attempt(cid) or manifest["filename"] != "projection/projection.png"
+                or manifest["path"] != manifest["filename"] or source["path"] != "projection/source.png"):
+            raise ValueError("Composition binding mismatch")
+        original = read_bounded(safe_path(folder, source["path"]))
+        if hashlib.sha256(original).hexdigest() != source["sha256"]:
+            raise ValueError("Source integrity mismatch")
+        expected, evidence = render_layout(self.pipeline.root, cid, request["target_utc"], source["sha256"],
+                                          source["source_observed_at_utc"], original)
+        actual = read_bounded(safe_path(folder, manifest["filename"]))
+        saved = json.loads(safe_path(folder, "composition_manifest.json").read_text(encoding="utf-8"))
+        evidence.update(projection_dimensions=list(inspect_png(expected)), source_dimensions=list(inspect_png(original)))
+        recorded = resolved.payload.get("composition", {})
+        if any(recorded.get(key) != evidence.get(key) for key in
+               ("layout_sha256", "source_sha256", "projection_sha256", "renderer_version")):
+            raise ValueError("Composition event binding mismatch")
+        if (actual != expected or hashlib.sha256(actual).hexdigest() != manifest["sha256"]
+                or list(inspect_png(actual)) != [manifest["width"], manifest["height"]]
+                or len(actual) != manifest["byte_size"] or saved != evidence):
+            raise ValueError("Composition integrity or replay mismatch")
 
     def recover_one(self, cid):
         if not self.pipeline.reconstruction_requested(cid):
