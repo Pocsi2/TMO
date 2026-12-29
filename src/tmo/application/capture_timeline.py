@@ -125,3 +125,47 @@ class CaptureTimeline:
             raise ValueError("Temporal artifact SHA-256 mismatch")
         dimensions = inspect_png(content)
         return path, content, dimensions
+
+    def version_details(self, capture_id, version):
+        """Return committed evidence only for the selected historical version."""
+        entries = self.history.replay(capture_id)
+        match = next((e for e in entries if str(e.envelope.event_id) == version["event_id"]
+                      and e.envelope.event_type in {"V5ArtifactVerified", "V5ObservedArtifactVerified",
+                                                    "V5ReconciledArtifactVerified"}), None)
+        roles = {"V5ArtifactVerified": "PROJECTED", "V5ObservedArtifactVerified": "OBSERVED",
+                 "V5ReconciledArtifactVerified": "RECONCILED"}
+        if (not match or match.envelope.payload["sha256"] != version["sha256"]
+                or roles[match.envelope.event_type] != version["role"]):
+            raise ValueError("Unknown temporal version")
+        metadata = match.envelope.payload
+        composition = None
+        if version["role"] == "PROJECTED":
+            for entry in entries:
+                if entry.append_sequence > match.append_sequence:
+                    break
+                event = entry.envelope
+                if (event.event_type == "V5ReconstructionInputsResolved"
+                        and event.payload.get("source") == metadata.get("source")):
+                    composition = event.payload.get("composition")
+        return {"metadata": metadata, "composition": composition}
+
+    def read_auxiliary(self, capture_id, version, kind):
+        details = self.version_details(capture_id, version)
+        metadata = details["metadata"]
+        if kind == "source" and version["role"] == "PROJECTED":
+            source = metadata.get("source") or {}
+            name, digest = source.get("path"), source.get("sha256")
+        elif kind == "difference" and version["role"] == "RECONCILED":
+            difference = metadata.get("difference_artifact") or {}
+            name, digest = difference.get("path"), difference.get("sha256")
+        else:
+            raise ValueError("Unavailable auxiliary artifact")
+        if not name or not digest:
+            raise ValueError("Unavailable auxiliary artifact")
+        request = self.view(capture_id)["request"]
+        folder = self.folder_resolver(capture_id, datetime.fromisoformat(request["requested_at_utc"]))
+        path = safe_path(folder, name).resolve()
+        content = read_bounded(path)
+        if hashlib.sha256(content).hexdigest() != digest:
+            raise ValueError("Auxiliary artifact SHA-256 mismatch")
+        return path, content, inspect_png(content)

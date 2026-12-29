@@ -254,6 +254,41 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual((folder/"projection/source.png").read_bytes(), source)
         self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
         self.assertEqual(self.reopen().state(cid), "RECONSTRUCTED")
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.temporal_navigator import TemporalNavigator
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        app = QApplication.instance() or QApplication([])
+        with patch.object(ScopedPlaywrightCapture, "capture", side_effect=AssertionError("Navigation captured")) as browser:
+            navigator = TemporalNavigator(self.pipeline, cid)
+            try:
+                navigator.show()
+                app.processEvents()
+                navigator.version.setCurrentIndex(0)
+                self.assertTrue(navigator.source_button.isEnabled())
+                navigator.source_button.click()
+                self.assertIn("Fuente T0", navigator.info.text())
+                self.assertIsNotNone(navigator.image.pixmap())
+                navigator.version.setCurrentIndex(2)
+                self.assertTrue(navigator.difference_button.isEnabled())
+                navigator.difference_button.click()
+                self.assertIn("Mapa de diferencias", navigator.info.text())
+                self.assertIn("CHANGED", navigator.evidence.toPlainText())
+                navigator.version_button.click()
+                self.assertIn("RECONCILED", navigator.info.text())
+                if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                    navigator.evidence.show()
+                    app.processEvents()
+                    navigator.grab().save(str(self.root/"phase5-navigator.png"), "PNG")
+                navigator.cutoff.setText(navigator.versions[0]["recorded_at_utc"])
+                navigator.seek()
+                self.assertEqual(navigator.version.count(), 1)
+                self.assertFalse(navigator.difference_button.isEnabled())
+                browser.assert_not_called()
+            finally:
+                # Avoid Qt's offscreen Windows close/last-window shutdown path.
+                navigator.render_timer.stop()
+                navigator.hide()
+                navigator.deleteLater()
         diff_path = folder/result["difference_artifact"]["path"]
         diff_path.write_bytes(b"corrupted")
         try:

@@ -542,6 +542,17 @@ class FilesystemWorkspace(QMainWindow):
                 " | UTC: " + str(source.get("source_observed_at_utc") or entry.get("captured_at_utc") or
                                   entry.get("reconstructed_at_utc") or entry.get("reconciled_at_utc")) +
                 "\nArchivo: " + str(path) + " | SHA-256: " + entry["sha256"])
+            if filename == "projection/projection.png" and source.get("source_observed_at_utc"):
+                self.artifact_metadata.setText(self.artifact_metadata.text() +
+                    "\nFuente T0: " + str(source.get("source_observed_at_utc")) +
+                    " | Objetivo T1: " + str(entry.get("target_utc")) +
+                    " | SHA-256 fuente: " + str(source.get("sha256")) +
+                    "\nEstrategia: " + str(source.get("strategy")) +
+                    " | Consulte Navegar estados temporales para inspeccionar la fuente y los recursos.")
+            if filename == "reconciliation/reconciled.png" and entry.get("pixel_details"):
+                self.artifact_metadata.setText(self.artifact_metadata.text() + "\nDiferencias: " +
+                    str(entry["pixel_details"].get("changed_pixels", "N/D")) + " píxeles | Recursos: " +
+                    str((entry.get("resource_comparison") or {}).get("status", "UNKNOWN")))
             pixmap = QPixmap.fromImage(image)
             available = self.image_scroll.viewport().width() if self.isVisible() else max(260, self.width()-350)
             if pixmap.width() > available:
