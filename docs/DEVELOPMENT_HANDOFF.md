@@ -1,5 +1,9 @@
 # TMO Development Handoff
 
+## TMO NEXT — Temporal navigation correction
+
+Source commit `8d8efaa` adds verified read-only temporal navigation and honors the explicit carry-forward strategy. See the [architecture report](next/v5/temporal-navigation-correction/REPORT.md) and [verification record](next/v5/temporal-navigation-correction/VERIFICATION.md). The independent AI reviewer approved the source scope. Product Owner approval remains pending. The local regression reports 298/298, with legacy Qt timer tracebacks documented in the verification record. The packaged application was not rebuilt.
+
 ## Phase 6.1 corrective checkpoint
 
 67/67 local tests pass. Concurrent identical reconciliations now share a persisted record. Phase 6.1 is `PASS` following the Project Owner’s “proceed with Phase 7” decision. See the [corrective gate](phase-gates/PHASE_06_1_CORRECTIVE_GATE.md). Earlier Time.is HTTP 403 evidence is preserved.

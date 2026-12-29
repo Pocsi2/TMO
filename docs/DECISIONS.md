@@ -1,5 +1,9 @@
 # TMO Architecture Decisions
 
+## NEXT — Read-only temporal navigation and explicit carry-forward
+
+The v5 navigator reconstructs available media versions from recorded events and verifies persisted PNGs before display. Seeking never triggers observation. Explicit carry-forward requests use the current authorized source and retain the constant-state assumption. Legacy requests without a strategy continue to resolve trusted target snapshots. See the [correction report](next/v5/temporal-navigation-correction/REPORT.md) and [verification record](next/v5/temporal-navigation-correction/VERIFICATION.md). Independent AI technical review approved the source scope at `8d8efaa`. Product Owner progression approval is pending.
+
 Decisions below are Phase 1 proposals until the Phase 1 Team Lead gate records approval. Corrections are appended; approved decisions are not silently rewritten.
 
 ## D-000 — Repository and specification provenance (Phase 0)
