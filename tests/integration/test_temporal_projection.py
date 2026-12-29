@@ -293,3 +293,75 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(doc["projection"]["requested_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["projection"]["effective_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["observation"], "SCHEDULED")
+
+    def gui_submit_tomorrow(self, workflow):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        app = QApplication.instance() or QApplication([])
+        window = FilesystemWorkspace(self.pipeline)
+        window.timer.stop()
+        self.addCleanup(window.close)
+        target = self.clock.now_utc() + timedelta(days=1)
+        window.url.setText(self.url)
+        window.target.setText(target.isoformat())
+        # Switch both ways to catch stale selection state.
+        window.workflow.setCurrentIndex(1)
+        window.workflow.setCurrentIndex(0)
+        window.workflow.setCurrentIndex(workflow)
+        summary = window.workflow_summary.text()
+        button = next(b for b in window.findChildren(QPushButton) if b.text() == "PROGRAMAR CAPTURA")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as confirm:
+            button.click()
+        self.assertIn(summary, confirm.call_args.args[2])
+        requests = [e for e in self.pipeline.events() if e.event_type == "V5CaptureRequested"]
+        self.assertEqual(len(requests), 1)
+        return requests[0], target, window
+
+    def test_gui_tomorrow_projection_materializes_and_schedules(self):
+        request, target, window = self.gui_submit_tomorrow(0)
+        payload, cid = request.payload, request.aggregate_id
+        self.assertTrue(payload["request_reconstruction"])
+        self.assertTrue(payload["source_observation_authorized"])
+        self.assertTrue(payload["observation_authorized"])
+        self.assertEqual(payload["projection_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
+        self.assertEqual(self.pipeline.registered_job(cid).payload["target_utc"], target.isoformat())
+        self.project(cid)
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["projection"]["status"], "MATERIALIZED",
+                         [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+        self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertEqual(manifest["reconciliation"], "WAITING_FOR_OBSERVATION")
+        png = (folder/"projection/projection.png").read_bytes()
+        self.assertEqual(inspect_png(png), (1280, 800))
+        self.assertEqual(hashlib.sha256(png).hexdigest(), manifest["projection"]["sha256"])
+        window.select_file(window.model.index(str(folder)))
+        self.assertFalse(window.image.pixmap().isNull())
+        if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+            window.show()
+            from PySide6.QtWidgets import QApplication
+            QApplication.instance().processEvents()
+            window.grab().save(str(self.root/"workspace.png"), "PNG")
+            (self.root/"intent-proof.json").write_text(json.dumps({
+                "capture_id": cid, "request": payload, "job_id": self.pipeline.registered_job(cid).payload["job_id"],
+                "projection_status": manifest["projection"]["status"], "observation": manifest["observation"],
+                "target": target.isoformat(), "png": str(folder/"projection/projection.png"),
+                "sha256": hashlib.sha256(png).hexdigest()
+            }, indent=2, default=dict), encoding="utf-8")
+
+    def test_gui_observation_only_preserves_choice(self):
+        request, target, window = self.gui_submit_tomorrow(1)
+        payload, cid = request.payload, request.aggregate_id
+        self.assertFalse(payload["request_reconstruction"])
+        self.assertTrue(payload["observation_authorized"])
+        self.assertFalse(payload.get("source_observation_authorized", False))
+        self.assertIsNone(payload.get("projection_strategy"))
+        self.assertIsNotNone(self.pipeline.registered_job(cid))
+        self.project(cid)
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["projection"]["status"], "NOT_REQUESTED")
+        self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertFalse((folder/"projection/projection.png").exists())
+        self.assertFalse(window.capture_mode.isEnabled())

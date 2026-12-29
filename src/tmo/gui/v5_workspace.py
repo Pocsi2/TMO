@@ -46,6 +46,19 @@ class FilesystemWorkspace(QMainWindow):
         form.addWidget(self.target, 2)
         form.addWidget(submit)
         layout.addLayout(form)
+        workflow_row = QHBoxLayout()
+        workflow_row.addWidget(QLabel("Operaciones"))
+        self.workflow = QComboBox()
+        self.workflow.setAccessibleName("Capture workflow")
+        self.workflow.addItem("Proyección inmediata + observación futura", "PROJECT_AND_SCHEDULE")
+        self.workflow.addItem("Solo observación futura", "SCHEDULE_ONLY")
+        workflow_row.addWidget(self.workflow)
+        workflow_row.addStretch()
+        layout.addLayout(workflow_row)
+        self.workflow_summary = QLabel()
+        self.workflow_summary.setWordWrap(True)
+        self.workflow_summary.setAccessibleName("Resumen de operaciones")
+        layout.addWidget(self.workflow_summary)
         modes = QHBoxLayout()
         modes.addWidget(QLabel("Proyeccion (observacion futura: viewport)"))
         self.capture_mode = QComboBox()
@@ -57,11 +70,12 @@ class FilesystemWorkspace(QMainWindow):
         self.extended_height.setRange(1, 8192)
         self.extended_height.setValue(2400)
         self.extended_height.setEnabled(False)
-        self.capture_mode.currentTextChanged.connect(
-            lambda mode: self.extended_height.setEnabled(mode == "EXTENDED_VIEWPORT"))
+        self.capture_mode.currentTextChanged.connect(self.update_workflow_summary)
         modes.addWidget(self.extended_height)
         modes.addStretch()
         layout.addLayout(modes)
+        self.workflow.currentIndexChanged.connect(self.update_workflow_summary)
+        self.update_workflow_summary()
         self.draft = QPushButton("Guardar borrador sin proyeccion")
         self.draft.clicked.connect(self.save_draft)
         layout.addWidget(self.draft)
@@ -165,21 +179,33 @@ class FilesystemWorkspace(QMainWindow):
         self.timer.timeout.connect(self.poll)
         self.timer.start(500)
 
+    def update_workflow_summary(self, *_):
+        projection = self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
+        self.capture_mode.setEnabled(projection)
+        self.extended_height.setEnabled(projection and self.capture_mode.currentText() == "EXTENDED_VIEWPORT")
+        self.workflow_summary.setText(
+            "Se abrirá la URL ahora para generar la proyección y se programará una observación futura."
+            if projection else
+            "Solo se programará la observación futura. No se abrirá la URL ahora ni se generará una proyección.")
+
     def submit(self):
-        """Primary action requires explicit consent for the displayed URL and target."""
+        """Confirm the explicitly selected operations before persisting authorization."""
         try:
             url = self.url.text().strip()
             from tmo.domain.local_time import resolve_local_target
             target, local = resolve_local_target(self.target.text(), self.pipeline.clock.now_utc())
             if not url:
                 raise ValueError("Ingrese una URL")
-            answer = QMessageBox.question(self, "Autorizar captura futura",
-                "TMO abrirá " + url + " ahora para crear una proyección y volverá a capturar en " + local["local_datetime"] + " (" + local["timezone"] + "), UTC " + target.isoformat() +
-                ". ¿Autoriza ambas capturas y su almacenamiento local?",
+            workflow = self.workflow.currentData()
+            summary = self.workflow_summary.text()
+            answer = QMessageBox.question(self, "Confirmar operaciones",
+                summary + "\nURL: " + url + "\nObjetivo: " + local["local_datetime"] +
+                " (" + local["timezone"] + "), UTC " + target.isoformat() +
+                ". ¿Autoriza estas operaciones y su almacenamiento local?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
-            self.create_request(url, target, authorized=True, local_target=local)
+            self.create_request(url, target, authorized=True, local_target=local, workflow=workflow)
         except (ValueError, OSError, sqlite3.Error) as error:
             QMessageBox.warning(self, "No se pudo programar", str(error))
 
@@ -191,9 +217,12 @@ class FilesystemWorkspace(QMainWindow):
         except (ValueError, OSError, sqlite3.Error) as error:
             QMessageBox.warning(self, "No se pudo guardar el borrador", str(error))
 
-    def create_request(self, url, target, *, authorized, draft=False, local_target=None):
-        reconstruction = not draft
-        strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and not draft else None
+    def create_request(self, url, target, *, authorized, draft=False, local_target=None, workflow=None):
+        workflow = self.workflow.currentData() if workflow is None else workflow
+        if workflow not in ("PROJECT_AND_SCHEDULE", "SCHEDULE_ONLY"):
+            raise ValueError("Flujo de captura desconocido")
+        reconstruction = not draft and workflow == "PROJECT_AND_SCHEDULE"
+        strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and reconstruction else None
         mode = self.capture_mode.currentText() if reconstruction else None
         height = self.extended_height.value() if reconstruction else 2400
         cid = self.pipeline.matching_submission(url, target, reconstruction, strategy, mode, height) if authorized else None

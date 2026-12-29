@@ -586,3 +586,7 @@ New submissions can select VIEWPORT, FULL_PAGE or EXTENDED_VIEWPORT (default hei
 ## Storage visibility correction
 
 Capture Workspace exposes existing storage paths, verification and filesystem actions. Preserve the storage architecture and use verified artifact records. Windows demonstration and independent review are recorded in docs/next/v5/storage-visibility/REVIEW_AND_GATE.md.
+
+## Reconstruction intent
+
+Capture Workspace explicitly selects projection plus future observation or future observation only. Confirm the operations before submission. Drafts remain unscheduled. See docs/next/v5/reconstruction-intent/REPORT.md.
