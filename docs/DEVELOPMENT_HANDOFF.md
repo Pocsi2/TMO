@@ -2,7 +2,9 @@
 
 ## TMO NEXT — Packaging and cleanup
 
-Source `4576db4` fixes the legacy Qt timer lifecycle. Local regression passed 299/299 without the prior timer tracebacks. The new Windows onedir build and frozen smoke passed. Esteban's independent AI review approved the source delta. See [packaging verification](next/v5/temporal-navigation-correction/PACKAGING_VERIFICATION.md). Product Owner release approval remains pending. The new executable is in `dist/temporal-navigation-4576db4/TMO-NEXT/`; the running installation was not replaced.
+Product Owner APPROVED delivery of the verified Windows package with “Vale, apruebo”. Approval is recorded in [packaging verification](next/v5/temporal-navigation-correction/PACKAGING_VERIFICATION.md). The approved executable remains in `dist/temporal-navigation-4576db4/TMO-NEXT/`. Installation replacement and remote publication remain unperformed.
+
+Source `4576db4` fixes the legacy Qt timer lifecycle. Local regression passed 299/299 without the prior timer tracebacks. The new Windows onedir build and frozen smoke passed. Esteban's independent AI review approved the source delta. See [packaging verification](next/v5/temporal-navigation-correction/PACKAGING_VERIFICATION.md). Product Owner release approval is recorded above. The new executable is in `dist/temporal-navigation-4576db4/TMO-NEXT/`; the running installation was not replaced.
 
 ## TMO NEXT — Temporal navigation correction
 
