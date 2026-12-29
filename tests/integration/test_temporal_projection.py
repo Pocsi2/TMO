@@ -95,7 +95,7 @@ class TemporalProjectionTests(unittest.TestCase):
             worker.close(wait=True)
 
     def test_immediate_projection_then_factual_observation_and_replay(self):
-        cid, target = self.submit()
+        cid, target = self.submit(30)
         self.assertEqual(self.pipeline.state(cid), "REQUESTED")
         job = self.pipeline.registered_job(cid)
         self.project(cid)
@@ -152,7 +152,60 @@ class TemporalProjectionTests(unittest.TestCase):
         events = [e.event_type for e in self.pipeline.events(cid)]
         self.assertEqual(events.count("V5CaptureClaimed"), 1)
         self.assertEqual(events.count("V5Reconciled"), 1)
+        self.assertEqual(events.count("V5ReconciliationStarted"), 1)
+        self.assertLess(events.index("V5ObservationCompleted"), events.index("V5ReconciliationStarted"))
+        self.assertLess(events.index("V5ReconciliationStarted"), events.index("V5Reconciled"))
         self.assertIn("V5ReconstructionSourceCompleted", events)
+        from tmo.application.capture_timeline import CaptureTimeline
+        timeline = CaptureTimeline(self.pipeline.store, self.pipeline.folder)
+        latest = timeline.view(cid)
+        self.assertEqual([v["role"] for v in latest["versions"]], ["PROJECTED", "OBSERVED", "RECONCILED"])
+        projected_at = latest["versions"][0]["recorded_at_utc"]
+        from datetime import datetime
+        historical = timeline.view(cid, datetime.fromisoformat(projected_at))
+        self.assertEqual([v["role"] for v in historical["versions"]], ["PROJECTED"])
+        self.assertEqual(historical["observation"], "SCHEDULED")
+        started = next(e for e in latest["events"] if e["type"] == "V5ReconciliationStarted")
+        self.assertEqual(timeline.view(cid, datetime.fromisoformat(started["recorded_at_utc"]))["reconciliation"], "RUNNING")
+        relations = [edge["relationship"] for edge in latest["edges"]]
+        self.assertEqual(relations.count("CARRY_FORWARD"), 1)
+        self.assertEqual(relations.count("COMPARES"), 2)
+        count = len(self.pipeline.store.list_events())
+        with patch.object(ScopedPlaywrightCapture, "capture", side_effect=AssertionError("Navigation captured")) as browser:
+            workspace = FilesystemWorkspace(self.pipeline)
+            workspace.timer.stop()
+            workspace.select_file(workspace.model.index(str(folder)))
+            self.assertTrue(workspace.temporal_navigation.isEnabled())
+            workspace.temporal_navigation.click()
+            dialog = workspace.temporal_dialog
+            self.assertIsNotNone(dialog)
+            try:
+                dialog.cutoff.setText(projected_at)
+                dialog.seek()
+                self.assertEqual(dialog.version.count(), 1)
+                self.assertFalse(dialog.image.pixmap().isNull())
+                dialog.latest()
+                self.assertEqual(dialog.version.count(), 3)
+                if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                    dialog.show()
+                    from PySide6.QtWidgets import QApplication
+                    QApplication.instance().processEvents()
+                    dialog.grab().save(str(self.root/"timeline-ui.png"), "PNG")
+                for index in range(3):
+                    dialog.version.setCurrentIndex(index)
+                    self.assertFalse(dialog.image.pixmap().isNull())
+            finally:
+                dialog.close()
+                workspace.close()
+            from tmo.gui.temporal_navigator import TemporalNavigator
+            closing = TemporalNavigator(self.pipeline, cid)
+            closing.show()
+            closing.close()
+            with patch.object(closing.timeline, "read_version", side_effect=AssertionError("Read after close")) as read:
+                app.processEvents()
+                read.assert_not_called()
+            browser.assert_not_called()
+        self.assertEqual(len(self.pipeline.store.list_events()), count)
         if os.environ.get("TMO_PROJECTION_EVIDENCE"):
             (self.root/"proof.json").write_text(json.dumps({"capture_id":cid, "folder":str(folder),
                 "target":target.isoformat(), "source":source, "events":events,
@@ -323,6 +376,7 @@ class TemporalProjectionTests(unittest.TestCase):
         payload, cid = request.payload, request.aggregate_id
         self.assertTrue(payload["request_reconstruction"])
         self.assertTrue(payload["source_observation_authorized"])
+        self.assertEqual(payload["temporal_interpretation"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertTrue(payload["observation_authorized"])
         self.assertEqual(payload["projection_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(self.pipeline.registered_job(cid).payload["target_utc"], target.isoformat())
@@ -354,6 +408,7 @@ class TemporalProjectionTests(unittest.TestCase):
         request, target, window = self.gui_submit_tomorrow(1)
         payload, cid = request.payload, request.aggregate_id
         self.assertFalse(payload["request_reconstruction"])
+        self.assertEqual(payload["temporal_interpretation"], "OBSERVE_AT_TARGET")
         self.assertTrue(payload["observation_authorized"])
         self.assertFalse(payload.get("source_observation_authorized", False))
         self.assertIsNone(payload.get("projection_strategy"))
@@ -365,3 +420,23 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(manifest["observation"], "SCHEDULED")
         self.assertFalse((folder/"projection/projection.png").exists())
         self.assertFalse(window.capture_mode.isEnabled())
+        if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+            (self.root/"observation-only-proof.json").write_text(json.dumps({
+                "capture_id": cid, "request": payload,
+                "job_id": self.pipeline.registered_job(cid).payload["job_id"],
+                "projection_status": manifest["projection"]["status"],
+                "observation": manifest["observation"], "reconciliation": manifest["reconciliation"],
+                "events": [e.event_type for e in self.pipeline.events(cid)]
+            }, indent=2, default=dict), encoding="utf-8")
+
+    def test_explicit_carry_forward_does_not_use_target_snapshot(self):
+        cid, target = self.submit(60)
+        worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
+        try:
+            with patch("tmo.infrastructure.v5_snapshots.SnapshotRegistry.resolve",
+                       side_effect=AssertionError("Carry-forward used target snapshot")) as resolver:
+                worker.run(cid)
+            resolver.assert_not_called()
+        finally:
+            worker.close(wait=True)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")

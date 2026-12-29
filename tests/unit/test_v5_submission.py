@@ -34,6 +34,36 @@ class SubmissionTests(unittest.TestCase):
         folder = self.pipeline.materialize(cid)
         return json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
 
+    def test_temporal_view_preserves_authorization_and_registration_transitions(self):
+        from tmo.application.capture_timeline import CaptureTimeline
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=False, request_reconstruction=False)
+        timeline = CaptureTimeline(self.store, self.pipeline.folder)
+        self.assertEqual(timeline.view(cid)["observation"], "AWAITING_AUTHORIZATION")
+        with patch.object(self.pipeline, "register_observation", return_value=None):
+            self.pipeline.authorize_observation(cid, operator_confirmed=True)
+        self.assertEqual(timeline.view(cid)["observation"], "SCHEDULING_PENDING")
+        self.pipeline.register_observation(cid)
+        self.assertEqual(timeline.view(cid)["observation"], "SCHEDULED")
+        with patch.object(self.store, "list_events", wraps=self.store.list_events) as reads:
+            timeline.view(cid)
+            reads.assert_called_once_with(aggregate_id=cid)
+
+    def test_temporal_view_reports_expired_and_failed_registration(self):
+        from tmo.application.capture_timeline import CaptureTimeline
+        timeline = CaptureTimeline(self.store, self.pipeline.folder)
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=False, request_reconstruction=False)
+        self.clock.instant = self.target + timedelta(minutes=1)
+        self.pipeline.poll_schedule()
+        self.assertEqual(timeline.view(cid)["observation"], "AUTHORIZATION_EXPIRED")
+        self.clock.instant = self.target - timedelta(days=1)
+        other = self.pipeline.submit(self.url, self.target, authorize_observation=False, request_reconstruction=False)
+        with patch.object(self.pipeline, "register_observation", return_value=None):
+            self.pipeline.authorize_observation(other, operator_confirmed=True)
+        self.clock.instant = self.target + timedelta(minutes=1)
+        with self.assertRaises(ValueError):
+            self.pipeline.register_observation(other)
+        self.assertEqual(timeline.view(other)["observation"], "SCHEDULING_FAILED")
+
     def window(self):
         from PySide6.QtWidgets import QApplication
         from tmo.gui.v5_workspace import FilesystemWorkspace

@@ -7,9 +7,8 @@ class HistoryReader:
         self.store = store
 
     def replay(self, capture_id):
-        return tuple(event for event in self.store.list_events()
-                     if event.envelope.aggregate_id == capture_id)
+        return self.store.list_events(aggregate_id=capture_id)
 
     def seek(self, capture_id, recorded_at_utc):
         cutoff = require_aware_utc(recorded_at_utc, "recorded_at_utc")
-        return tuple(event for event in self.replay(capture_id) if event.recorded_at_utc <= cutoff)
+        return self.store.list_events(aggregate_id=capture_id, recorded_at_cutoff=cutoff)

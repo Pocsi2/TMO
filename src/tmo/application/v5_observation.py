@@ -306,6 +306,10 @@ class ObservationService:
         key = f"v5:reconciliation:{generation}"
         if self.latest(cid, "V5Reconciled"):
             return
+        if not self.latest(cid, "V5ReconciliationStarted"):
+            started = self.event(cid, "V5ReconciliationStarted", {"generation": generation}, observed, key+":started")
+            self.pipeline.store.append_many((EventWrite(started, (reconstruction.event_id,)),))
+            self.pipeline.materialize(cid)
         folder = self.folder(cid)
         def read_artifact(name, expected):
             content = read_bounded(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)))

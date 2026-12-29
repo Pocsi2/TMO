@@ -72,6 +72,9 @@ class CapturePipeline:
                        request_reconstruction=bool(request_reconstruction), draft=bool(draft),
                        window_start_utc=(utc-WINDOW_BEFORE).isoformat(),
                        window_end_utc=(utc+WINDOW_AFTER).isoformat())
+        payload["temporal_interpretation"] = (
+            "DRAFT" if draft else projection_strategy or
+            ("TARGET_SPECIFIC_SNAPSHOT" if request_reconstruction else "OBSERVE_AT_TARGET"))
         if capture_mode:
             payload.update(capture_mode=capture_mode, extended_height=extended_height)
         if local_target:
@@ -277,10 +280,11 @@ class CapturePipeline:
             observation = "DRAFT" if p.get("draft") else "AWAITING_AUTHORIZATION"
         scheduled = job
         rec = next((e for e in reversed(events) if e.event_type in
-                    {"V5Reconciled", "V5ReconciliationFailed"}), None)
+                    {"V5Reconciled", "V5ReconciliationFailed", "V5ReconciliationStarted"}), None)
         reconciliation = ("NOT_APPLICABLE" if reconstruction == "NOT_REQUESTED" else
                           "RECONCILED" if rec and rec.event_type == "V5Reconciled" else
-                          "FAILED" if rec else
+                            "FAILED" if rec and rec.event_type == "V5ReconciliationFailed" else
+                            "RUNNING" if rec and rec.event_type == "V5ReconciliationStarted" else
                           "READY" if observed and projection_entry and p.get("projection_strategy") else
                           "PENDING" if observed and projection_entry else
                           "NOT_APPLICABLE" if observed and not projection_entry and p.get("projection_strategy") else

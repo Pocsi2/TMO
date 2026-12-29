@@ -552,11 +552,18 @@ class SQLiteEventStore:
         finally:
             connection.close()
 
-    def list_events(self, *, recorded_at_cutoff: datetime | None = None) -> tuple[PersistedEvent, ...]:
+    def list_events(self, *, recorded_at_cutoff: datetime | None = None,
+                    aggregate_id: str | None = None) -> tuple[PersistedEvent, ...]:
         cutoff = self._format_utc(recorded_at_cutoff) if recorded_at_cutoff is not None else None
         connection = self._connect()
         try:
-            if cutoff is None:
+            if aggregate_id is not None and cutoff is None:
+                rows = connection.execute("SELECT event_id FROM events WHERE aggregate_id = ? ORDER BY append_sequence",
+                                          (aggregate_id,)).fetchall()
+            elif aggregate_id is not None:
+                rows = connection.execute("SELECT event_id FROM events WHERE aggregate_id = ? AND recorded_at_utc <= ? "
+                                          "ORDER BY append_sequence", (aggregate_id, cutoff)).fetchall()
+            elif cutoff is None:
                 rows = connection.execute("SELECT event_id FROM events ORDER BY append_sequence").fetchall()
             else:
                 rows = connection.execute(

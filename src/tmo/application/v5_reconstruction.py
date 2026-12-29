@@ -37,17 +37,14 @@ class SnapshotReconstruction:
             raise ValueError("Reconstruction was not requested")
         start = time.monotonic()
         request = self.request(cid)
+        if request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION":
+            return self.carry_forward(cid, request, start)
         inputs = self.registry.resolve(request["url"], request["target_utc"])
         self.deadline(start)
         if not isinstance(inputs, BlockedReason) and request.get("capture_mode", "VIEWPORT") != "VIEWPORT":
-            if request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION":
-                return self.carry_forward(cid, request, start)
             return BlockedReason("Registered snapshot does not verify the requested document region",
                                  "SNAPSHOT_MODE_UNVERIFIED")
         if isinstance(inputs, BlockedReason):
-            if (request.get("projection_strategy") == "CARRY_FORWARD_LAST_OBSERVATION"
-                    and inputs.reason == "No trusted snapshot registered for this URL and exact target"):
-                return self.carry_forward(cid, request, start)
             return inputs
         self.pipeline.transition(cid, "Rendering")
         # The supported renderer preserves the complete registered PNG bytes.

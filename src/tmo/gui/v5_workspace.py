@@ -145,6 +145,11 @@ class FilesystemWorkspace(QMainWindow):
         self.storage_feedback = QLabel("")
         storage_layout.addWidget(self.storage_feedback)
         panel.addWidget(storage_group)
+        self.temporal_navigation = QPushButton("Navegar estados temporales")
+        self.temporal_navigation.setEnabled(False)
+        self.temporal_navigation.clicked.connect(self.open_temporal_navigation)
+        panel.addWidget(self.temporal_navigation)
+        self.temporal_dialog = None
         self.open_root.clicked.connect(lambda: self.open_storage_path("root"))
         self.open_folder.clicked.connect(lambda: self.open_storage_path("folder"))
         self.open_projection.clicked.connect(lambda: self.open_storage_path("projection"))
@@ -326,6 +331,7 @@ class FilesystemWorkspace(QMainWindow):
     def update_storage(self, index):
         from tmo.infrastructure.v5_workspace import storage_view
         self.storage = None
+        self.temporal_navigation.setEnabled(False)
         self.storage_feedback.clear()
         self.path_choice.clear()
         root = self.pipeline.root.resolve()
@@ -347,6 +353,7 @@ class FilesystemWorkspace(QMainWindow):
                     if view["folder"] != folder:
                         raise ValueError("Capture folder does not match persisted storage")
                     self.storage = view
+                    self.temporal_navigation.setEnabled(True)
                     self.open_folder.setEnabled(folder.is_dir())
                     paths.append(("Capture folder", folder))
                     lines.extend(["Capture ID: " + cid, "Date hierarchy: " + str(view["hierarchy"]),
@@ -396,6 +403,21 @@ class FilesystemWorkspace(QMainWindow):
                             self.path_choice.setCurrentIndex(i)
                             break
         self.copy_path.setEnabled(self.path_choice.count() > 0)
+
+    def open_temporal_navigation(self):
+        if not self.storage:
+            return
+        from tmo.gui.temporal_navigator import TemporalNavigator
+        if self.temporal_dialog is not None:
+            self.temporal_dialog.close()
+        dialog = TemporalNavigator(self.pipeline, self.storage["capture_id"], self)
+        self.temporal_dialog = dialog
+        dialog.destroyed.connect(lambda: self.clear_temporal_dialog(dialog))
+        dialog.show()
+
+    def clear_temporal_dialog(self, dialog):
+        if self.temporal_dialog is dialog:
+            self.temporal_dialog = None
 
     def open_storage_path(self, kind):
         view = self.storage
