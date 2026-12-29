@@ -1,5 +1,9 @@
 # TMO Development Handoff
 
+## TMO NEXT — Packaging and cleanup
+
+Source `4576db4` fixes the legacy Qt timer lifecycle. Local regression passed 299/299 without the prior timer tracebacks. The new Windows onedir build and frozen smoke passed. Esteban's independent AI review approved the source delta. See [packaging verification](next/v5/temporal-navigation-correction/PACKAGING_VERIFICATION.md). Product Owner release approval remains pending. The new executable is in `dist/temporal-navigation-4576db4/TMO-NEXT/`; the running installation was not replaced.
+
 ## TMO NEXT — Temporal navigation correction
 
 Source commit `8d8efaa` adds verified read-only temporal navigation and honors the explicit carry-forward strategy. See the [architecture report](next/v5/temporal-navigation-correction/REPORT.md) and [verification record](next/v5/temporal-navigation-correction/VERIFICATION.md). The independent AI reviewer approved the source scope. Product Owner approval remains pending. The local regression reports 298/298, with legacy Qt timer tracebacks documented in the verification record. The packaged application was not rebuilt.
