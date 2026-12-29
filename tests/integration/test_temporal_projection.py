@@ -213,6 +213,21 @@ class TemporalProjectionTests(unittest.TestCase):
                 self.assertEqual(image.pixelColor(20, 2010).name(), "#174f91")
                 self.assertIsNotNone(self.pipeline.registered_job(cid))
 
+    def test_seven_day_projection_is_immediate_and_job_is_immutable(self):
+        target = self.clock.now_utc() + timedelta(days=7, seconds=-1)
+        cid = self.pipeline.submit(self.url, target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        job = self.pipeline.registered_job(cid)
+        self.project(cid)
+        self.assertLess(self.clock.now_utc(), target)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["target_utc"], target.isoformat())
+        self.assertEqual(job.payload["target_utc"], target.isoformat())
+        self.assertEqual(self.reopen().registered_job(cid), job)
+        self.assertFalse((folder/"observation/observed.png").exists())
+
     def test_layer_extraction_timeout_preserves_scheduled_job(self):
         import asyncio
         from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter

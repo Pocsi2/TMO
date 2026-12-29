@@ -590,3 +590,7 @@ Capture Workspace exposes existing storage paths, verification and filesystem ac
 ## Reconstruction intent
 
 Capture Workspace explicitly selects projection plus future observation or future observation only. Confirm the operations before submission. Drafts remain unscheduled. See docs/next/v5/reconstruction-intent/REPORT.md.
+
+## Temporal composition acceptance
+
+Phases 0–5 and the Phase 6 regression evidence are recorded under `docs/next/v5/temporal-composition-correction/`. Phase 6 technical review approves the known scope. The supplied Phase 6 test list ends at `### A`; complete acceptance requires the remaining specification or an explicit Product Owner decision adopting the documented known scope. Preserve the static-layer feasibility boundary and separate factual observation.
