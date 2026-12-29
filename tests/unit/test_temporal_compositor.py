@@ -42,21 +42,25 @@ class CompositorTests(unittest.TestCase):
         from tmo.application.composition_layout import render_layout
         root = Path(self.tmp.name)
         layer = self.layer("red", "red")
-        folder = root/"composition_inputs"
-        folder.mkdir()
+        folder = root/"composition_inputs"/"capture"
+        folder.mkdir(parents=True)
         target = (self.now + timedelta(days=1)).isoformat()
         source, _ = compose([Layer("red", layer.path, layer.sha256, 2, 3, self.now)],
                             (20, 20), self.now + timedelta(days=1))
         digest = hashlib.sha256(source).hexdigest()
-        doc = {"capture_id": "capture", "target_utc": target, "source_sha256": digest,
+        doc = {"adapter": "static-png-response-layout/1", "capture_id": "capture", "target_utc": target, "source_sha256": digest,
                "size": [20, 20], "layers": [{"resource_id": "red", "path": "red.png",
                "sha256": layer.sha256, "x": 2, "y": 3, "observed_at_utc": self.now.isoformat()}]}
-        (folder/"capture.json").write_text(json.dumps(doc), encoding="utf-8")
-        output, evidence = render_layout(root, "capture", target, digest, self.now.isoformat(), source)
+        raw = json.dumps(doc).encode()
+        layout_hash = hashlib.sha256(raw).hexdigest()
+        (folder/(layout_hash+".json")).write_bytes(raw)
+        output, evidence = render_layout(root, "capture", target, digest, self.now.isoformat(), source, layout_hash)
         self.assertEqual(QImage.fromData(output, "PNG").pixelColor(3, 4), QColor("red"))
         self.assertEqual(evidence["source_sha256"], digest)
         with self.assertRaises(CompositionBlocked):
-            render_layout(root, "capture", target, "b"*64, self.now.isoformat(), source)
+            render_layout(root, "capture", target, "b"*64, self.now.isoformat(), source, layout_hash)
+        with self.assertRaises(CompositionBlocked):
+            render_layout(root, "capture", target, digest, self.now.isoformat(), source, "b"*64)
 
     def test_empty_and_future_layers_block(self):
         layer = self.layer("hidden", "red", visible=False)

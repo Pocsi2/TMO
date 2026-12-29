@@ -125,6 +125,9 @@ class PlaywrightCapture:
                     try:
                         await context.route("**/*", self._request_guard().handle)
                         page = await context.new_page()
+                        adapter = getattr(self, "composition_adapter", None)
+                        if adapter:
+                            adapter.attach(page)
                         counts = {"page_errors": 0, "console_errors": 0, "failed_resources": 0,
                                   "failed_subresources": 0, "subresource_http_errors": 0,
                                   "subresource_access_denials": []}
@@ -264,6 +267,13 @@ class PlaywrightCapture:
                         if (image_width, image_height) != (render["captureWidth"], render["captureHeight"]):
                             raise CaptureFailed("Screenshot dimensions differ from the requested document region")
                         captured = self.clock.now_utc()
+                        if adapter:
+                            try:
+                                await adapter.finish(page, screenshot, captured)
+                            except Exception as error:
+                                # Optional composition evidence cannot invalidate the physical capture.
+                                adapter.layout_sha256 = None
+                                adapter.error_class = type(error).__name__
                         with stage("storage_and_hash_verification"):
                             path, size, digest = await asyncio.to_thread(self.media_store.store, request_id, attempt_id, screenshot)
                         result = (page.url, captured, browser.version, image_width, image_height, path, size, digest)

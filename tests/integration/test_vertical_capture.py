@@ -88,6 +88,10 @@ class VerticalCaptureTests(unittest.TestCase):
         self.url = f"http://127.0.0.1:{port}/"
 
     def capture(self, mode, height=2400):
+        import asyncio
+        from tmo.application.v5_observation import ObservationService
+        from tmo.domain.temporal import CaptureWindow
+        from uuid import uuid4
         target = self.clock.now_utc()+timedelta(minutes=5)
         cid = self.pipeline.submit(self.url, target, authorize_observation=True,
             projection_strategy="CARRY_FORWARD_LAST_OBSERVATION", capture_mode=mode, extended_height=height)
@@ -96,15 +100,28 @@ class VerticalCaptureTests(unittest.TestCase):
             worker.run(cid)
         finally:
             worker.close(wait=True)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED",
+        # This CSS/text/JavaScript fixture is outside the supported layer adapter.
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED",
             [(e.event_type,e.payload.get("reason")) for e in self.pipeline.events(cid)])
         folder = self.pipeline.materialize(cid)
         manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
-        entry = manifest["artifacts"]["projection/projection.png"]
-        png = folder/"projection/projection.png"
-        data = png.read_bytes()
-        self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256"])
+        self.assertFalse((folder/"projection/projection.png").exists())
         self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertIsNotNone(self.pipeline.registered_job(cid))
+        # Validate physical vertical rendering independently of composition.
+        service = ObservationService(self.pipeline)
+        browser = service.browser(cid, service.request(cid).payload)
+        browser.capture_mode, browser.extended_height = mode, height
+        async def started(_):
+            pass
+        now = self.clock.now_utc()
+        artifact = asyncio.run(browser.capture(cid, str(uuid4()), self.url,
+            CaptureWindow(now, now+timedelta(minutes=1)), started))
+        png = Path(artifact.media_path)
+        data = png.read_bytes()
+        entry = {"sha256": artifact.sha256, "source": {"rendering": browser.last_render_metadata,
+                 "viewport": [artifact.viewport_width, artifact.viewport_height]}}
+        self.assertEqual(hashlib.sha256(data).hexdigest(), entry["sha256"])
         return png, inspect_png(data), entry, folder
 
     def test_modes_lazy_integrity_and_ui(self):
@@ -132,14 +149,14 @@ class VerticalCaptureTests(unittest.TestCase):
                 window.show()
                 app.processEvents()
                 window.select_file(window.model.index(str(folder)))
-                self.assertFalse(window.image.pixmap().isNull())
-                self.assertIn(mode,window.artifact_metadata.text())
+                self.assertEqual(window.image.text(), "No verified image selected")
+                self.assertIn("BLOCKED", window.status.text())
                 if os.environ.get("TMO_VERTICAL_EVIDENCE"):
                     window.grab().save(str(self.root/(mode+"-ui.png")),"PNG")
             finally:
                 window.close()
             evidence.append({"mode":mode,"path":str(png),"dimensions":dims,"sha256":entry["sha256"],
-                             "rendering":rendering,"ui_verified":True})
+                             "rendering":rendering,"blocked_projection_ui_verified":True})
         if os.environ.get("TMO_VERTICAL_EVIDENCE"):
             (self.root/"proof.json").write_text(json.dumps(evidence,indent=2),encoding="utf-8")
 

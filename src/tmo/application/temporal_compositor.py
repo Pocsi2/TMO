@@ -35,7 +35,7 @@ class Layer:
     clip: tuple[int, int, int, int] | None = None
 
 
-def compose(layers, size, target, strategy=STRATEGY):
+def compose(layers, size, target, strategy=STRATEGY, background="transparent"):
     """Layer order is paint order. Return PNG bytes and evidence; never copy a page PNG."""
     target = require_aware_utc(target, "target")
     if (strategy != STRATEGY or len(size) != 2 or any(type(v) is not int for v in size)
@@ -98,7 +98,9 @@ def compose(layers, size, target, strategy=STRATEGY):
     canvas = QImage(*size, QImage.Format_ARGB32_Premultiplied)
     if canvas.isNull():
         raise CompositionBlocked("Canvas allocation failed")
-    canvas.fill(0)
+    if background not in ("transparent", "white"):
+        raise CompositionBlocked("Unsupported canvas background")
+    canvas.fill(0 if background == "transparent" else 0xffffffff)
     painter = QPainter(canvas)
     try:
         for layer in layers:
@@ -123,6 +125,7 @@ def compose(layers, size, target, strategy=STRATEGY):
     output = bytes(buffer.data())
     inspect_png(output)
     return output, {"renderer_version": VERSION, "strategy": strategy, "assumption": ASSUMPTION,
+        "background": background,
         "target_utc": target.isoformat(), "dimensions": list(size),
         "projection_sha256": hashlib.sha256(output).hexdigest(),
         "paint_order": [layer.resource_id for layer in layers], "decisions": list(decisions.values()),

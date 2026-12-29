@@ -132,6 +132,9 @@ class SnapshotReconstruction:
                         "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
                         "strategy": request["projection_strategy"], "authorized": True})
                 browser = service.browser(cid, request)
+                from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
+                adapter = BrowserLayerAdapter(self.pipeline.root, cid, request["target_utc"])
+                browser.composition_adapter = adapter
                 browser.resource_observer = resource
                 browser.capture_mode = request.get("capture_mode", "VIEWPORT")
                 browser.extended_height = request.get("extended_height", 2400)
@@ -161,7 +164,8 @@ class SnapshotReconstruction:
             service.admission.release(cid, operation, endpoint, reservation)
         completed = self.source_event(cid, "SourceCompleted", {"source_operation_id": operation,
             "captured_at_utc": result.captured_at_utc.isoformat(), "sha256": result.sha256,
-            "resources": resources, "resource_overflow": overflow[0]})
+            "resources": resources, "resource_overflow": overflow[0],
+            "composition_layout_sha256": adapter.layout_sha256})
         if not self.pipeline.observation_authorized(cid):
             return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
         if result.captured_at_utc >= target:
@@ -180,12 +184,20 @@ class SnapshotReconstruction:
         from tmo.application.composition_layout import render_layout
         from tmo.application.temporal_compositor import CompositionBlocked
         try:
+            if not adapter.layout_sha256:
+                raise CompositionBlocked("Browser could not extract a supported independent layer layout")
             output, composition = render_layout(self.pipeline.root, cid, request["target_utc"],
-                                                 digest, result.captured_at_utc.isoformat(), content)
+                                                 digest, result.captured_at_utc.isoformat(), content,
+                                                 adapter.layout_sha256)
         except (CompositionBlocked, OSError, ValueError, KeyError) as error:
             return BlockedReason(str(error), "COMPOSITION_BLOCKED")
         from tmo.domain.temporal_resources import inventory_from_diagnostics
         source = {"source_operation_id": operation, "source_url": request["url"],
+            "final_url": result.final_url.split("?")[0].split("#")[0],
+            "viewport": [result.viewport_width, result.viewport_height],
+            "browser": "chromium", "browser_version": result.browser_version,
+            "rendering": {"full_page": browser.capture_mode == "FULL_PAGE", "format": "PNG",
+                          "service_workers": "blocked", **(browser.last_render_metadata or {})},
             "source_observed_at_utc": result.captured_at_utc.isoformat(),
             "sha256": digest, "path": "projection/source.png", "strategy": request["projection_strategy"],
             "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"],
@@ -320,7 +332,8 @@ class SnapshotReconstruction:
         if hashlib.sha256(original).hexdigest() != source["sha256"]:
             raise ValueError("Source integrity mismatch")
         expected, evidence = render_layout(self.pipeline.root, cid, request["target_utc"], source["sha256"],
-                                          source["source_observed_at_utc"], original)
+                                          source["source_observed_at_utc"], original,
+                                          completed.payload.get("composition_layout_sha256"))
         actual = read_bounded(safe_path(folder, manifest["filename"]))
         saved = json.loads(safe_path(folder, "composition_manifest.json").read_text(encoding="utf-8"))
         evidence.update(projection_dimensions=list(inspect_png(expected)), source_dimensions=list(inspect_png(original)))

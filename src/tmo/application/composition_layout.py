@@ -2,21 +2,28 @@
 from datetime import datetime
 import hashlib
 import json
+import re
 from PySide6.QtGui import QImage
 
 from tmo.application.temporal_compositor import Layer, CompositionBlocked, compose
 from tmo.infrastructure.v5_snapshots import safe_path, read_bounded
 
 
-def render_layout(root, cid, target, source_sha256, source_observed_at_utc, source_png):
-    path = safe_path(root, "composition_inputs/" + cid + ".json")
+def render_layout(root, cid, target, source_sha256, source_observed_at_utc, source_png, trusted_layout_sha256):
+    if not trusted_layout_sha256 or not re.fullmatch(r"[0-9a-f]{64}", trusted_layout_sha256):
+        raise CompositionBlocked("Layout lacks browser event provenance")
+    path = safe_path(root, f"composition_inputs/{cid}/{trusted_layout_sha256}.json")
     if not path.is_file():
         raise CompositionBlocked("Verified layout and layer assets unavailable")
     with path.open("rb") as stream:
         raw = stream.read(1_000_001)
     if len(raw) > 1_000_000:
         raise CompositionBlocked("Layout exceeds size limit")
+    if not trusted_layout_sha256 or hashlib.sha256(raw).hexdigest() != trusted_layout_sha256:
+        raise CompositionBlocked("Layout lacks browser event provenance")
     doc = json.loads(raw)
+    if doc.get("adapter") != "static-png-response-layout/1":
+        raise CompositionBlocked("Unsupported layout adapter")
     if doc["capture_id"] != cid or doc["target_utc"] != target or doc["source_sha256"] != source_sha256:
         raise CompositionBlocked("Layout does not match source and target")
     layers = []
@@ -30,7 +37,8 @@ def render_layout(root, cid, target, source_sha256, source_observed_at_utc, sour
             datetime.fromisoformat(item["observed_at_utc"]), tuple(item.get("dependencies", ())),
             item.get("required", True), item.get("fallback"), item.get("visible", True),
             item.get("opacity", 1.0), tuple(item["clip"]) if item.get("clip") else None))
-    output, evidence = compose(layers, tuple(doc["size"]), datetime.fromisoformat(target))
+    output, evidence = compose(layers, tuple(doc["size"]), datetime.fromisoformat(target),
+                               background=doc.get("background", "transparent"))
     if hashlib.sha256(source_png).hexdigest() != source_sha256:
         raise CompositionBlocked("Source digest mismatch")
     source = QImage.fromData(source_png, "PNG").convertToFormat(QImage.Format_RGBA8888)

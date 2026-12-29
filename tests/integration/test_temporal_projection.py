@@ -27,8 +27,53 @@ class Page(BaseHTTPRequestHandler):
     missing = False
     corrupt = False
     optional = False
+    layer_png = b""
 
     def do_GET(self):
+        if self.path == "/static-vertical":
+            body = (b'<html><body style="margin:0;background:white;height:3500px">'
+                    b'<img src="/version.png" style="position:absolute;left:10px;top:2000px"></body></html>')
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if self.path == "/" and not (self.missing or self.corrupt or self.optional):
+            body = (b'<html><body style="margin:0;background:white"><img src="/version.png" '
+                    b'style="position:absolute;left:10px;top:10px"></body></html>')
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if self.path == "/version.png":
+            from PySide6.QtGui import QImage, QColor
+            from PySide6.QtCore import QBuffer, QIODevice
+            image = QImage(240, 120, QImage.Format_RGB32)
+            image.fill(QColor("#174f91" if self.version == 1 else "#a33020"))
+            buffer = QBuffer()
+            buffer.open(QIODevice.WriteOnly)
+            image.save(buffer, "PNG")
+            body = bytes(buffer.data())
+            self.send_response(200)
+            self.send_header("Content-Type", "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if self.path in ("/static", "/layer.png"):
+            body = (b'<html><body style="margin:0;background:white"><img src="/layer.png" '
+                    b'style="position:absolute;left:10px;top:10px"><img src="/layer.png" '
+                    b'style="position:absolute;left:50px;top:10px"></body></html>'
+                    if self.path == "/static" else self.layer_png)
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html" if self.path == "/static" else "image/png")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/corrupt.png":
             self.send_response(200)
             self.send_header("Content-Type", "image/png")
@@ -94,6 +139,58 @@ class TemporalProjectionTests(unittest.TestCase):
         finally:
             worker.close(wait=True)
 
+    def test_static_browser_layers_publish_and_recover(self):
+        from PySide6.QtGui import QImage, QColor
+        image = QImage(30, 20, QImage.Format_RGB32)
+        image.fill(QColor("red"))
+        path = self.root/"fixture-layer.png"
+        self.assertTrue(image.save(str(path), "PNG"))
+        Page.layer_png = path.read_bytes()
+        target = self.clock.now_utc() + timedelta(days=1)
+        cid = self.pipeline.submit(self.url+"static", target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED",
+            [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+        folder = self.pipeline.materialize(cid)
+        self.assertTrue((folder/"composition_manifest.json").is_file())
+        restored = self.reopen()
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        SnapshotReconstruction(restored).verify_published(cid, manifest)
+        self.assertIsNotNone(restored.registered_job(cid))
+
+    def test_static_vertical_composition_preserves_document_coordinates(self):
+        from PySide6.QtGui import QImage
+        for mode, height in (("EXTENDED_VIEWPORT", 2400), ("FULL_PAGE", 3500)):
+            with self.subTest(mode=mode):
+                cid = self.pipeline.submit(self.url+"static-vertical", self.clock.now_utc()+timedelta(days=1),
+                    authorize_observation=True, request_reconstruction=True,
+                    projection_strategy="CARRY_FORWARD_LAST_OBSERVATION", capture_mode=mode)
+                self.project(cid)
+                self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED",
+                    [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+                folder = self.pipeline.materialize(cid)
+                image = QImage(str(folder/"projection/projection.png"))
+                self.assertEqual((image.width(), image.height()), (1280, height))
+                self.assertEqual(image.pixelColor(20, 2010).name(), "#174f91")
+                self.assertIsNotNone(self.pipeline.registered_job(cid))
+
+    def test_layer_extraction_timeout_preserves_scheduled_job(self):
+        import asyncio
+        from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
+        cid, _ = self.submit(120)
+        job = self.pipeline.registered_job(cid)
+
+        async def stalled(*args):
+            await asyncio.sleep(60)
+
+        with patch.object(BrowserLayerAdapter, "_finish", stalled), patch.object(
+                BrowserLayerAdapter, "DEADLINE_SECONDS", 0.02):
+            self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        self.assertEqual(self.pipeline.registered_job(cid), job)
+        self.assertIsNotNone(job)
+
     def test_immediate_projection_then_factual_observation_and_replay(self):
         cid, target = self.submit(30)
         self.assertEqual(self.pipeline.state(cid), "REQUESTED")
@@ -111,9 +208,13 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(source["assumptions"], ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"])
         self.assertLess(self.clock.now_utc(), target)
         self.assertEqual(inspect_png(projection), tuple(source["viewport"]))
-        self.assertEqual(hashlib.sha256(projection).hexdigest(), source["sha256"])
+        self.assertEqual(hashlib.sha256((folder/"projection/source.png").read_bytes()).hexdigest(), source["sha256"])
+        self.assertEqual(hashlib.sha256(projection).hexdigest(), manifest["projection"]["sha256"])
         self.assertTrue(source["resolved_resources"])
-        self.assertEqual(projection, (folder/"projection/source.png").read_bytes())
+        from PySide6.QtGui import QImage
+        self.assertEqual(QImage.fromData(projection, "PNG").convertToFormat(QImage.Format_RGBA8888),
+                         QImage(str(folder/"projection/source.png")).convertToFormat(QImage.Format_RGBA8888))
+        self.assertTrue((folder/"composition_manifest.json").is_file())
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication
         from tmo.gui.v5_workspace import FilesystemWorkspace
@@ -327,13 +428,15 @@ class TemporalProjectionTests(unittest.TestCase):
         self.pipeline.cancel_observation(cid, operator_confirmed=True)
         self.assertFalse(self.pipeline.observation_authorized(cid))
 
-    def test_optional_failures_do_not_block_real_png(self):
+    def test_optional_failures_are_classified_and_unsupported_layout_blocks(self):
         Page.optional = True
         cid, target = self.submit(60)
         self.project(cid)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
         doc = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
-        resources = doc["projection"]["source"]["resolved_resources"]
+        completed = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionSourceCompleted")
+        resources = completed.payload["resources"]
+        self.assertEqual(doc["projection"]["status"], "BLOCKED")
         self.assertTrue(any(r["failed"] and r["importance"] == "NON_BLOCKING" for r in resources))
         self.assertEqual(doc["observation"], "SCHEDULED")
 
