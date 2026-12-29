@@ -2,7 +2,7 @@
 import hashlib
 import json
 import os
-from datetime import timedelta
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -30,6 +30,16 @@ class Page(BaseHTTPRequestHandler):
     layer_png = b""
 
     def do_GET(self):
+        if self.path == "/filtered":
+            effect = "filter:invert(1);" if self.version == 2 else ""
+            body = (f'<html><body style="margin:0;background:white"><img src="/constant.png" '
+                    f'style="position:absolute;left:10px;top:10px;{effect}"></body></html>').encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
         if self.path == "/static-vertical":
             body = (b'<html><body style="margin:0;background:white;height:3500px">'
                     b'<img src="/version.png" style="position:absolute;left:10px;top:2000px"></body></html>')
@@ -48,11 +58,11 @@ class Page(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
             return
-        if self.path == "/version.png":
+        if self.path in ("/version.png", "/constant.png"):
             from PySide6.QtGui import QImage, QColor
             from PySide6.QtCore import QBuffer, QIODevice
             image = QImage(240, 120, QImage.Format_RGB32)
-            image.fill(QColor("#174f91" if self.version == 1 else "#a33020"))
+            image.fill(QColor("#174f91" if self.version == 1 or self.path == "/constant.png" else "#a33020"))
             buffer = QBuffer()
             buffer.open(QIODevice.WriteOnly)
             image.save(buffer, "PNG")
@@ -218,6 +228,76 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(self.pipeline.state(cid), "BLOCKED")
         self.assertEqual(self.pipeline.registered_job(cid), job)
         self.assertIsNotNone(job)
+
+    def test_reconcile_compares_real_browser_resource_versions(self):
+        from tmo.application.v5_observation import ObservationService
+        cid, target = self.submit(15)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        folder = self.pipeline.materialize(cid)
+        source = (folder/"projection/source.png").read_bytes()
+        projection = (folder/"projection/projection.png").read_bytes()
+        Page.version = 2
+        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        service.reconcile(cid)
+        result = json.loads((folder/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["pixel_details"]["status"], "PIXEL_DIFFERENT")
+        self.assertGreater(result["pixel_details"]["changed_pixels"], 0)
+        self.assertEqual(result["resource_comparison"]["resources"][0]["change"], "CHANGED")
+        self.assertEqual(result["rendering_comparison"]["differences"], {})
+        diff = (folder/result["difference_artifact"]["path"]).read_bytes()
+        self.assertEqual(hashlib.sha256(diff).hexdigest(), result["difference_artifact"]["sha256"])
+        self.assertEqual((folder/"projection/source.png").read_bytes(), source)
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
+        self.assertEqual(self.reopen().state(cid), "RECONSTRUCTED")
+        diff_path = folder/result["difference_artifact"]["path"]
+        diff_path.write_bytes(b"corrupted")
+        try:
+            with self.assertRaises(ValueError):
+                service.reconcile(cid)
+        finally:
+            diff_path.write_bytes(diff)
+
+    def test_reconciliation_preserves_factual_viewport_for_full_page_projection(self):
+        from tmo.application.v5_observation import ObservationService
+        cid = self.pipeline.submit(self.url+"static-vertical", self.clock.now_utc()+timedelta(seconds=15),
+            authorize_observation=True, request_reconstruction=True, capture_mode="FULL_PAGE",
+            projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        target = datetime.fromisoformat(self.pipeline.events(cid)[0].payload["target_utc"])
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        result = json.loads((self.pipeline.materialize(cid)/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["pixel_details"]["status"], "DIFFERENT_DIMENSIONS")
+        self.assertIsNone(result["difference_artifact"])
+        self.assertIn("size", result["rendering_comparison"]["differences"])
+
+    def test_factual_css_change_does_not_claim_resource_equivalence(self):
+        from tmo.application.v5_observation import ObservationService
+        cid = self.pipeline.submit(self.url+"filtered", self.clock.now_utc()+timedelta(seconds=15),
+            authorize_observation=True, request_reconstruction=True,
+            projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        target = datetime.fromisoformat(self.pipeline.events(cid)[0].payload["target_utc"])
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        Page.version = 2
+        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        result = json.loads((self.pipeline.materialize(cid)/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["pixel_details"]["status"], "PIXEL_DIFFERENT")
+        self.assertEqual(result["resource_comparison"]["status"], "UNKNOWN")
+        self.assertIn("does not reproduce", result["resource_comparison"]["reason"])
 
     def test_immediate_projection_then_factual_observation_and_replay(self):
         cid, target = self.submit(30)

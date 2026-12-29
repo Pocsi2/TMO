@@ -179,6 +179,13 @@ class ObservationService:
             self.pipeline.materialize(cid)
         try:
             browser = self.capture_factory(cid, p)
+            adapter = None
+            from tmo.infrastructure.observation_providers.browser import ScopedPlaywrightCapture
+            if p.get("projection_strategy") and isinstance(browser, ScopedPlaywrightCapture):
+                from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
+                adapter = BrowserLayerAdapter(self.pipeline.root, cid, p["target_utc"], {
+                    "observation_attempt_id": attempt, "purpose": "FACTUAL_OBSERVATION"})
+                browser.composition_adapter = adapter
             from tmo.application.browser_execution import browser_execution_lock
             remaining = max(0.0, (window.end_utc-self.pipeline.clock.now_utc()).total_seconds())
             if not browser_execution_lock.acquire(timeout=min(remaining, 30)):
@@ -199,6 +206,13 @@ class ObservationService:
                         "artifact_id": str(result.observation_id),
                         "target_utc": p["target_utc"], "claim_id": str(claim.event_id),
                         "sha256": digest, "provider": "playwright"}
+            if adapter and adapter.layout_sha256:
+                started_event = self.latest(cid, "V5CaptureStarted")
+                inventory = self.event(cid, "V5ObservationInventoryCaptured", {
+                    "attempt_id": attempt, "source_sha256": digest, "layout_sha256": adapter.layout_sha256},
+                    started_event, "v5:observation:inventory")
+                self.pipeline.store.append(inventory)
+                manifest["inventory_layout_sha256"] = adapter.layout_sha256
             folder = self.folder(cid)
             publish_once(safe_path(self.pipeline.root, (folder/self.observation_filename(cid)).relative_to(self.pipeline.root)), content)
             publish_once(safe_path(self.pipeline.root, (folder/"observation.json").relative_to(self.pipeline.root)),
@@ -261,6 +275,16 @@ class ObservationService:
         if (hashlib.sha256(content).hexdigest() != manifest["sha256"] or len(content) != manifest["byte_size"]
                 or inspect_png(content) != (manifest["image_width"], manifest["image_height"])):
             raise ValueError("Observation integrity mismatch")
+        inventory_event = self.latest(cid, "V5ObservationInventoryCaptured")
+        if inventory_event or manifest.get("inventory_layout_sha256"):
+            from tmo.application.temporal_comparison import load_inventory
+            event = inventory_event
+            if (not event or event.causation_id != started.event_id
+                    or event.payload.get("attempt_id") != manifest["attempt_id"]
+                    or event.payload.get("source_sha256") != manifest["sha256"]
+                    or event.payload.get("layout_sha256") != manifest["inventory_layout_sha256"]):
+                raise ValueError("Observation inventory event binding mismatch")
+            load_inventory(self.pipeline.root, cid, manifest["inventory_layout_sha256"], manifest["sha256"])
 
     def commit_observation(self, cid, claim, manifest):
         if "fence_claim_id" in claim.payload:
@@ -305,6 +329,9 @@ class ObservationService:
         generation = reconstruction.payload["generation"]
         key = f"v5:reconciliation:{generation}"
         if self.latest(cid, "V5Reconciled"):
+            verified = self.latest(cid, "V5ReconciledArtifactVerified")
+            if verified and verified.payload.get("comparison_schema") == "temporal-reconciliation/1":
+                self.verify_reconciliation(cid, verified.payload, reconstruction.payload, observed.payload)
             return
         if not self.latest(cid, "V5ReconciliationStarted"):
             started = self.event(cid, "V5ReconciliationStarted", {"generation": generation}, observed, key+":started")
@@ -336,6 +363,38 @@ class ObservationService:
                         "artifact_id": str(uuid4()), "source_operation_id": str(observed.event_id),
                         "width": second.width(), "height": second.height(), "format": "PNG",
                         "reconciled_at_utc": self.pipeline.clock.now_utc().isoformat()}
+            difference = None
+            if new_projection:
+                from tmo.application.temporal_comparison import (load_inventory, compare_resources, compare_pixels,
+                                                                  layout_matches_image)
+                from tmo.application.v5_reconstruction import SnapshotReconstruction
+                SnapshotReconstruction(self.pipeline).verify_published(cid, reconstruction.payload)
+                claim = self.latest(cid, "V5CaptureClaimed")
+                if not claim:
+                    raise ValueError("Missing observation claim")
+                self.verify_observation(cid, claim, observed.payload)
+                resolved = self.latest(cid, "V5ReconstructionInputsResolved")
+                layout_hash = (resolved.payload.get("composition", {}).get("layout_sha256") if resolved else None)
+                projected_layout = load_inventory(self.pipeline.root, cid, layout_hash, reconstruction.payload["source"]["sha256"])
+                observed_layout = load_inventory(self.pipeline.root, cid, observed.payload.get("inventory_layout_sha256"), observed.payload["sha256"])
+                pixels, difference = compare_pixels(original, factual)
+                faithful = layout_matches_image(self.pipeline.root, observed_layout, factual)
+                resources = compare_resources(projected_layout, observed_layout if faithful else None)
+                if observed_layout and not faithful:
+                    resources["reason"] = "Factual layout does not reproduce observed pixels"
+                rendering = {"status": "UNKNOWN"}
+                if projected_layout and observed_layout:
+                    keys = ("viewport", "device_scale_factor", "browser_version", "size")
+                    rendering = {"status": "COMPARED", "differences": {
+                        k: {"projected": projected_layout.get(k), "observed": observed_layout.get(k)}
+                        for k in keys if projected_layout.get(k) != observed_layout.get(k)}}
+                manifest.update(comparison_schema="temporal-reconciliation/1", pixel_details=pixels,
+                    resource_comparison=resources, rendering_comparison=rendering,
+                    output_policy="OBSERVED_IMAGE_VERBATIM", difference_artifact=None)
+                if difference is not None:
+                    manifest["difference_artifact"] = {"path": "reconciliation/difference.png",
+                        "sha256": hashlib.sha256(difference).hexdigest(), "width": first.width(), "height": first.height(),
+                        "method": "CHANGED_PIXELS_RED_UNCHANGED_TRANSPARENT"}
             dest = safe_path(self.pipeline.root, (folder/output).relative_to(self.pipeline.root))
             meta = safe_path(self.pipeline.root, (folder/("reconciliation/reconciled.json" if new_projection else "reconciled/v0002.json")).relative_to(self.pipeline.root))
             if meta.exists() and dest.exists():
@@ -344,6 +403,14 @@ class ObservationService:
                               "observation_sha256", "observation_id", "comparison", "sha256"):
                     if saved.get(field) != manifest[field]:
                         raise ValueError("Reconciliation manifest conflict")
+                if new_projection:
+                    for field in ("comparison_schema", "pixel_details", "resource_comparison", "rendering_comparison",
+                                  "output_policy", "difference_artifact"):
+                        if saved.get(field) != manifest[field]:
+                            raise ValueError("Reconciliation comparison conflict")
+                    if difference is not None and read_bounded(safe_path(self.pipeline.root,
+                            (folder/"reconciliation/difference.png").relative_to(self.pipeline.root))) != difference:
+                        raise ValueError("Reconciliation difference conflict")
                 if read_bounded(dest) != factual:
                     raise ValueError("Reconciliation image conflict")
                 manifest = saved
@@ -355,6 +422,13 @@ class ObservationService:
                     publish_once(dest, factual)
                 if meta.exists():
                     raise ValueError("Unbound reconciliation manifest")
+                if difference is not None:
+                    diff_path = safe_path(self.pipeline.root, (folder/"reconciliation/difference.png").relative_to(self.pipeline.root))
+                    if diff_path.exists():
+                        if read_bounded(diff_path) != difference:
+                            raise ValueError("Reconciliation difference conflict")
+                    else:
+                        publish_once(diff_path, difference)
                 publish_once(meta, json.dumps(manifest, sort_keys=True).encode())
             verified = self.event(cid, "V5ReconciledArtifactVerified", manifest, observed, key+":artifact")
             event = self.event(cid, "V5Reconciled", {"version": 2, "comparison": comparison,
@@ -363,6 +437,34 @@ class ObservationService:
             self.pipeline.materialize(cid)
         except (ValueError, KeyError, OSError) as error:
             self.append(cid, "V5ReconciliationFailed", {"reason": str(error)}, observed, key+":failed")
+
+    def verify_reconciliation(self, cid, manifest, projection, observation):
+        folder = self.folder(cid)
+        if (manifest.get("capture_id") != cid or manifest.get("filename") != "reconciliation/reconciled.png"
+                or manifest.get("format") != "PNG" or manifest.get("reconstruction_sha256") != projection["sha256"]
+                or manifest.get("observation_sha256") != observation["sha256"]
+                or manifest.get("sha256") != observation["sha256"]
+                or manifest.get("target_utc") != observation["target_utc"]
+                or manifest.get("observation_id") != observation["observation_id"]):
+            raise ValueError("Reconciliation binding mismatch")
+        meta = safe_path(self.pipeline.root, (folder/"reconciliation/reconciled.json").relative_to(self.pipeline.root))
+        if json.loads(meta.read_text(encoding="utf-8")) != manifest:
+            raise ValueError("Reconciliation manifest integrity mismatch")
+        def check(name, digest, dimensions=None):
+            content = read_bounded(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)))
+            if hashlib.sha256(content).hexdigest() != digest:
+                raise ValueError("Reconciliation artifact integrity mismatch")
+            size = inspect_png(content)
+            if dimensions and size != dimensions:
+                raise ValueError("Reconciliation dimensions mismatch")
+        check(projection["filename"], projection["sha256"])
+        check(observation["filename"], observation["sha256"])
+        check(manifest["filename"], manifest["sha256"], (manifest["width"], manifest["height"]))
+        diff = manifest.get("difference_artifact")
+        if diff:
+            if diff["path"] != "reconciliation/difference.png":
+                raise ValueError("Invalid difference artifact path")
+            check(diff["path"], diff["sha256"], (diff["width"], diff["height"]))
 
 
 class ObservationWorker:
