@@ -28,12 +28,14 @@ Repository links and background are in [Reference study](../../REFERENCE_STUDY.m
 | React Flow | Node and edge inspection | `gui/temporal_navigator.py` | History and dependency records are inspectable as structured text. A graphical graph editor is not implemented. |
 | ink / Yarn Spinner | Branching state traversal | `application/capture_timeline.py` | Read-only selection traverses available versions. No narrative scripting runtime or arbitrary branch execution is provided. |
 
+The explicit carry-forward strategy now always uses the current authorized source. The former primary snapshot-preference test was converted to a legacy target-snapshot test. The separate carry-forward test asserts that the target registry is not invoked. This changes the former precedence intentionally while preserving the legacy snapshot path.
+
 ## Evidence and limitations
 
-Windows Qt and real Chromium were exercised with an isolated loopback fixture. The integration test changes the page between source and target, verifies independent images and reconciliation, reopens the database and navigates without capture. Separate GUI tests submit tomorrow in both workflow modes. Test evidence remains outside Git under `work/temporal-navigation-windows-gate-20261229`, `work/temporal-intent-tomorrow-20261229` and `work/temporal-observation-only-20261229`.
+Windows Qt and real Chromium were exercised with an isolated loopback fixture. The integration test changes the page between source and target, verifies independent images and reconciliation, reopens the database and navigates without capture. Separate GUI tests submit tomorrow in both workflow modes. Test evidence remains outside Git under `work/temporal-navigation-windows-reviewed-20261229`, `work/temporal-intent-tomorrow-20261229` and `work/temporal-observation-only-20261229`.
 
 The scheduler runs in the application process. Durable jobs recover on restart; a stopped application cannot capture while it is stopped and a missed window is not silently rescheduled. This work does not prove external website capture or deploy a new packaged executable. Resource dependency details reflect recorded diagnostics, not a complete browser dependency graph. The navigator queries available versions of a capture, with no external activity on seek.
 
 ## Gate
 
-Independent review initially returned corrections for the Qt timer lifetime, missing authorization transitions, and whole-database replay. Corrections were made and are subject to independent re-review. Owner progression approval remains pending.
+Independent review initially returned corrections for the Qt timer lifetime, missing authorization transitions, legacy unauthorized schedules and whole-database replay. Esteban subsequently issued APPROVED for the reviewed source scope. The final Windows evidence and full regression are recorded separately. Owner progression approval remains pending. PNG decoding and per-capture replay remain synchronous on the Qt thread.

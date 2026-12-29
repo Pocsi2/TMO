@@ -24,6 +24,7 @@ class CaptureTimeline:
         projection = "REQUESTED" if request.get("request_reconstruction", True) else "NOT_REQUESTED"
         observation = ("SCHEDULING_PENDING" if request.get("observation_authorized") else
                        "DRAFT" if request.get("draft") else "AWAITING_AUTHORIZATION")
+        authorized = bool(request.get("observation_authorized"))
         reconciliation = "WAITING_FOR_OBSERVATION" if request.get("request_reconstruction", True) else "NOT_APPLICABLE"
         versions, nodes, edges, events = [], [], [], []
         projected = observed = None
@@ -52,7 +53,13 @@ class CaptureTimeline:
                 "causation_id": str(e.causation_id) if e.causation_id else None,
                 "predecessors": [str(x) for x in record.causal_predecessors]})
             projection = projection_states.get(kind, projection)
-            observation = observation_states.get(kind, observation)
+            if kind == "V5ObservationAuthorized":
+                authorized = True
+            if kind == "V5ObservationCancelled":
+                authorized = False
+            # Older histories can contain a schedule marker without consent.
+            if authorized or kind in {"V5ObservationCancelled", "V5ObservationAuthorizationExpired"}:
+                observation = observation_states.get(kind, observation)
             role = {"V5ArtifactVerified": "PROJECTED", "V5ObservedArtifactVerified": "OBSERVED",
                     "V5ReconciledArtifactVerified": "RECONCILED"}.get(kind)
             if role:

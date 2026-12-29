@@ -64,6 +64,19 @@ class SubmissionTests(unittest.TestCase):
             self.pipeline.register_observation(other)
         self.assertEqual(timeline.view(other)["observation"], "SCHEDULING_FAILED")
 
+    def test_temporal_view_ignores_legacy_schedule_without_consent(self):
+        from uuid import uuid4
+        from tmo.domain.events import EventEnvelope
+        from tmo.application.capture_timeline import CaptureTimeline
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=False, request_reconstruction=False)
+        request = self.pipeline.events(cid)[0]
+        self.store.append(EventEnvelope(uuid4(), "V5CaptureScheduled", cid, 1, self.clock.now_utc(),
+            {"target_utc": self.target.isoformat()}, cid, request.event_id, "legacy:schedule"))
+        self.assertIsNone(self.pipeline.registered_job(cid))
+        view = CaptureTimeline(self.store, self.pipeline.folder).view(cid)
+        self.assertEqual(view["observation"], "AWAITING_AUTHORIZATION")
+        self.assertIn("V5CaptureScheduled", [event["type"] for event in view["events"]])
+
     def window(self):
         from PySide6.QtWidgets import QApplication
         from tmo.gui.v5_workspace import FilesystemWorkspace
