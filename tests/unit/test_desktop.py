@@ -9,6 +9,25 @@ except ImportError:
 
 @unittest.skipIf(PySide6 is None, "desktop extra not installed")
 class DesktopTests(unittest.TestCase):
+    def test_workspace_timer_stops_on_close_and_restarts_on_show(self):
+        os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.workspace import Workspace
+        from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+        app = QApplication.instance() or QApplication([])
+        with TemporaryDirectory() as tmp:
+            window = Workspace(SQLiteEventStore(Path(tmp)/"tmo.sqlite3"))
+            self.assertTrue(window.timer.isActive())
+            window.show()
+            window.close()
+            self.assertFalse(window.timer.isActive())
+            window.show()
+            app.processEvents()
+            self.assertTrue(window.timer.isActive())
+            window.close()
+            self.assertFalse(window.timer.isActive())
+        app.processEvents()
+
     def test_workspace_navigation_and_redaction(self):
         os.environ.setdefault("QT_QPA_PLATFORM","offscreen")
         from PySide6.QtWidgets import QApplication

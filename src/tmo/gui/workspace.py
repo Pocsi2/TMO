@@ -205,6 +205,15 @@ class Workspace(QMainWindow):
             latest = str(events[-1].envelope.event_id) if events else ""
             if latest != self.last_event_id:
                 self.refresh()
+
+    def closeEvent(self, event):
+        self.timer.stop()
+        super().closeEvent(event)
+
+    def showEvent(self, event):
+        super().showEvent(event)
+        if not self.timer.isActive():
+            self.timer.start(1000)
     def fill(self,t,rows):
         t.setRowCount(len(rows))
         for i,row in enumerate(rows):

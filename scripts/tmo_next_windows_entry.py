@@ -43,6 +43,18 @@ def smoke(output):
         assert pipeline.state(cid) == "RECONSTRUCTED"
         assert hashlib.sha256((service.folder(cid)/"Reconstructed.png").read_bytes()).hexdigest() == digest
         pipeline.recover()
+        window.select_file(window.model.index(str(service.folder(cid))))
+        window.temporal_navigation.click()
+        app.processEvents()
+        navigator = window.temporal_dialog
+        assert navigator and navigator.version.count() == 1
+        assert navigator.image.pixmap() and not navigator.image.pixmap().isNull()
+        navigator.cutoff.setText("2000-01-01T00:00:00+00:00")
+        navigator.seek()
+        assert navigator.version.count() == 0
+        navigator.latest()
+        assert navigator.version.count() == 1
+        navigator.close()
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             page = browser.new_page()
@@ -52,7 +64,7 @@ def smoke(output):
             browser.close()
         window.close()
     Path(output).write_text(json.dumps({"status": "PASS", "filesystem_ui": "PASS",
-        "reconstruction": "PASS", "persistence": "PASS", "chromium": "PASS",
+        "reconstruction": "PASS", "persistence": "PASS", "chromium": "PASS", "temporal_navigation": "PASS",
         "chromium_version": browser_version, "screenshot_bytes": len(screenshot),
         "frozen": bool(getattr(sys, "frozen", False))}, indent=2), encoding="utf-8")
 
