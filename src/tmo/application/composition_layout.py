@@ -26,6 +26,8 @@ def render_layout(root, cid, target, source_sha256, source_observed_at_utc, sour
         raise CompositionBlocked("Unsupported layout adapter")
     if doc["capture_id"] != cid or doc["target_utc"] != target or doc["source_sha256"] != source_sha256:
         raise CompositionBlocked("Layout does not match source and target")
+    if doc.get("manifest_schema") and doc.get("source_observed_at_utc") != source_observed_at_utc:
+        raise CompositionBlocked("Layout source timestamp mismatch")
     layers = []
     for item in doc["layers"]:
         if item["sha256"] == source_sha256:
@@ -48,4 +50,10 @@ def render_layout(root, cid, target, source_sha256, source_observed_at_utc, sour
     evidence.update(capture_id=cid, source_sha256=source_sha256,
                     layout_sha256=hashlib.sha256(raw).hexdigest(),
                     layout=doc, source_observed_at_utc=source_observed_at_utc)
+    if doc.get("manifest_schema"):
+        evidence.update(manifest_schema=doc["manifest_schema"],
+            source_dimensions=[source.width(), source.height()],
+            projection_dimensions=[reproduced.width(), reproduced.height()],
+            pixel_comparison={"method": "QT_RGBA8888_EXACT", "equal": True,
+                              "scope": "SOURCE_VS_CARRY_FORWARD_PROJECTION"})
     return output, evidence

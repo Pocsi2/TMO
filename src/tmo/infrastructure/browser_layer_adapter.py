@@ -40,7 +40,7 @@ STATIC_LAYOUT = """() => {
        r.height!==e.naturalHeight || !Number.isInteger(r.x) || !Number.isInteger(r.y)) return null;
    layers.push({url:e.currentSrc,x:r.x,y:r.y});
  }
- return {size:[innerWidth,innerHeight],layers};
+ return {viewport:[innerWidth,innerHeight],device_scale_factor:devicePixelRatio,layers};
 }"""
 
 
@@ -49,8 +49,9 @@ class BrowserLayerAdapter:
     MAX_TOTAL_BYTES = 16_000_000
     MAX_TOTAL_PIXELS = 16_000_000
 
-    def __init__(self, root, cid, target):
+    def __init__(self, root, cid, target, context=None):
         self.root, self.cid, self.target = root, cid, target
+        self.context = context or {}
         self.responses = {}
         self.layout_sha256 = None
 
@@ -74,6 +75,8 @@ class BrowserLayerAdapter:
         if len(screenshot) < 24 or screenshot[:8] != b"\x89PNG\r\n\x1a\n":
             return
         layout["size"] = list(struct.unpack_from(">II", screenshot, 16))
+        browser = page.context.browser
+        layout["browser_version"] = browser.version if browser else None
         assets = {}
         total_bytes = 0
         for item in layout["layers"]:
@@ -110,6 +113,7 @@ class BrowserLayerAdapter:
         self.layout_sha256 = await asyncio.shield(future)
 
     def _publish(self, layout, assets, screenshot, captured):
+        from tmo.infrastructure.access_resilience import safe_endpoint
         layers, verified, pixels = [], {}, 0
         for url, data in assets.items():
             if len(data) < 24 or data[:8] != b"\x89PNG\r\n\x1a\n":
@@ -120,8 +124,7 @@ class BrowserLayerAdapter:
                 return None
             digest = hashlib.sha256(data).hexdigest()
             if digest not in verified:
-                inspect_png(data)
-                verified[digest] = True
+                verified[digest] = inspect_png(data)
             name = f"composition_assets/{self.cid}/{digest}.png"
             publish_identical(safe_path(self.root, name), data)
         for index, item in enumerate(layout["layers"]):
@@ -129,10 +132,17 @@ class BrowserLayerAdapter:
             name = f"composition_assets/{self.cid}/{digest}.png"
             layers.append({"resource_id": str(index) + ":" + digest, "path": name,
                 "sha256": digest, "x": item["x"], "y": item["y"],
-                "observed_at_utc": captured.isoformat()})
+                "observed_at_utc": captured.isoformat(), "dimensions": list(verified[digest]),
+                "resource_type": "PNG_IMAGE", "origin": safe_endpoint(item["url"]),
+                "locator_sha256": hashlib.sha256(item["url"].encode()).hexdigest(),
+                "provenance": "SAME_SESSION_BROWSER_RESPONSE"})
         doc = {"capture_id": self.cid, "target_utc": self.target,
                "source_sha256": hashlib.sha256(screenshot).hexdigest(),
                "size": layout["size"], "background": "white", "layers": layers,
+               "manifest_schema": "temporal-composition/1", "context": self.context,
+               "source_observed_at_utc": captured.isoformat(), "viewport": layout["viewport"],
+               "device_scale_factor": layout["device_scale_factor"], "browser": "chromium",
+               "browser_version": layout["browser_version"],
                "adapter": "static-png-response-layout/1"}
         encoded = json.dumps(doc, sort_keys=True).encode()
         digest = hashlib.sha256(encoded).hexdigest()

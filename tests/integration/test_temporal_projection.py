@@ -157,6 +157,34 @@ class TemporalProjectionTests(unittest.TestCase):
         restored = self.reopen()
         manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
         SnapshotReconstruction(restored).verify_published(cid, manifest)
+        composition_path = folder/"composition_manifest.json"
+        original_composition = composition_path.read_bytes()
+        composition = json.loads(composition_path.read_text(encoding="utf-8"))
+        self.assertEqual(composition["manifest_schema"], "temporal-composition/1")
+        self.assertEqual(composition["projection_artifact_id"], manifest["artifact_id"])
+        self.assertEqual(composition["pixel_comparison"]["method"], "QT_RGBA8888_EXACT")
+        self.assertTrue(composition["pixel_comparison"]["equal"])
+        self.assertEqual(composition["layout"]["viewport"], [1280, 800])
+        self.assertEqual(composition["layout"]["context"]["source_operation_id"], manifest["source_operation_id"])
+        self.assertTrue(composition["layout"]["browser_version"])
+        for layer in composition["layout"]["layers"]:
+            self.assertEqual(layer["provenance"], "SAME_SESSION_BROWSER_RESPONSE")
+            self.assertTrue(layer["origin"].startswith("http://127.0.0.1:"))
+            self.assertEqual(hashlib.sha256((self.root/layer["path"]).read_bytes()).hexdigest(), layer["sha256"])
+        self.assertEqual(hashlib.sha256((folder/"projection/source.png").read_bytes()).hexdigest(), composition["source_sha256"])
+        self.assertEqual(hashlib.sha256((folder/"projection/projection.png").read_bytes()).hexdigest(), composition["projection_sha256"])
+        composition["layout"]["layers"][0]["origin"] = "https://invalid.example"
+        composition_path.write_text(json.dumps(composition), encoding="utf-8")
+        with self.assertRaises(ValueError):
+            SnapshotReconstruction(restored).verify_published(cid, manifest)
+        composition_path.write_bytes(original_composition)
+        manifest["artifact_id"] = "changed"
+        with self.assertRaises(ValueError):
+            SnapshotReconstruction(restored).verify_published(cid, manifest)
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        manifest["format"] = "JPEG"
+        with self.assertRaises(ValueError):
+            SnapshotReconstruction(restored).verify_published(cid, manifest)
         self.assertIsNotNone(restored.registered_job(cid))
 
     def test_static_vertical_composition_preserves_document_coordinates(self):

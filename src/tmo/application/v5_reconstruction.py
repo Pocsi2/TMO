@@ -133,7 +133,9 @@ class SnapshotReconstruction:
                         "strategy": request["projection_strategy"], "authorized": True})
                 browser = service.browser(cid, request)
                 from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
-                adapter = BrowserLayerAdapter(self.pipeline.root, cid, request["target_utc"])
+                adapter = BrowserLayerAdapter(self.pipeline.root, cid, request["target_utc"], {
+                    "source_operation_id": operation, "source_url": request["url"],
+                    "target_local": request.get("local_target"), "capture_mode": request.get("capture_mode", "VIEWPORT")})
                 browser.composition_adapter = adapter
                 browser.resource_observer = resource
                 browser.capture_mode = request.get("capture_mode", "VIEWPORT")
@@ -205,19 +207,25 @@ class SnapshotReconstruction:
             "resource_inventory": [r.document() for r in inventory_from_diagnostics(
                 cid, result.captured_at_utc.isoformat(), resources, observation_id=operation)]}
         width, height = inspect_png(output)
+        artifact_id = str(uuid4())
+        created_at = clock.now_utc().isoformat()
         manifest = {"capture_id": cid, "filename": "projection/projection.png",
-            "path": "projection/projection.png", "artifact_id": str(uuid4()),
+            "path": "projection/projection.png", "artifact_id": artifact_id,
             "source_operation_id": operation, "generation": self.pipeline.generation(cid),
             "attempt": self.attempt(cid), "target_utc": request["target_utc"], "url": request["url"],
             "sha256": hashlib.sha256(output).hexdigest(), "byte_size": len(output),
             "width": width, "height": height, "format": "PNG",
             "renderer_version": composition["renderer_version"], "source": source,
-            "reconstructed_at_utc": clock.now_utc().isoformat()}
+            "reconstructed_at_utc": created_at}
+        composition.update(projection_dimensions=[width, height], source_dimensions=list(dimensions))
+        if composition.get("manifest_schema"):
+            composition.update(projection_artifact_id=artifact_id, source_artifact_id=operation + ":source",
+                source_path="projection/source.png", projection_path="projection/projection.png",
+                source_created_at_utc=result.captured_at_utc.isoformat(), projection_created_at_utc=created_at,
+                source_format="PNG", projection_format="PNG")
         self.source_event(cid, "InputsResolved", {"source": source, "target_utc": request["target_utc"],
             "composition": composition, "generation": manifest["generation"], "attempt": manifest["attempt"]}, cause=completed)
         folder = self.folder(cid)
-        composition["projection_dimensions"] = [width, height]
-        composition["source_dimensions"] = list(dimensions)
         for name, data in (("projection/source.png", content), ("projection/projection.png", output),
                 ("composition_manifest.json", json.dumps(composition, sort_keys=True).encode()),
                 ("reconstruction.json", json.dumps(manifest, sort_keys=True).encode())):
@@ -338,6 +346,23 @@ class SnapshotReconstruction:
         saved = json.loads(safe_path(folder, "composition_manifest.json").read_text(encoding="utf-8"))
         evidence.update(projection_dimensions=list(inspect_png(expected)), source_dimensions=list(inspect_png(original)))
         recorded = resolved.payload.get("composition", {})
+        if evidence.get("manifest_schema"):
+            context = evidence["layout"].get("context", {})
+            if (evidence["manifest_schema"] != "temporal-composition/1"
+                    or manifest.get("format") != "PNG"
+                    or context.get("source_operation_id") != source["source_operation_id"]
+                    or context.get("source_url") != request["url"]
+                    or context.get("target_local") != request.get("local_target")
+                    or context.get("capture_mode") != request.get("capture_mode", "VIEWPORT")
+                    or not manifest.get("artifact_id")):
+                raise ValueError("Composition provenance binding mismatch")
+            evidence.update(projection_artifact_id=manifest["artifact_id"],
+                source_artifact_id=source["source_operation_id"] + ":source",
+                source_path="projection/source.png", projection_path="projection/projection.png",
+                source_created_at_utc=source["source_observed_at_utc"],
+                projection_created_at_utc=manifest["reconstructed_at_utc"], source_format="PNG", projection_format="PNG")
+            if recorded != evidence:
+                raise ValueError("Complete composition event binding mismatch")
         if any(recorded.get(key) != evidence.get(key) for key in
                ("layout_sha256", "source_sha256", "projection_sha256", "renderer_version")):
             raise ValueError("Composition event binding mismatch")
