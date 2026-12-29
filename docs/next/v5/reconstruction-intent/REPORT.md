@@ -6,7 +6,7 @@ Capture Workspace now offers projection plus future observation and future obser
 
 The GUI integration tests submit a target one day ahead against a local HTTP fixture. Real Chromium materializes the projection. Tests inspect the persisted authorization flags, strategy, job registration, PNG dimensions and SHA-256, and verify the observation-only choice produces no projection.
 
-Local evidence is in work/intent-evidence-20261229-v2/intent-proof.json and workspace.png. The fixture is isolated and no external website was tested. 
+Local evidence is in work/intent-evidence-20261229-v2/intent-proof.json and workspace.png. The fixture is isolated and no external website was tested.
 
 ## Regression
 
