@@ -1,0 +1,33 @@
+﻿{
+    "limitation":  "Narrator speech and full keyboard traversal require interactive verification",
+    "scope":  "Windows UI Automation capture request page accessible names",
+    "checked_at_utc":  "2026-12-28T00:08:39.6737746Z",
+    "names":  [
+                  "TMO",
+                  "TEMPORAL MEDIA ORACLE",
+                  "Workspace navigation",
+                  "Overview",
+                  "Capture request",
+                  "Timeline",
+                  "Projections",
+                  "Observations",
+                  "Reconciliation",
+                  "Diagnostics",
+                  "Recovery",
+                  "System monitor",
+                  "●  LOCAL WORKSPACE",
+                  "WORKSPACE / TEMPORAL OPERATIONS",
+                  "00:08:39 UTC",
+                  "Capture request",
+                  "Request a future observation",
+                  "Public URL",
+                  "Public URL",
+                  "Target UTC · ISO 8601",
+                  "Target UTC",
+                  "Production targets must be between 1 and 7 days from submission.",
+                  "Authorize physical capture",
+                  "Create projection"
+              ],
+    "element_count":  29,
+    "status":  "PASS"
+}

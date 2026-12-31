@@ -1,0 +1,46 @@
+{
+  "timestamp_utc": "2026-12-28T06:02:25.944770+00:00",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.11",
+  "sqlite": "3.50.4",
+  "host_ram_bytes": 17049018368,
+  "sampling_seconds": 0.05,
+  "metrics": {
+    "idle": {
+      "elapsed_seconds": 1.0189969999919413,
+      "peak_tree_rss_bytes": 38170624,
+      "sampled_cpu_seconds": 0.21875,
+      "average_cpu_percent": 21.467187832911186
+    },
+    "request_persistence": {
+      "elapsed_seconds": 0.04814759999862872,
+      "peak_tree_rss_bytes": 47419392,
+      "sampled_cpu_seconds": 0.046875,
+      "average_cpu_percent": 97.35687760414856
+    },
+    "reconstruction": {
+      "elapsed_seconds": 0.5732852000073763,
+      "peak_tree_rss_bytes": 47538176,
+      "sampled_cpu_seconds": 0.40625,
+      "average_cpu_percent": 70.86350737726579
+    },
+    "restart_recovery": {
+      "elapsed_seconds": 0.10532569998758845,
+      "peak_tree_rss_bytes": 47538176,
+      "sampled_cpu_seconds": 0.078125,
+      "average_cpu_percent": 74.1746791231449
+    },
+    "physical_browser_fixture": {
+      "elapsed_seconds": 7.335235899998224,
+      "peak_tree_rss_bytes": 341057536,
+      "sampled_cpu_seconds": 5.421875,
+      "average_cpu_percent": 73.91548239097958
+    }
+  },
+  "limitations": [
+    "RSS sums may double count shared pages",
+    "CPU is sampled and may miss short-lived processes",
+    "Browser measurement includes fixture setup, two captures and test teardown",
+    "This host is not certified as a 4 GB target machine"
+  ]
+}

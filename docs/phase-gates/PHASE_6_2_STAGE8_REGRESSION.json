@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_STAGE8_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T18:38:28.313434+00:00",
+  "git_head": "3f6a742d42aca6bf4a0f7203a6b15f3d09c11c60",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T18:37:15.085069+00:00",
+  "status": "PASS",
+  "tests_run": 99,
+  "working_tree": " M AGENTS.md\n M README.md\n M docs/ARCHITECTURE.md\n M docs/DEVELOPMENT_HANDOFF.md\n M docs/PHASE_6_2_ACCESS_FORENSICS.md\n M docs/PHASE_GATE_REGISTER.md\n M docs/TMO_HARNESS.md\n M docs/audits/PHASE_6_2_BASELINE_AUDIT.md\n M docs/decisions/ADR_PHASE_6_2_ACCESS_FORENSICS.md\n M docs/phase-gates/PHASE_07_GATE.md\n M docs/phase-gates/PHASE_6_2_GATE.md\n M docs/phase-gates/PHASE_6_2_STAGE_7_GATE.md\n?? docs/phase-gates/PHASE_6_2_STAGE8_HARNESS_CHECK.txt\n?? scripts/check_phase_6_2_harness.py\n"
+}

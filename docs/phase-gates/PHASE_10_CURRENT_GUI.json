@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "source_head": "0a1e9de4fce9b3470121f627666c5d2f37621150",
+  "started_at_utc": "2026-12-28T01:48:11.580133+00:00",
+  "executable_sha256": "6a9e0d9381b16cff83a8122d85b833c551e2939b514555010c274cdfa8bc0eec",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "physical_ram_bytes": 17049018368,
+  "startup_visible_window_seconds": 0.8490236999932677,
+  "idle_seconds": 5,
+  "idle_peak_tree_rss_bytes": 82825216,
+  "sampled_tree_cpu_seconds": 0.765625,
+  "sample_interval_seconds": 0.1,
+  "isolated_database_created": true,
+  "data_bytes_before_close": 151552,
+  "data_bytes_after_close": 151552,
+  "isolated_data_acl_summary": {
+    "directory": {
+      "broad_allow_rules": 0,
+      "broad_write_rules": 0,
+      "inheritance_protected": false
+    },
+    "database": {
+      "broad_write_rules": 0,
+      "broad_allow_rules": 0,
+      "inheritance_protected": false
+    }
+  },
+  "shutdown_seconds": 0.09920470000361092,
+  "exit_code": 0,
+  "observed_processes_remaining": 0,
+  "limitations": "Developer host; window visibility is a startup proxy. RSS may double-count shared memory. No capture or clean VM validation."
+}

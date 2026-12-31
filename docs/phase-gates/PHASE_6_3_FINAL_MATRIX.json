@@ -1,0 +1,356 @@
+{
+  "status": "PASS",
+  "git_head": "bd97169536b5246f8832c56347c6ba389e24e2a4",
+  "working_tree": " M scripts/run_phase_6_3_matrix.py\n",
+  "started_at_utc": "2026-12-27T22:05:48.490738+00:00",
+  "finished_at_utc": "2026-12-27T22:06:43.910857+00:00",
+  "command": "python scripts/run_phase_6_3_matrix.py docs/phase-gates/PHASE_6_3_FINAL_MATRIX.json",
+  "python": "3.14.11",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "sqlite": "3.50.4",
+  "tests_run": 41,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "external_network": "NOT_USED",
+  "scenarios": {
+    "HTTP 200": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_redirect_hash_and_denial"
+      ]
+    },
+    "HTTP 301": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix"
+      ]
+    },
+    "HTTP 302": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix"
+      ]
+    },
+    "HTTP 401": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP 403": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_redirect_hash_and_denial",
+        "integration.test_observation_orchestrator.OrchestratorTests.test_denial_and_unknown_failure_never_retry"
+      ]
+    },
+    "HTTP 404": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP 408": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP 429": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP 500": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP 503": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry"
+      ]
+    },
+    "HTTP DNS failure": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix",
+        "integration.test_forensic_fixtures.FixtureTests.test_injected_resolver_and_connect_failures_record_scoped_evidence"
+      ]
+    },
+    "HTTP TLS failure": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix",
+        "integration.test_forensic_fixtures.FixtureTests.test_local_untrusted_tls_certificate_is_rejected"
+      ]
+    },
+    "HTTP connection reset": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix"
+      ]
+    },
+    "Browser navigation": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_browser_real_chromium_uses_existing_fence"
+      ]
+    },
+    "Browser main 403": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_browser_main_document_denial_has_no_screenshot"
+      ]
+    },
+    "Browser main 404": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications"
+      ]
+    },
+    "Browser subresource 403": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_browser_main_failure_and_subresource_error_persist"
+      ]
+    },
+    "Browser redirect": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications"
+      ]
+    },
+    "Browser JavaScript": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_browser_main_failure_and_subresource_error_persist"
+      ]
+    },
+    "Browser navigation timeout": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_navigation_and_rendering_timeouts"
+      ]
+    },
+    "Browser initialization failure": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_injected_browser_and_storage_failures_are_not_observations"
+      ]
+    },
+    "Browser screenshot": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_playwright_capture.PlaywrightCaptureTests.test_real_chromium_captures_controlled_local_page_and_verifies_media"
+      ]
+    },
+    "Browser screenshot integrity": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_media_staging.MediaStagingTests.test_tampering_and_mismatched_provenance_are_rejected",
+        "integration.test_forensic_fixtures.FixtureTests.test_corrupted_media_readback_is_rejected"
+      ]
+    },
+    "Browser restart": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_forensic_fixtures.FixtureTests.test_process_exit_during_capture_is_recovered_as_incomplete",
+        "integration.test_observation_orchestrator.OrchestratorTests.test_concurrent_claim_and_restart_uncertainty"
+      ]
+    },
+    "API authorized success": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_schema_and_discovery_are_distinct"
+      ]
+    },
+    "API authentication failure": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_failure_matrix"
+      ]
+    },
+    "API rate limiting": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_failure_matrix"
+      ]
+    },
+    "API schema validation": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_schema_and_discovery_are_distinct"
+      ]
+    },
+    "API invalid response": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_schema_and_discovery_are_distinct"
+      ]
+    },
+    "API persistence": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_api_schema_and_discovery_are_distinct",
+        "unit.test_media_staging.MediaStagingTests.test_publish_reopen_verify_and_reject_conflicting_identity"
+      ]
+    },
+    "Manual valid import": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_import_and_tamper"
+      ]
+    },
+    "Manual missing provenance": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_invalid_submission_matrix"
+      ]
+    },
+    "Manual missing timestamp": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_invalid_submission_matrix"
+      ]
+    },
+    "Manual invalid image": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_invalid_submission_matrix"
+      ]
+    },
+    "Manual duplicate": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_import_and_tamper"
+      ]
+    },
+    "Manual hash mismatch": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_manual_import_and_tamper"
+      ]
+    },
+    "Single provider": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_selection_and_constraints_are_explicit"
+      ]
+    },
+    "Multiple providers": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_deterministic_priority_and_exact_type"
+      ]
+    },
+    "First provider failure": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_orchestrator.OrchestratorTests.test_denial_and_unknown_failure_never_retry"
+      ]
+    },
+    "Authorized alternative before execution": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_pre_execution_failure_can_select_an_authorized_alternative"
+      ]
+    },
+    "Alternative unavailable": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_technical_resource_and_health_limits"
+      ]
+    },
+    "Alternative type mismatch": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_deterministic_priority_and_exact_type"
+      ]
+    },
+    "Authorization unknown": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_capability_does_not_grant_permission"
+      ]
+    },
+    "Authorization revoked": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_revocation_and_scope_fail_closed"
+      ]
+    },
+    "Denied alternative requires review": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_source_planning.SourcePlanningTests.test_denial_evaluation_never_grants_automatic_switch"
+      ]
+    },
+    "Duplicate capture": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_capture_fence.CaptureFenceTests.test_concurrent_claim_has_one_winner_across_connections"
+      ]
+    },
+    "Restart during capture": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_capture_fence.CaptureFenceTests.test_process_exit_leaves_uncertain_and_never_reexecutes"
+      ]
+    },
+    "Recovery after staging": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_media_staging.MediaStagingTests.test_interrupted_promotion_recovers_only_durable_bytes"
+      ]
+    },
+    "Immutable target": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_capture_fence.CaptureFenceTests.test_known_failure_requires_later_explicit_recovery",
+        "integration.test_observation_orchestrator.OrchestratorTests.test_unavailable_and_immutable_target"
+      ]
+    },
+    "Immediate projection": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_projection_service.ProjectionServiceTests.test_commit_generates_and_persists_unobserved_projection_atomically"
+      ]
+    },
+    "No future factual observation": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_playwright_capture.PlaywrightCaptureTests.test_capture_workflow_rejects_early_and_records_missed_window"
+      ]
+    },
+    "Read-only replay and seek": {
+      "status": "PASS",
+      "tests": [
+        "unit.test_history_reader.HistoryReaderTests.test_seek_and_replay_are_read_only"
+      ]
+    },
+    "No duplicate physical capture": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_orchestrator.OrchestratorTests.test_success_reopen_and_replay_without_execution",
+        "unit.test_capture_fence.CaptureFenceTests.test_uncertain_cannot_be_retried_with_a_permit"
+      ]
+    },
+    "Reconciliation provenance": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_orchestrator.OrchestratorTests.test_reconciliation_requires_matching_type_and_verified_media"
+      ]
+    },
+    "Discovery is not factual": {
+      "status": "PASS",
+      "tests": [
+        "integration.test_observation_providers.ProviderTests.test_discovery_persists_as_discovered"
+      ]
+    }
+  }
+}

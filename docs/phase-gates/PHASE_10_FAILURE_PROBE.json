@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "scope": "local browser and media primitives",
+  "results": {
+    "main_document_denial": 403,
+    "navigation_timeout": "PASS",
+    "local_png": "PASS",
+    "browser_closed": "PASS",
+    "corruption_rejected": "PASS"
+  }
+}

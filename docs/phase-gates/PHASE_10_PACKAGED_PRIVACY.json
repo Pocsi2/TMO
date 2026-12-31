@@ -1,0 +1,13 @@
+{
+  "recorded_at_utc": "2026-12-28T01:48:19.6394619Z",
+  "scope": "Packaged synthetic redaction and export on developer host",
+  "command": "TMO.exe --verify-privacy <output>",
+  "executable_sha256": "6A9E0D9381B16CFF83A8122D85B833C551E2939B514555010C274CDFA8BC0EEC",
+  "result": {
+    "status": "PASS",
+    "scope": "packaged synthetic redaction and export",
+    "frozen": true,
+    "canary_absent": true
+  },
+  "source_commit": "0a1e9de4fce9b3470121f627666c5d2f37621150"
+}

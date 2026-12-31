@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_09_ACCESSIBILITY_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-28T00:03:06.501722+00:00",
+  "git_head": "e52144f127efaa21186cb0102b4ad88530ebce9d",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-28T00:01:31.751796+00:00",
+  "status": "PASS",
+  "tests_run": 178,
+  "working_tree": " M scripts/check_tmo_native_gui.py\n M src/tmo/gui/dispatcher.py\n M src/tmo/gui/workspace.py\n M tests/unit/test_desktop.py\n?? docs/phase-gates/PHASE_09_NATIVE_ACCESSIBILITY_SMOKE.json\n"
+}

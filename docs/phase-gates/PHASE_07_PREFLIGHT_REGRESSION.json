@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_07_PREFLIGHT_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T18:56:54.964472+00:00",
+  "git_head": "c9adaa0c4271c3fc5354a3a3539e8f7ef48536fe",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T18:55:43.805259+00:00",
+  "status": "PASS",
+  "tests_run": 105,
+  "working_tree": "?? docs/phase-gates/PHASE_07_OFFLINE_PLAN.json\n?? scripts/prepare_phase07_reference.py\n?? src/tmo/integration/\n?? tests/unit/test_phase07_planning.py\n"
+}

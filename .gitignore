@@ -1,0 +1,42 @@
+# Python build and test artifacts
+__pycache__/
+*.py[cod]
+*.pyd
+.Python
+.venv/
+venv/
+env/
+build/
+dist/
+*.spec
+.pytest_cache/
+.coverage
+htmlcov/
+work/
+
+# Application state and factual media are local user data
+*.sqlite
+*.sqlite3
+*.db
+*.db-shm
+*.db-wal
+media/
+logs/
+captures/
+user-data/
+diagnostics/reports/
+
+# Credentials and local configuration
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+
+# IDE and OS files
+.idea/
+.vscode/
+Thumbs.db
+Desktop.ini

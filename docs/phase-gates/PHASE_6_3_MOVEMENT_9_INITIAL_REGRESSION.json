@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_3_MOVEMENT_9_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T21:35:42.774682+00:00",
+  "git_head": "07322b305e090b2a313468742086f3fec6612c0b",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T21:34:12.324628+00:00",
+  "status": "PASS",
+  "tests_run": 156,
+  "working_tree": " M src/tmo/application/reconciliation.py\n M src/tmo/domain/reconciliation.py\n M src/tmo/infrastructure/sqlite_event_store.py\n M tests/integration/test_observation_orchestrator.py\n M tests/integration/test_observation_providers.py\n M tests/integration/test_sqlite_event_store.py\n"
+}

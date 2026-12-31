@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_3_MOVEMENT_13_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T22:00:54.219777+00:00",
+  "git_head": "0654f609ab02be722f451ebee2bbd9ea30ec5582",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T21:58:52.036324+00:00",
+  "status": "PASS",
+  "tests_run": 163,
+  "working_tree": " M docs/CHANGELOG.md\n M docs/DEVELOPMENT_HANDOFF.md\n M docs/PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md\n M docs/TMO_HARNESS.md\n M docs/phase-gates/PHASE_6_3_GATE.md\n?? docs/phase-gates/PHASE_6_3_MOVEMENT_13_SOURCE_MATRIX.json\n?? scripts/check_phase_6_3_source_matrix.py\n?? tests/unit/test_external_source_matrix.py\n"
+}

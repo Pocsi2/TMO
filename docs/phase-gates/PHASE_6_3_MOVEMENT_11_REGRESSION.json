@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_3_MOVEMENT_11_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T21:51:35.360352+00:00",
+  "git_head": "c462aa837118f9bb760e316dcd0856acd34e3e85",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T21:49:56.706441+00:00",
+  "status": "PASS",
+  "tests_run": 161,
+  "working_tree": " M docs/CHANGELOG.md\n M docs/DEVELOPMENT_HANDOFF.md\n M docs/PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md\n M docs/TMO_HARNESS.md\n M docs/phase-gates/PHASE_6_3_GATE.md\n M src/tmo/infrastructure/observation_providers/manual.py\n M tests/integration/test_observation_providers.py\n?? docs/phase-gates/PHASE_6_3_MOVEMENT_11_MATRIX.json\n?? scripts/run_phase_6_3_matrix.py\n?? src/tmo/application/history_reader.py\n?? tests/unit/test_history_reader.py\n"
+}

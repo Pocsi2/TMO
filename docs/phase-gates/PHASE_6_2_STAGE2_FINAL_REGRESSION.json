@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_2_STAGE2_FINAL_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T17:39:13.808292+00:00",
+  "git_head": "5c2a4d030e810d0ec25275d75eccc4f2b6bd2123",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T17:38:49.070545+00:00",
+  "status": "PASS",
+  "tests_run": 79,
+  "working_tree": " M src/tmo/application/capture.py\n M src/tmo/application/reconciliation.py\n M src/tmo/infrastructure/egress_proxy.py\n M src/tmo/infrastructure/media_store.py\n M tests/integration/test_playwright_capture.py\n?? docs/phase-gates/PHASE_6_2_STAGE2_INITIAL_FAILURE.json\n?? docs/phase-gates/PHASE_6_2_STAGE2_REGRESSION.json\n?? src/tmo/infrastructure/access_forensics/\n?? tests/unit/test_access_forensics.py\n"
+}

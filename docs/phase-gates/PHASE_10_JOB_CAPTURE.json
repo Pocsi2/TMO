@@ -1,0 +1,15 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-12-28T01:49:17.604604+00:00",
+  "mode": "source_capture_test",
+  "source_head": "0a1e9de4fce9b3470121f627666c5d2f37621150",
+  "executable_sha256": null,
+  "job_commit_limit_bytes": 4294967296,
+  "peak_job_commit_bytes": 236781568,
+  "job_cpu_seconds": 3.015625,
+  "job_active_processes_after_exit": 0,
+  "elapsed_seconds": 2.8172152000042843,
+  "exit_code": 0,
+  "smoke": {},
+  "scope": "Developer host with 4 GiB job commit limit. Source capture fixture or packaged smoke; not a 4 GiB Windows machine."
+}

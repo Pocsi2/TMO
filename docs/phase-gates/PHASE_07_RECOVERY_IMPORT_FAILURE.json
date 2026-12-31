@@ -1,0 +1,29 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_07_RECOVERY_FINAL_REGRESSION.json",
+  "errors": 2,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [
+    {
+      "detail": "Traceback (most recent call last):\n  File \"C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\tests\\unit\\test_phase07_recovery.py\", line 129, in test_resume_reconciliation_failure_is_unresolved\n    from scripts.resume_phase07_dual import resume\nModuleNotFoundError: No module named 'scripts'\n",
+      "test": "unit.test_phase07_recovery.DualRecoveryTests.test_resume_reconciliation_failure_is_unresolved"
+    },
+    {
+      "detail": "Traceback (most recent call last):\n  File \"C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\tests\\unit\\test_phase07_recovery.py\", line 111, in test_resume_records_uncertain_and_missed_without_browser\n    from scripts.resume_phase07_dual import resume\nModuleNotFoundError: No module named 'scripts'\n",
+      "test": "unit.test_phase07_recovery.DualRecoveryTests.test_resume_records_uncertain_and_missed_without_browser"
+    }
+  ],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T22:51:03.742057+00:00",
+  "git_head": "2515d098e9a19c41abeefdc258d40abba98a7d54",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T22:49:18.534899+00:00",
+  "status": "FAIL",
+  "tests_run": 170,
+  "working_tree": ""
+}

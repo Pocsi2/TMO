@@ -1,0 +1,16 @@
+{
+  "status": "PASS",
+  "source_head": "3d4a436d19f6f3878903bd1f0e3154bf2528fc9e",
+  "started_at_utc": "2026-12-28T05:13:21.529084+00:00",
+  "test": [
+    "unittest",
+    "integration.test_phase10_dispatcher.DispatcherAcceptance.test_capture_reconcile_reopen_and_reject_duplicate"
+  ],
+  "elapsed_seconds": 3.2502918999962276,
+  "sample_interval_seconds": 0.05,
+  "peak_tree_rss_bytes": 325308416,
+  "sampled_cpu_seconds": 3.0625,
+  "remaining_observed_processes": 0,
+  "exit_code": 0,
+  "scope": "Source dispatcher, real Chromium, loopback fixture; developer host. RSS may double-count shared memory and sampling may miss peaks."
+}

@@ -1,0 +1,9 @@
+{
+  "integration_id": "TIMEANDDATE_RECONCILIATION_E2E",
+  "target_url": "https://www.timeanddate.com/worldclock/",
+  "reference": "visible UTC clock",
+  "capture_offsets_seconds": [150, 210],
+  "access_status": "BLOCKED",
+  "authorization_reference": null,
+  "live_execution_enabled": false
+}

@@ -1,0 +1,9 @@
+# Verification record
+
+Source commit `8d8efaa58a92cdbfe9ae5a9ba0d8300801246bb1`. Full regression ran on Windows 10, Python 3.14.11 and SQLite 3.50.4 from 00:45:24 to 00:50:47 UTC on 2026-12-29. `python scripts/run_phase06_1_http_tests.py work/temporal-navigation-final-regression.json` returned 298 tests, 0 failures, 0 errors and 0 skips. The log also contains six unhandled Qt timer tracebacks from the older `gui/workspace.py:204` against removed test databases. Unittest did not count them as failures. This legacy cleanup remains outstanding.
+
+Windows Qt integration test `test_immediate_projection_then_factual_observation_and_replay` passed with real Chromium and an isolated loopback page. Evidence is in `work/temporal-navigation-windows-reviewed-20261229` including `proof.json`, `projection-ui.png` and `timeline-ui.png`. The projection and observation are 1280 x 800 PNGs. Under the capture folder recorded in proof.json, `projection/projection.png` has SHA-256 `7f83665d5892d0167950fd5a0ec8a70f1bde4521bfb8833c8fcdef24198689fd` and `observation/observed.png` has SHA-256 `5e6c711042fa00ff583ef9300de14beb88f565f01124330406ec977d30ec64a9`. Comparison was PIXEL_DIFFERENT. The reconciliation image preserves the observed bytes.
+
+The Windows GUI tests `test_gui_tomorrow_projection_materializes_and_schedules` and `test_gui_observation_only_preserves_choice` passed. Their persisted request payloads and job identities are in the respective intent proof files listed in [the report](REPORT.md). The real browser integration test uses a test clock for the target.
+
+Esteban's independent AI review returned APPROVED at `8d8efaa` for the source scope after inspecting Windows evidence and checking both legacy and explicit carry-forward paths. The full regression was still running at review time. Product Owner approval remains pending.

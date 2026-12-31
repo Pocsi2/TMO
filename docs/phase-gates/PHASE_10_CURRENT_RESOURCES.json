@@ -1,0 +1,19 @@
+{
+  "status": "PASS",
+  "executable_sha256": "c813540f58c60dbf6f7dfc18459efdd4d4cfc838bb029fd873a7bf4c69fed430",
+  "elapsed_smoke_seconds": 3.186506499987445,
+  "peak_sampled_tree_rss_bytes": 366665728,
+  "sampled_tree_cpu_seconds": 3.15625,
+  "sample_interval_seconds": 0.1,
+  "method": "psutil process tree RSS sum; shared memory may be counted twice; short peaks may be missed",
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "limitations": "Developer Windows host; smoke duration includes browser startup and shutdown"
+}

@@ -1,0 +1,26 @@
+{
+  "status": "PASS",
+  "started_at_utc": "2026-12-28T01:58:22.917721+00:00",
+  "mode": "packaged_smoke",
+  "source_head": "df75f6d6b168d2e8859f36ac7935d2396d643e8e",
+  "executable_sha256": "1f11aca0e40509f271dda4f1c6f7951e83eb3afdac287cc2bb74624aabf50fff",
+  "job_commit_limit_bytes": 4294967296,
+  "peak_job_commit_bytes": 265756672,
+  "job_cpu_seconds": 3.71875,
+  "job_active_processes_after_exit": 0,
+  "assigned_before_resume": true,
+  "peak_sampled_temporary_disk_bytes": 166,
+  "disk_sample_interval_ms": 100,
+  "elapsed_seconds": 3.489504199998919,
+  "exit_code": 0,
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "scope": "Developer host with 4 GiB job commit limit. Source capture fixture or packaged smoke; not a 4 GiB Windows machine."
+}

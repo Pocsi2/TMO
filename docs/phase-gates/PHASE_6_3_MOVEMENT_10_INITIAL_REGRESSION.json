@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_6_3_MOVEMENT_10_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-27T21:42:48.530991+00:00",
+  "git_head": "7c06ece588bfe3eebe555c1776bc57a4d2f7b9f6",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T21:41:05.791968+00:00",
+  "status": "PASS",
+  "tests_run": 157,
+  "working_tree": " M src/tmo/application/capture.py\n M src/tmo/application/observation_orchestrator.py\n M src/tmo/application/source_planning.py\n M src/tmo/infrastructure/access_forensics/assessment.py\n M src/tmo/infrastructure/access_forensics/privacy.py\n M src/tmo/infrastructure/access_resilience/__init__.py\n M src/tmo/infrastructure/observation_providers/http.py\n M tests/integration/test_forensic_fixtures.py\n M tests/integration/test_observation_orchestrator.py\n M tests/unit/test_source_planning.py\n"
+}

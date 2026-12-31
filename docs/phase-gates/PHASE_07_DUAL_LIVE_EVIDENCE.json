@@ -1,0 +1,64 @@
+{
+  "group_id": "29b40336-3bcb-45aa-a818-749a342a62ed",
+  "anchor_utc": "2026-12-27T22:37:37.845215+00:00",
+  "captures": [
+    {
+      "capture_id": "3f3abdcb-2dd8-49d3-9822-270e6c7c0114",
+      "target_utc": "2026-12-27T22:40:07.845215+00:00",
+      "projection_id": "de179b2e-8355-45d7-8a92-14c1e63cb424",
+      "projection_digest": "e849450fe0c999d5f5a66e569fdba68079b19b9c1f51a6009f53693c53a5839b",
+      "status": "PASS",
+      "observed_at_utc": "2026-12-27T22:40:09.786181+00:00",
+      "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "provenance_reference": "c7df128ad2ee7a4eda364927d34a375e07926e74df4e312bffdcc02d4cdd4722",
+      "artifact_reference": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "reconciliation": "RECONCILED",
+      "replay_event_count": 37,
+      "target_preserved": true,
+      "final_url": "https://httpbin.org/html",
+      "browser_version": "145.0.7632.6",
+      "image_dimensions": [
+        1280,
+        800
+      ],
+      "byte_size": 83945,
+      "media_relative_path": "media/3f3abdcb-2dd8-49d3-9822-270e6c7c0114/a8c39da7-7214-426e-9c05-51bc1945d08d.png",
+      "http_status": 200,
+      "capture_attempt_id": "a8c39da7-7214-426e-9c05-51bc1945d08d",
+      "observation_id": "04932e3d-3f67-4fa1-ad49-b67a22856685",
+      "reconciliation_id": "49084aa9-2791-4613-bc14-c5018a91c07b",
+      "integrity_readback": "PASS",
+      "replay": "PASS"
+    },
+    {
+      "capture_id": "024ba376-488d-493a-959d-6884e5b718f8",
+      "target_utc": "2026-12-27T22:41:07.845215+00:00",
+      "projection_id": "dda33062-c32f-447a-901a-81eb2be61b1e",
+      "projection_digest": "7f6e15ba6f8ac4bf4b07ed08c852eb5d252dab4ba0f5b722c8a091d8729d5526",
+      "status": "PASS",
+      "observed_at_utc": "2026-12-27T22:41:09.487863+00:00",
+      "sha256": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "provenance_reference": "1c0d08fcb71d88dd382919f06ef42296fd5677c34b01d608ba9b2956b3aff1e6",
+      "artifact_reference": "3d832d2d1c5eb1872eb54dd18e1a3f6c5ef9a6dceb7a43870a8fea71b7d2ad8b",
+      "reconciliation": "RECONCILED",
+      "replay_event_count": 37,
+      "target_preserved": true,
+      "final_url": "https://httpbin.org/html",
+      "browser_version": "145.0.7632.6",
+      "image_dimensions": [
+        1280,
+        800
+      ],
+      "byte_size": 83945,
+      "media_relative_path": "media/024ba376-488d-493a-959d-6884e5b718f8/9abe1b7f-6e66-44df-a89e-60abf30768f8.png",
+      "http_status": 200,
+      "capture_attempt_id": "9abe1b7f-6e66-44df-a89e-60abf30768f8",
+      "observation_id": "1908624d-5815-4d8d-b29c-5f25882eec08",
+      "reconciliation_id": "9350b641-e9fa-4204-8c2d-92f6cb31b195",
+      "integrity_readback": "PASS",
+      "replay": "PASS"
+    }
+  ],
+  "local_evidence_directory": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\work\\phase07-dual-e0c69342-8b99-4aff-a130-6da091102da8",
+  "verification": "PASS"
+}

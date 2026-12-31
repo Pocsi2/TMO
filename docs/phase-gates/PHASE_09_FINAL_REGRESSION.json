@@ -1,0 +1,20 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py docs/phase-gates/PHASE_09_FINAL_REGRESSION.json",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [],
+  "failures": 0,
+  "finished_at_utc": "2026-12-28T00:10:48.942485+00:00",
+  "git_head": "e612f6999ffa8ccef8069eafc1dc669c269c5e50",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-28T00:09:15.623786+00:00",
+  "status": "PASS",
+  "tests_run": 178,
+  "working_tree": " M src/tmo/gui/workspace.py\n?? docs/phase-gates/PHASE_09_WINDOWS_UIA.json\n?? scripts/check_tmo_windows_uia.ps1\n?? scripts/tmo_uia_probe_host.py\n"
+}

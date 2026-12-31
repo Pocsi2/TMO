@@ -1,0 +1,50 @@
+{
+  "clean_vm": "NOT_RUN",
+  "commands": [
+    "TMO.exe --smoke <file>",
+    "TMO.exe --verify-persistence <directory> <file> (twice)",
+    "TMO.exe --verify-failures <file>"
+  ],
+  "finished_at_utc": "2026-12-28T00:41:53.0056546Z",
+  "source_commit": "71d53745ae432eae738fff3c35b3b05b19dfad16",
+  "started_at_utc": "2026-12-28T00:41:45.9765962Z",
+  "persistence_first": {
+    "status": "PASS",
+    "phase": "CREATED_CLAIM",
+    "projection_digest": "715244896e4224ee66ffd9c3a27fe93d151058029a73ddc73f72a6f2de622b45",
+    "target_utc": "2026-12-27T18:41:49.593305-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "full_packaged_recovery": "NOT_RUN",
+  "environment": "Windows 10 Pro 19045 developer host",
+  "executable_sha256": "D8383C27D8B33AC2EE0B25CC89DC60CDE0D814BC5DC8B118951264B85622C898",
+  "failure_probe": {
+    "status": "PASS",
+    "scope": "local browser and media primitives",
+    "results": {
+      "main_document_denial": 403,
+      "navigation_timeout": "PASS",
+      "local_png": "PASS",
+      "browser_closed": "PASS",
+      "corruption_rejected": "PASS"
+    }
+  },
+  "persistence_second": {
+    "status": "PASS",
+    "phase": "REOPENED_UNCERTAIN",
+    "projection_digest": "715244896e4224ee66ffd9c3a27fe93d151058029a73ddc73f72a6f2de622b45",
+    "target_utc": "2026-12-27T18:41:49.593305-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  }
+}

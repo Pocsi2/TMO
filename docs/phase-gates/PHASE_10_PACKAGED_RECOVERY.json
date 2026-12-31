@@ -1,0 +1,25 @@
+{
+  "command": "TMO.exe --verify-recovery <fresh directory> <output> (twice)",
+  "first": {
+    "status": "PASS",
+    "phase": "STAGED",
+    "projection_digest": "b52eeb8863216fa5d90266160bcfb908f42a209983e23bca7000f287b58cc7f4",
+    "target_utc": "2026-12-27T18:51:57.043278-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "recorded_at_utc": "2026-12-28T00:51:57.6337249Z",
+  "clean_vm": "NOT_RUN",
+  "executable_sha256": "C813540F58C60DBF6F7DFC18459EFDD4D4CFC838BB029FD873A7BF4C69FED430",
+  "production_browser_capture": "NOT_RUN",
+  "second": {
+    "status": "PASS",
+    "phase": "RECOVERED_WITHOUT_REEXECUTION",
+    "projection_digest": "b52eeb8863216fa5d90266160bcfb908f42a209983e23bca7000f287b58cc7f4",
+    "target_utc": "2026-12-27T18:51:57.043278-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  }
+}

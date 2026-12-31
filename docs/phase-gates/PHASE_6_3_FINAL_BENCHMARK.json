@@ -1,0 +1,172 @@
+{
+  "status": "PASS",
+  "git_head": "bd97169536b5246f8832c56347c6ba389e24e2a4",
+  "started_at_utc": "2026-12-27T22:06:44.751627+00:00",
+  "finished_at_utc": "2026-12-27T22:06:50.438181+00:00",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python": "3.14.11",
+  "sqlite": "3.50.4",
+  "external_network": "NOT_USED",
+  "browser_workers": 1,
+  "measurements": {
+    "providers": {
+      "http": {
+        "elapsed_ms": 158.185,
+        "python_traced_peak_bytes": 633327,
+        "windows_working_set_baseline_bytes": [
+          39055360,
+          39055360
+        ],
+        "windows_working_set_peak_bytes": [
+          40026112,
+          40026112
+        ],
+        "working_set_order": [
+          "python",
+          "process_tree"
+        ]
+      },
+      "browser": {
+        "elapsed_ms": 2904.982,
+        "python_traced_peak_bytes": 8097374,
+        "windows_working_set_baseline_bytes": [
+          39473152,
+          39473152
+        ],
+        "windows_working_set_peak_bytes": [
+          57622528,
+          338931712
+        ],
+        "working_set_order": [
+          "python",
+          "process_tree"
+        ]
+      },
+      "authorized-api": {
+        "elapsed_ms": 122.025,
+        "python_traced_peak_bytes": 477915,
+        "windows_working_set_baseline_bytes": [
+          49020928,
+          49020928
+        ],
+        "windows_working_set_peak_bytes": [
+          49557504,
+          49557504
+        ],
+        "working_set_order": [
+          "python",
+          "process_tree"
+        ]
+      },
+      "manual-visual": {
+        "elapsed_ms": 70.578,
+        "python_traced_peak_bytes": 198006,
+        "windows_working_set_baseline_bytes": [
+          49762304,
+          49762304
+        ],
+        "windows_working_set_peak_bytes": [
+          49815552,
+          49815552
+        ],
+        "working_set_order": [
+          "python",
+          "process_tree"
+        ]
+      },
+      "search-discovery": {
+        "elapsed_ms": 907.403,
+        "python_traced_peak_bytes": 648039,
+        "windows_working_set_baseline_bytes": [
+          49786880,
+          49786880
+        ],
+        "windows_working_set_peak_bytes": [
+          49934336,
+          49934336
+        ],
+        "working_set_order": [
+          "python",
+          "process_tree"
+        ]
+      }
+    },
+    "browser_diagnostic_ms": {
+      "browser_launch": [
+        267.4023
+      ],
+      "screenshot": [
+        127.816
+      ],
+      "storage_and_hash_verification": [
+        8.2692
+      ]
+    },
+    "orchestration": {
+      "elapsed_ms": 1008.81,
+      "python_traced_peak_bytes": 602989,
+      "windows_working_set_baseline_bytes": [
+        49926144,
+        49926144
+      ],
+      "windows_working_set_peak_bytes": [
+        50151424,
+        50151424
+      ],
+      "working_set_order": [
+        "python",
+        "process_tree"
+      ]
+    },
+    "recovery_verification": {
+      "elapsed_ms": 16.323,
+      "python_traced_peak_bytes": 33146,
+      "windows_working_set_baseline_bytes": [
+        50122752,
+        50122752
+      ],
+      "windows_working_set_peak_bytes": [
+        50122752,
+        50122752
+      ],
+      "working_set_order": [
+        "python",
+        "process_tree"
+      ]
+    },
+    "artifact_staging": {
+      "elapsed_ms": 22.615,
+      "python_traced_peak_bytes": 143406,
+      "windows_working_set_baseline_bytes": [
+        50130944,
+        50130944
+      ],
+      "windows_working_set_peak_bytes": [
+        50130944,
+        50130944
+      ],
+      "working_set_order": [
+        "python",
+        "process_tree"
+      ]
+    },
+    "artifact_storage_delta_bytes": 422,
+    "staged_content_bytes": 47,
+    "planner": {
+      "samples": 25,
+      "median_ms": 0.196,
+      "max_ms": 0.298
+    },
+    "sqlite_append": {
+      "samples": 25,
+      "median_ms": 7.231,
+      "max_ms": 10.801
+    }
+  },
+  "limitations": [
+    "One sequential run per provider on loopback; timings are environment dependent",
+    "Working set samples may miss short peaks and include shared pages more than once",
+    "Python tracemalloc excludes native allocations; Windows tree sampling is approximate",
+    "No external latency or sustained load was measured"
+  ]
+}

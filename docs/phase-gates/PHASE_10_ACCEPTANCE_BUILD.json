@@ -1,0 +1,75 @@
+{
+  "r2": {
+    "status": "PASS",
+    "phase": "RECOVERED_WITHOUT_REEXECUTION",
+    "projection_digest": "4b79abf33044efcfb11e030bb6a89c9681085d4e5b13519234aca12fa0cb1a9a",
+    "target_utc": "2026-12-27T19:49:46.326232-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "p2": {
+    "status": "PASS",
+    "phase": "REOPENED_UNCERTAIN",
+    "projection_digest": "bb265f2e43fae2d426879b5bb0bb93b0b9a041d94cdd014d72e2c7e9583be481",
+    "target_utc": "2026-12-27T19:49:44.85122-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "failures": {
+    "status": "PASS",
+    "scope": "local browser and media primitives",
+    "results": {
+      "main_document_denial": 403,
+      "navigation_timeout": "PASS",
+      "local_png": "PASS",
+      "browser_closed": "PASS",
+      "corruption_rejected": "PASS"
+    }
+  },
+  "started_at_utc": "2026-12-28T01:49:39.0968877Z",
+  "executable_sha256": "6A9E0D9381B16CFF83A8122D85B833C551E2939B514555010C274CDFA8BC0EEC",
+  "environment": "Windows 10 Pro 19045 developer host",
+  "privacy": {
+    "status": "PASS",
+    "scope": "packaged synthetic redaction and export",
+    "frozen": true,
+    "canary_absent": true
+  },
+  "finished_at_utc": "2026-12-28T01:49:47.2357520Z",
+  "p1": {
+    "status": "PASS",
+    "phase": "CREATED_CLAIM",
+    "projection_digest": "bb265f2e43fae2d426879b5bb0bb93b0b9a041d94cdd014d72e2c7e9583be481",
+    "target_utc": "2026-12-27T19:49:44.85122-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "r1": {
+    "status": "PASS",
+    "phase": "STAGED",
+    "projection_digest": "4b79abf33044efcfb11e030bb6a89c9681085d4e5b13519234aca12fa0cb1a9a",
+    "target_utc": "2026-12-27T19:49:46.326232-06:00",
+    "artifact_sha256": "7226e709c42e32c7debd7b4d08b32f946d60b32a40bb2d6fcdae6b97bdafd12c",
+    "fence": "EXECUTION_UNCERTAIN",
+    "scope": "controlled staged document; no external capture"
+  },
+  "clean_vm": "WAIVED_NOT_RUN",
+  "commands": [
+    "--smoke",
+    "--verify-privacy",
+    "--verify-failures",
+    "--verify-persistence twice",
+    "--verify-recovery twice"
+  ],
+  "source_commit": "0a1e9de4fce9b3470121f627666c5d2f37621150"
+}

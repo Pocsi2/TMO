@@ -1,0 +1,34 @@
+{
+  "status": "PASS",
+  "startup_and_smoke_seconds": 5.3262229,
+  "smoke": {
+    "status": "PASS",
+    "gui": "PASS",
+    "sqlite": "PASS",
+    "chromium": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "png_bytes": 9088,
+    "frozen": true
+  },
+  "executable_sha256": "d751dd13de32295011b55a9986335ea3adc386c677d44ea0e1c09ae53ba6fc86",
+  "persistence_first": {
+    "status": "PASS",
+    "phase": "CREATED_CLAIM",
+    "projection_digest": "6e3316d4a5e883bb7d61fab6cf510931f2420dbd7e81639732cb04aec3b0af07",
+    "target_utc": "2026-12-27T18:31:24.75808-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "parent_cpu_seconds": 2,
+  "peak_parent_working_set_bytes": 96858112,
+  "limitation": "Parent process sampled only; developer Windows machine",
+  "persistence_second": {
+    "status": "PASS",
+    "phase": "REOPENED_UNCERTAIN",
+    "projection_digest": "6e3316d4a5e883bb7d61fab6cf510931f2420dbd7e81639732cb04aec3b0af07",
+    "target_utc": "2026-12-27T18:31:24.75808-06:00",
+    "fence": "EXECUTION_UNCERTAIN",
+    "frozen": true
+  },
+  "bundled_processes_after_exit": 0
+}

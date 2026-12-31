@@ -1,0 +1,33 @@
+{
+  "started_at_utc": "2026-12-27T22:16:19.015399+00:00",
+  "url": "https://httpbin.org/html",
+  "scope": "connectivity only; no browser or image retention",
+  "dns": {
+    "status": "PASS",
+    "address_count": 6
+  },
+  "tls": {
+    "status": "PASS",
+    "version": "TLSv1.3"
+  },
+  "http": {
+    "https://httpbin.org/robots.txt": {
+      "status": 200,
+      "content_type": "text/plain",
+      "final_url": "https://httpbin.org/robots.txt",
+      "bytes_read": 30,
+      "truncated": false,
+      "redirects": [],
+      "rules_excerpt": "User-agent: *\nDisallow: /deny\n"
+    },
+    "https://httpbin.org/html": {
+      "status": 200,
+      "content_type": "text/html; charset=utf-8",
+      "final_url": "https://httpbin.org/html",
+      "bytes_read": 3741,
+      "truncated": false,
+      "redirects": []
+    }
+  },
+  "finished_at_utc": "2026-12-27T22:16:19.890468+00:00"
+}

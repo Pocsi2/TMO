@@ -1,0 +1,25 @@
+{
+  "command": "python scripts/run_phase06_1_http_tests.py",
+  "errors": 0,
+  "evidence_type": "fresh local tests including mocked policy tests",
+  "expected_failures": 0,
+  "external_network": "NOT_USED",
+  "failure_details": [
+    {
+      "detail": "Traceback (most recent call last):\n  File \"C:\\Python314\\Lib\\asyncio\\runners.py\", line 128, in run\n    return self._loop.run_until_complete(task)\n           ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^\n  File \"C:\\Python314\\Lib\\asyncio\\base_events.py\", line 726, in run_until_complete\n    return future.result()\n           ~~~~~~~~~~~~~^^\n  File \"C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\tests\\integration\\test_playwright_capture.py\", line 109, in test_real_chromium_captures_controlled_local_page_and_verifies_media\n    self.assertEqual([event.envelope.event_type for event in event_store.list_events()\n    ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                      if event.envelope.aggregate_id == request_id],\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                     [\"CaptureRequested\", \"CaptureScheduled\", \"CaptureDue\", \"CaptureStarted\",\n                     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\n                      \"MediaCaptured\", \"MediaStored\", \"MediaVerified\", \"CaptureCompleted\"])\n                      ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError: Lists differ: ['Cap[90 chars]aStored', 'MediaVerified', 'CaptureCompleted', 'AccessGranted'] != ['Cap[90 chars]aStored', 'MediaVerified', 'CaptureCompleted']\n\nFirst list contains 1 additional elements.\nFirst extra element 8:\n'AccessGranted'\n\n  ['CaptureRequested',\n   'CaptureScheduled',\n   'CaptureDue',\n   'CaptureStarted',\n   'MediaCaptured',\n   'MediaStored',\n   'MediaVerified',\n-  'CaptureCompleted',\n?                    ^\n\n+  'CaptureCompleted']\n?                    ^\n\n-  'AccessGranted']\n",
+      "test": "integration.test_playwright_capture.PlaywrightCaptureTests.test_real_chromium_captures_controlled_local_page_and_verifies_media"
+    }
+  ],
+  "failures": 1,
+  "finished_at_utc": "2026-12-27T08:06:26.923079+00:00",
+  "git_head": "0723d502209c2bd14997d5255d9d8ea4383f5104",
+  "platform": "Windows-10-10.0.19045-SP0",
+  "python_version": "3.14.11",
+  "run_id": "PHASE_06_1_HTTP_RESILIENCE",
+  "skipped": 0,
+  "sqlite_version": "3.50.4",
+  "started_at_utc": "2026-12-27T08:06:04.049684+00:00",
+  "status": "FAIL",
+  "tests_run": 73,
+  "working_tree": " M docs/CHANGELOG.md\n M docs/DECISIONS.md\n M docs/DEVELOPMENT_HANDOFF.md\n M docs/IMPLEMENTATION_PLAN.md\n M docs/PHASE_GATE_REGISTER.md\n M docs/TMO_Devguide.md\n M scripts/run_time_is_reconciliation_e2e.py\n M src/tmo/application/capture.py\n?? docs/HTTP_ACCESS_FAILURE_MATRIX.md\n?? docs/HTTP_ACCESS_RESILIENCE.md\n?? docs/PHASE_06_1_HTTP_BACKLOG.md\n?? docs/phase-gates/PHASE_06_1_HTTP_GATE.md\n?? docs/phase-gates/PHASE_06_1_HTTP_TESTS.json\n?? docs/phase-gates/PHASE_07_TIME_IS_LIVE_6c8bae60-3c54-4012-9be9-05508078782f.json\n?? scripts/run_phase06_1_http_tests.py\n?? src/tmo/infrastructure/access_resilience/\n?? tests/integration/test_access_resilience.py\n?? tests/unit/test_access_resilience.py\n"
+}
