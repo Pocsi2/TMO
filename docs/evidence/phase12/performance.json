@@ -1,0 +1,16 @@
+{
+  "requests": 12,
+  "events": 24,
+  "request_write_ms": 1452.323,
+  "event_scan_ms": 10.364,
+  "recovery_ms": 887.754,
+  "uncontended_browser_lock_ms": 0.008,
+  "lock_acquired": true,
+  "fixture_projection_ms": 349.158,
+  "python_traced_peak_bytes": 40539845,
+  "filesystem_bytes": 221123,
+  "projection_sha256": "60d457edf2f5b44662d3d3f545918430466311aed35c14dded04ede075c786f7",
+  "selected_regions": 2,
+  "browser_execution": "NOT_RUN",
+  "native_memory": "NOT_MEASURED"
+}

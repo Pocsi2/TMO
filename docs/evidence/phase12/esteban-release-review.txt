@@ -1,0 +1,16 @@
+# Esteban — Phase 12.8 Review
+
+## Decision: APPROVED
+
+Based on the supplied evidence, Phase 12.8 acceptance is met:
+
+- The build manifest records the exact source commit, clean working tree, build command, platform, Python, PyInstaller and Playwright versions.
+- The executable SHA-256 is recorded and independently matched by the supplied hash-verification record.
+- Package inventory and build-log hashes match; all package files match.
+- The packaged smoke test passed for filesystem UI, reconstruction, persistence, Chromium, and temporal navigation.
+- The full 359-test regression passed.
+- Rodrigo’s review is a distinct technical review of the supplied release evidence.
+
+This is an evidence review only. I did not execute commands, inspect files, rebuild the package, rerun tests, or independently recompute hashes.
+
+Untested limitations remain as explicitly recorded: the build was local, the binary was not independently rebuilt, and the declared-swap end-to-end path was tested from source rather than through the packaged executable. These limitations do not prevent approval of the stated Phase 12.8 acceptance.

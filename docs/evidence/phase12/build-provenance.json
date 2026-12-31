@@ -1,0 +1,43 @@
+{
+  "recorded_at_utc": "2026-12-31T05:53:47.573319+00:00",
+  "source_commit": "1595d53d77d35c22f4138bba4ca9fc9d1f37bf97",
+  "source_git_tree": "dcb58f441173fbe049d67ef75db4ebce7277ad61",
+  "build_manifest": {
+    "product": "TMO NEXT v5",
+    "source_commit": "1595d53d77d35c22f4138bba4ca9fc9d1f37bf97",
+    "source_commit_after": "1595d53d77d35c22f4138bba4ca9fc9d1f37bf97",
+    "working_tree_dirty_before": false,
+    "working_tree_dirty_after": false,
+    "started_at_utc": "2026-12-31T05:50:58.377022+00:00",
+    "finished_at_utc": "2026-12-31T05:52:25.740319+00:00",
+    "command": "python scripts/build_tmo_windows.py",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "python": "3.14.11",
+    "pyinstaller": "6.22.3",
+    "playwright": "1.58.0",
+    "executable_sha256": "066352889ed40bd8b8442efacf062b5d6d0f46121c9a36ad85a25c6379e902c3"
+  },
+  "executable_sha256_verified": "066352889ed40bd8b8442efacf062b5d6d0f46121c9a36ad85a25c6379e902c3",
+  "package_location": "C:\\Users\\HP\\Documents\\Codex\\2026-12-26\\read-and-follow-docs-tmo-harness\\dist\\phase12-1595d53\\TMO-NEXT",
+  "package_file_count": 953,
+  "package_bytes": 500794893,
+  "package_inventory_sha256": "782aa964768de73b2cb0e9404aead7250faaa69eb7b775f9b120a9c093f02b9b",
+  "build_log_sha256": "56fbd4cd0a1118a61fe5aa202368990be2cd672b9096d17e6a08b76858ac9d50",
+  "packaged_smoke_command": "TMO-NEXT.exe --smoke <output.json> (QT_QPA_PLATFORM=offscreen)",
+  "packaged_smoke": {
+    "status": "PASS",
+    "filesystem_ui": "PASS",
+    "reconstruction": "PASS",
+    "persistence": "PASS",
+    "chromium": "PASS",
+    "temporal_navigation": "PASS",
+    "chromium_version": "145.0.7632.6",
+    "screenshot_bytes": 8296,
+    "frozen": true
+  },
+  "limitations": [
+    "Local build and smoke, not a signed release or independently rebuilt binary.",
+    "Smoke covers packaged legacy reconstruction, local Chromium launch and UI navigation; declared swap end-to-end was tested from source."
+  ],
+  "original_build_location": "C:\\Users\\HP\\AppData\\Local\\Temp\\TMO-Phase12-1595d53\\TMO-NEXT"
+}

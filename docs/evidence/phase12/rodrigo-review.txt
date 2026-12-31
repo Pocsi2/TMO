@@ -1,0 +1,31 @@
+Rodrigo — separate technical evidence review
+
+I did not execute commands, inspect files, or modify evidence. These decisions rely only on the supplied material and do not claim independent execution.
+
+### Phase 12.6 — End-to-end acceptance
+
+**APPROVED**
+
+The evidence covers the stated local end-to-end flow: projection, scheduling, restart readback, export, reconciliation, GUI behavior, and the declared swap path. The focused suite, separate browser test, and full regression are reported as passing.
+
+Scope limitation: this is deterministic local evidence. It uses `AdvancingTestClock`, a controlled `127.0.0.1` fixture, patched local browser guards/proxy, and real Chromium execution. The factual observation is therefore observation of the local fixture, not real-time external-web evidence. Physical timing and packaged acceptance remain unverified and correctly remain separate.
+
+### Phase 12.7 — Resource measurements
+
+**APPROVED**
+
+The supplied measurements identify the platform, request/event counts, timings, Python traced peak, temporary filesystem usage, browser process-tree RSS, reconstruction time, and restart time. The evidence also honestly records that native allocations, contended locking, long-run disk growth, orphan rate, and 4 GB hardware behavior were not measured.
+
+This supports resource characterization only. It does not constitute threshold compliance or sustained-load certification, and none is claimed.
+
+### Phase 12.8 — Final certification
+
+**BLOCKED**
+
+The evidence includes a source commit, clean-tree indicators, build command/tool versions, executable SHA-256, and packaged smoke results. However, the stated requirements are not fully met:
+
+- No recorded independent release review is supplied.
+- Exact source-to-binary traceability is not demonstrated beyond separate commit and hash fields; the evidence does not establish an independently reviewed mapping of the exact source state to the released binary/package.
+- `IMPLEMENTATION REVIEW` remains `PENDING`.
+
+The supplied build and smoke records are useful candidate evidence, but they cannot replace the required independent release review or complete traceability record.
