@@ -154,6 +154,13 @@ class CapturePipeline:
                 str(cid), cause.event_id, "v5:observation:registered")
             try:
                 self.store.append(event)
+            except IdempotencyConflict:
+                # Separate pipeline instances can register at different instants.
+                # Accept only the same durable job under the current consent.
+                committed = self.registered_job(cid)
+                if (committed is None or committed.causation_id != cause.event_id or
+                        dict(committed.payload) != dict(event.payload)):
+                    raise
             except (OSError, __import__("sqlite3").Error) as error:
                 failure = EventEnvelope(uuid4(), "V5ObservationSchedulingFailed", str(cid), 1, now,
                     {"reason": type(error).__name__}, str(cid), cause.event_id,
