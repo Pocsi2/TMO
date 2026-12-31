@@ -905,3 +905,49 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertTrue((folder/manifest["difference_artifact"]["path"]).is_file())
         self.assertEqual(hashlib.sha256((folder/manifest["difference_artifact"]["path"]).read_bytes()).hexdigest(),
                          manifest["difference_artifact"]["sha256"])
+
+    def test_gui_timer_runs_during_local_observation_and_reconciliation(self):
+        from PySide6.QtCore import QTimer
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        from tmo.application.v5_observation import ObservationWorker
+        app = QApplication.instance() or QApplication([])
+        cid, target = self.submit(60)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        worker = ObservationWorker(self.pipeline)
+        worker.start_recovery()
+        window = FilesystemWorkspace(self.pipeline, observer=worker)
+        window.show()
+        ticks = []
+        timer = QTimer()
+        timer.timeout.connect(lambda: ticks.append(time.monotonic()))
+        timer.start(20)
+        try:
+            app.processEvents()
+            self.assertEqual(self.pipeline.registered_job(cid).payload["target_utc"], target.isoformat())
+            self.advance_to_target(target)
+            self.pipeline.poll_schedule()
+            deadline = time.monotonic()+30
+            while time.monotonic() < deadline:
+                worker.poll()
+                app.processEvents()
+                kinds = {e.event_type for e in self.pipeline.events(cid)}
+                if "V5Reconciled" in kinds:
+                    break
+                time.sleep(.02)
+            self.assertIn("V5Reconciled", kinds, worker.errors)
+            self.assertGreater(len(ticks), 3)
+            if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                (self.root/"gui-responsiveness.json").write_text(json.dumps({
+                    "timer_ticks":len(ticks), "max_tick_gap_ms":max(
+                        ((b-a)*1000 for a,b in zip(ticks,ticks[1:])),default=0),
+                    "scope":"offscreen Qt, local browser observation and reconciliation"
+                }), encoding="utf-8")
+        finally:
+            timer.stop()
+            window.timer.stop()
+            window.observer = None
+            worker.close(wait=True)
+            window.hide()
+            window.deleteLater()

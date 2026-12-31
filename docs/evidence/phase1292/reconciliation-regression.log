@@ -1,0 +1,9 @@
+.C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\src\tmo\application\temporal_compositor.py:104: DeprecationWarning: Function: 'QImage.mirrored(bool horizontally, bool vertically) const' is marked as deprecated, please check the documentation for more information.
+  image = image.mirrored(layer.flip_x, layer.flip_y)
+C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\src\tmo\application\pixel_reconciliation.py:111: DeprecationWarning: Function: 'QImage.mirrored(bool horizontally, bool vertically) const' is marked as deprecated, please check the documentation for more information.
+  expected_hash = pixel_digest(load_region(root, r).mirrored(True, False))
+.
+----------------------------------------------------------------------
+Ran 2 tests in 17.994s
+
+OK

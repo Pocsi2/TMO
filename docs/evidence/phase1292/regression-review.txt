@@ -1,0 +1,20 @@
+**Esteban evidence review — Gate 12.9.2.4**
+
+**Decision: APPROVED with limitations.**
+
+The supplied evidence supports a PASS for controlled regression:
+
+- Full suite: 367/367 passed.
+- Targeted reruns passed without being incorrectly added to the full-suite count.
+- Two native-Windows Qt probes ran with `QT_QPA_PLATFORM=windows`.
+- GUI heartbeat evidence recorded 95 ticks during local observation/reconciliation.
+
+Limitations:
+
+- Browser responsiveness tests used offscreen Qt and local Chromium fixtures.
+- The 497.26 ms maximum timer gap does not establish a strict latency guarantee.
+- No manual native visual acceptance was performed.
+- This review assesses supplied evidence only; I did not independently execute tests.
+- No public capture or PID modification is evidenced, and the scheduled public observation remains unchanged.
+
+This approval is limited to Gate 12.9.2.4 controlled regression and does not authorize or imply that Gate 12.9.2.5 has started.
