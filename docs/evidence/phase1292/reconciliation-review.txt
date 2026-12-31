@@ -1,0 +1,18 @@
+Decision: **APPROVED with limitations**
+
+The submitted evidence supports that:
+
+- `ObservationWorker` automatically initiated reconciliation after `V5ObservationCompleted`, without a manual reconciliation request.
+- Event ordering proves factual capture preceded reconciliation, and reconciliation completed exactly once.
+- Provenance is recorded through capture ID, retained fixture location, timestamps, input SHA-256 values, reconciliation output hash, and difference-artifact hash.
+- Projection immutability is tested by comparing the projection before and after reconciliation.
+- Reconciled output equals the factual observation under the declared `OBSERVED_IMAGE_VERBATIM` policy.
+- No public capture or unrelated original artifacts were modified.
+
+Limitations:
+
+- This review relies on the submitted report and code excerpt; I did not independently execute the test or inspect the retained directory.
+- The evidence demonstrates application-level immutability during the test, not tamper resistance or filesystem-level immutability.
+- Hash provenance and retained-artifact availability remain dependent on the recorded fixture and manifest being preserved unchanged.
+
+These limitations do not prevent Gate 12.9.2.3 approval for the stated local-fixture scope.

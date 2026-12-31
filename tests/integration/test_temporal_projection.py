@@ -864,3 +864,44 @@ class TemporalProjectionTests(unittest.TestCase):
         manifest = json.loads((folder/"observation.json").read_text(encoding="utf-8"))
         self.assertEqual(hashlib.sha256((folder/"observation/observed.png").read_bytes()).hexdigest(),
                          manifest["sha256"])
+
+    def test_worker_automatically_reconciles_factual_capture(self):
+        from tmo.application.v5_observation import ObservationWorker
+        cid, target = self.submit(60)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        folder = self.pipeline.materialize(cid)
+        projection = (folder/"projection/projection.png").read_bytes()
+        Page.version = 2
+        self.advance_to_target(target)
+        self.pipeline.poll_schedule()
+        worker = ObservationWorker(self.pipeline)
+        worker.start_recovery()
+        try:
+            deadline = time.monotonic() + 30
+            while time.monotonic() < deadline:
+                worker.poll()
+                events = self.pipeline.events(cid)
+                if any(e.event_type == "V5Reconciled" for e in events):
+                    break
+                time.sleep(.05)
+            kinds = [e.event_type for e in events]
+            self.assertIn("V5Reconciled", kinds, worker.errors)
+        finally:
+            worker.close(wait=True)
+        self.assertEqual(kinds.count("V5Reconciled"), 1)
+        self.assertLess(kinds.index("V5ObservationCompleted"), kinds.index("V5ReconciliationStarted"))
+        self.assertLess(kinds.index("V5ReconciliationStarted"), kinds.index("V5Reconciled"))
+        observed = (folder/"observation/observed.png").read_bytes()
+        reconciled = (folder/"reconciliation/reconciled.png").read_bytes()
+        manifest = json.loads((folder/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
+        self.assertEqual(reconciled, observed)
+        self.assertEqual(manifest["output_policy"], "OBSERVED_IMAGE_VERBATIM")
+        self.assertEqual(manifest["reconstruction_sha256"], hashlib.sha256(projection).hexdigest())
+        self.assertEqual(manifest["observation_sha256"], hashlib.sha256(observed).hexdigest())
+        self.assertEqual(manifest["target_utc"], target.isoformat())
+        self.assertTrue(manifest["pixel_details"])
+        self.assertTrue((folder/manifest["difference_artifact"]["path"]).is_file())
+        self.assertEqual(hashlib.sha256((folder/manifest["difference_artifact"]["path"]).read_bytes()).hexdigest(),
+                         manifest["difference_artifact"]["sha256"])
