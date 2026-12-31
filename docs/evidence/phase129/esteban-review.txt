@@ -1,0 +1,18 @@
+**Esteban technical evidence review — APPROVED**
+
+For the visible Phase 12.9 GUI integration and lifecycle scope, the supplied diff and test evidence demonstrate:
+
+- GUI exposure of `DECLARED_REGION_SWAP_MODEL`.
+- Rule reference, effective time, and optional recorded time inputs.
+- Validation of aware timestamps and rejection of future or naive recorded times.
+- Persistence of the model and registration of the scheduled observation.
+- Reopening evidence for the registered job.
+- Execution metadata displaying model, execution, classification, and K.
+- Geometry validation and lifecycle handling through the existing model contract.
+
+Limitations:
+
+- I performed no independent command execution, GUI inspection, browser run, or Windows visual inspection.
+- The 361-test result predates the final metadata-display change; the reported five focused post-change tests are accepted as supplied evidence only.
+- Complete later gate criteria, native Windows behavior, and release approval remain unverified.
+- This approval applies only to the visible supplied Phase 12.9 scope and is not independent release approval.

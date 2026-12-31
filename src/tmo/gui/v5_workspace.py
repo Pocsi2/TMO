@@ -95,6 +95,7 @@ class FilesystemWorkspace(QMainWindow):
         self.temporal_model = QComboBox()
         self.temporal_model.addItem("Conservar píxeles observados", "PRESERVATION_MODEL")
         self.temporal_model.addItem("Reflexión horizontal por regla explícita", "PIXEL_TRANSFORMATION_MODEL")
+        self.temporal_model.addItem("Intercambio de dos regiones por regla explícita", "DECLARED_REGION_SWAP_MODEL")
         self.temporal_model.setAccessibleName("Modelo temporal")
         model_row.addWidget(self.temporal_model)
         self.rule_reference = QLineEdit()
@@ -105,7 +106,12 @@ class FilesystemWorkspace(QMainWindow):
         self.rule_effective.setPlaceholderText("Instante efectivo ISO con offset")
         self.rule_effective.setAccessibleName("Instante efectivo de la regla")
         model_row.addWidget(self.rule_effective)
+        self.rule_recorded = QLineEdit()
+        self.rule_recorded.setPlaceholderText("Registro ISO con offset (vacío = ahora)")
+        self.rule_recorded.setAccessibleName("Instante de registro de la regla")
+        model_row.addWidget(self.rule_recorded)
         self.rule_recorded_at = None
+        self.rule_recorded.textChanged.connect(self.invalidate_rule_record)
         self.rule_reference.textChanged.connect(self.invalidate_rule_record)
         self.rule_effective.textChanged.connect(self.invalidate_rule_record)
         self.temporal_model.currentIndexChanged.connect(self.update_model_controls)
@@ -241,11 +247,12 @@ class FilesystemWorkspace(QMainWindow):
             "Solo se programará la observación futura. No se abrirá la URL ahora ni se generará una proyección.")
 
     def update_model_controls(self, *_):
-        from tmo.application.temporal_models import TRANSFORMATION
+        from tmo.application.temporal_models import TRANSFORMATION, SWAP
         active = (self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
-                  and self.temporal_model.currentData() == TRANSFORMATION)
+                  and self.temporal_model.currentData() in (TRANSFORMATION, SWAP))
         self.rule_reference.setEnabled(active)
         self.rule_effective.setEnabled(active)
+        self.rule_recorded.setEnabled(active)
         if not active:
             self.rule_recorded_at = None
 
@@ -253,16 +260,19 @@ class FilesystemWorkspace(QMainWindow):
         self.rule_recorded_at = None
 
     def selected_temporal_model(self):
-        from tmo.application.temporal_models import TRANSFORMATION, validate_model_spec
-        if self.temporal_model.currentData() != TRANSFORMATION:
+        from tmo.application.temporal_models import TRANSFORMATION, SWAP, validate_model_spec
+        model_id = self.temporal_model.currentData()
+        if model_id not in (TRANSFORMATION, SWAP):
             return None
-        recorded_at = self.rule_recorded_at or self.pipeline.clock.now_utc().isoformat()
+        recorded_at = self.rule_recorded.text().strip() or self.rule_recorded_at or self.pipeline.clock.now_utc().isoformat()
         model = validate_model_spec({
-            "model_id": TRANSFORMATION, "version": "1",
+            "model_id": model_id, "version": "1",
             "rule_reference": self.rule_reference.text().strip(),
             "effective_at_utc": self.rule_effective.text().strip(),
             "rule_recorded_at_utc": recorded_at,
         })
+        if datetime.fromisoformat(model["rule_recorded_at_utc"]) > self.pipeline.clock.now_utc():
+            raise ValueError("La regla no puede registrarse en el futuro")
         self.rule_recorded_at = recorded_at
         return model
 
@@ -279,7 +289,9 @@ class FilesystemWorkspace(QMainWindow):
             if workflow == "PROJECT_AND_SCHEDULE":
                 model = self.selected_temporal_model()
                 if model:
-                    summary += "\nModelo: reflexión horizontal desde " + model["effective_at_utc"] + " · " + model["rule_reference"]
+                    summary += "\nModelo: " + model["model_id"] + " · INFERRED · efectivo " + model["effective_at_utc"] + " · regla " + model["rule_reference"] + " · registrado " + model["rule_recorded_at_utc"]
+                else:
+                    summary += "\nModelo: PRESERVATION_MODEL · conservación de píxeles"
             answer = QMessageBox.question(self, "Confirmar operaciones",
                 summary + "\nURL: " + url + "\nObjetivo: " + local["local_datetime"] +
                 " (" + local["timezone"] + "), UTC " + target.isoformat() +
@@ -631,8 +643,13 @@ class FilesystemWorkspace(QMainWindow):
                         source_location = str(candidate.resolve())
                 except (OSError, ValueError, KeyError):
                     pass
+                model = composition.get("temporal_model", {})
                 self.artifact_metadata.setText(
-                    "Estrategia: " + str(source.get("strategy")) +
+                    "Modelo: " + str((model.get("effective") or {}).get("model_id", "N/D")) +
+                    " | Ejecución: " + str(model.get("execution", "N/D")) +
+                    " | Clasificación: " + str(model.get("classification", "N/D")) +
+                    " | Conocimiento K: " + str(composition.get("known_at_utc", "N/D")) +
+                    "\nEstrategia: " + str(source.get("strategy")) +
                     " | Composición: " + str(composition.get("status", "LEGACY")) +
                     " | Regiones: " + str(len(composition.get("selected_versions", []))) +
                     "\nFuente T0: " + str(source.get("source_observed_at_utc")) +

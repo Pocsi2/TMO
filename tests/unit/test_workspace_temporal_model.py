@@ -75,3 +75,33 @@ class WorkspaceModelTests(unittest.TestCase):
             finally:
                 workspace.timer.stop()
                 workspace.close()
+
+    def test_swap_rule_is_persisted_and_scheduled(self):
+        from tmo.application.temporal_models import SWAP
+        with TemporaryDirectory() as root:
+            pipeline = CapturePipeline(SQLiteEventStore(Path(root)/"db.sqlite3"), root)
+            workspace = FilesystemWorkspace(pipeline)
+            try:
+                now = pipeline.clock.now_utc()
+                target = now + timedelta(days=1)
+                workspace.temporal_model.setCurrentIndex(workspace.temporal_model.findData(SWAP))
+                workspace.rule_reference.setText("fixture:approved-swap")
+                workspace.rule_effective.setText(target.isoformat())
+                workspace.rule_recorded.setText(now.isoformat())
+                cid = workspace.create_request("https://example.org/", target, authorized=True)
+                spec = pipeline.events(cid)[0].payload["temporal_model"]
+                self.assertEqual(spec["model_id"], SWAP)
+                self.assertEqual(spec["rule_recorded_at_utc"], now.isoformat())
+                self.assertEqual(spec["effective_at_utc"], target.isoformat())
+                reopened = CapturePipeline(SQLiteEventStore(Path(root)/"db.sqlite3"), root)
+                self.assertEqual(reopened.registered_job(cid).payload["target_utc"], target.isoformat())
+                self.assertEqual(cid, workspace.create_request("https://example.org/", target, authorized=True))
+                workspace.rule_recorded.setText((target + timedelta(days=1)).isoformat())
+                with self.assertRaises(ValueError):
+                    workspace.selected_temporal_model()
+                workspace.rule_recorded.setText("2027-01-01T12:00:00")
+                with self.assertRaises(ValueError):
+                    workspace.selected_temporal_model()
+            finally:
+                workspace.timer.stop()
+                workspace.close()
