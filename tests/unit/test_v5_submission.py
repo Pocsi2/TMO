@@ -261,3 +261,33 @@ class SubmissionTests(unittest.TestCase):
         self.assertFalse(any(thread.is_alive() for thread in threads))
         self.assertEqual(errors, [])
         self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in self.pipeline.events(cid)), 1)
+
+    def test_concurrent_registration_converges_on_same_job(self):
+        from threading import Barrier, Thread
+        from unittest.mock import patch
+        cid = self.pipeline.submit(self.url, self.target, request_reconstruction=False)
+        with patch.object(self.pipeline, "register_observation", return_value=None):
+            self.pipeline.authorize_observation(cid, operator_confirmed=True)
+        second_clock = TestClock()
+        second_clock.instant = self.clock.instant + timedelta(milliseconds=1)
+        other = CapturePipeline(self.store, self.root, second_clock)
+        barrier = Barrier(2)
+        append = self.store.append
+        errors = []
+        def synchronized(event, *args, **kwargs):
+            if event.event_type == "V5CaptureScheduled":
+                barrier.wait(timeout=5)
+            return append(event, *args, **kwargs)
+        def register(pipeline):
+            try:
+                pipeline.register_observation(cid)
+            except Exception as error:
+                errors.append(error)
+        with patch.object(self.store, "append", side_effect=synchronized):
+            threads = [Thread(target=register, args=(p,)) for p in (self.pipeline, other)]
+            for thread in threads: thread.start()
+            for thread in threads: thread.join(10)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        self.assertEqual(sum(e.event_type == "V5CaptureScheduled" for e in self.pipeline.events(cid)), 1)
+        self.assertIsNotNone(self.pipeline.registered_job(cid))
