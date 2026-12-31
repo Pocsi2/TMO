@@ -834,3 +834,33 @@ class TemporalProjectionTests(unittest.TestCase):
         service.reconcile(cid)
         self.assertEqual(timeline.view(cid)["reconciliation"], "RECONCILED")
         self.assertEqual(timeline.read_version(cid, version)[1], projection)
+
+    def test_verified_browser_media_recovers_after_commit_interruption(self):
+        cid, target = self.submit(60)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        folder = self.pipeline.materialize(cid)
+        original = (folder/"projection/projection.png").read_bytes()
+        self.advance_to_target(target)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        commit = service.commit_observation
+        attempts = []
+        def interrupted(*args):
+            attempts.append(1)
+            if len(attempts) == 1:
+                raise OSError("fixture interruption after media persistence")
+            return commit(*args)
+        with patch.object(service, "commit_observation", side_effect=interrupted):
+            service.dispatch(cid)
+        self.assertEqual(len(attempts), 2)
+        restored = self.reopen()
+        recovered = ObservationService(restored)
+        recovered.dispatch(cid, recover=True)
+        history = restored.events(cid)
+        self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in history), 1)
+        self.assertEqual(sum(e.event_type == "V5ObservationCompleted" for e in history), 1)
+        self.assertEqual((folder/"projection/projection.png").read_bytes(), original)
+        manifest = json.loads((folder/"observation.json").read_text(encoding="utf-8"))
+        self.assertEqual(hashlib.sha256((folder/"observation/observed.png").read_bytes()).hexdigest(),
+                         manifest["sha256"])

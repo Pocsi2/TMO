@@ -1,0 +1,20 @@
+**Esteban evidence review — Gate 12.9.2.2**
+
+**Decision: APPROVED**, limited to the tested lifecycle scope.
+
+The supplied tests and code support that:
+
+- Browser-lock contention records `V5ObservationFailed`.
+- No browser capture occurs when lock acquisition fails.
+- Duplicate claims are not created during the tested contention recovery path.
+- Pending job identity and target survive worker shutdown and reopen.
+- Existing authorization, restart, concurrency, fencing, evidence, missed-window, and reconciliation coverage remains passing.
+
+Limitations:
+
+- Automatic retry after the observation window expires is not established.
+- No real browser capture, public observation, live worker intervention, or external capture evidence is claimed.
+- The shutdown test verifies persistence and absence of a claim, but does not assert successful completion after restart.
+- The evidence is based solely on supplied code and test results; I make no independent execution claim.
+
+This approval does not authorize or establish Gate 12.9.2.3.

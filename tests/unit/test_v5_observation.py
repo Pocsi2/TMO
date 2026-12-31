@@ -255,3 +255,55 @@ class ObservationLifecycleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class BrowserContentionLifecycleTests(unittest.TestCase):
+    def test_contention_records_failure_without_duplicate_capture(self):
+        from unittest.mock import patch
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clock = TestClock()
+            pipeline = CapturePipeline(SQLiteEventStore(root/"tmo.sqlite3"), root, clock)
+            target = clock.now_utc() + timedelta(seconds=60)
+            cid = pipeline.submit("https://example.org/", target, authorize_observation=True,
+                                  request_reconstruction=False)
+            original = pipeline.events(cid)[0].payload.copy()
+            clock.instant = target
+            pipeline.poll_schedule()
+            browser = Mock()
+            factory = Mock(return_value=browser)
+            service = ObservationService(pipeline, factory)
+            with patch("tmo.application.browser_execution.browser_execution_lock") as lock:
+                lock.acquire.return_value = False
+                service.dispatch(cid)
+                service.dispatch(cid, recover=True)
+            factory.assert_called_once()
+            browser.capture.assert_not_called()
+            history = pipeline.events(cid)
+            self.assertEqual(sum(e.event_type == "V5CaptureClaimed" for e in history), 1)
+            self.assertTrue(any(e.event_type == "V5ObservationFailed" for e in history))
+            self.assertFalse(any(e.event_type == "V5ObservationCompleted" for e in history))
+            self.assertEqual(history[0].payload, original)
+
+    def test_worker_shutdown_and_restart_preserve_pending_job(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            clock = TestClock()
+            def reopen():
+                return CapturePipeline(SQLiteEventStore(root/"tmo.sqlite3"), root, clock)
+            pipeline = reopen()
+            target = clock.now_utc() + timedelta(hours=1)
+            cid = pipeline.submit("https://example.org/", target, authorize_observation=True,
+                                  request_reconstruction=False)
+            job = pipeline.registered_job(cid).event_id
+            worker = ObservationWorker(pipeline)
+            worker.start_recovery()
+            worker.poll()
+            worker.close(wait=True)
+            restored = reopen()
+            self.assertEqual(restored.registered_job(cid).event_id, job)
+            self.assertEqual(restored.events(cid)[0].payload["target_utc"], target.isoformat())
+            self.assertFalse(any(e.event_type == "V5CaptureClaimed" for e in restored.events(cid)))
+            worker = ObservationWorker(restored)
+            worker.start_recovery()
+            worker.poll()
+            worker.close(wait=True)
