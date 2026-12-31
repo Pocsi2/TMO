@@ -1,0 +1,10 @@
+BLOCKED
+
+The supplied evidence does not satisfy Gate 12.9.2.5 closure requirements:
+
+- The target execution window has not yet arrived.
+- No factual observation, observed artifact, reconciliation, timestamp, or comparison result exists.
+- Required `observation.json` and `reconciliation/reconciled.json` artifacts are absent.
+- Existing scheduled/reconstructed events and runner process existence do not establish real execution.
+
+Reassess after the target window. If the target is missed, preserve and review the actual recorded failure evidence.
