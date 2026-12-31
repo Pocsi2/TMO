@@ -805,3 +805,32 @@ class TemporalProjectionTests(unittest.TestCase):
         self.pipeline.cancel_observation(cid, operator_confirmed=True)
         self.assertIsNone(self.pipeline.registered_job(cid))
         self.assertEqual(self.pipeline.events(cid)[0].payload["target_utc"], target.isoformat())
+
+    def test_declared_swap_browser_projection_and_observation(self):
+        from tmo.application.temporal_models import SWAP
+        from tmo.application.capture_timeline import CaptureTimeline
+        target = self.clock.now_utc()+timedelta(seconds=120)
+        spec = {"model_id": SWAP, "version": "1", "rule_reference": "fixture:swap",
+                "rule_recorded_at_utc": self.clock.now_utc().isoformat(),
+                "effective_at_utc": (target-timedelta(seconds=60)).isoformat()}
+        cid = self.pipeline.submit(self.url, target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION",
+            temporal_model=spec)
+        job = self.pipeline.registered_job(cid)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        timeline = CaptureTimeline(self.pipeline.store, self.pipeline.folder)
+        view = timeline.view(cid)
+        self.assertEqual(view["observation"], "SCHEDULED")
+        version = view["versions"][0]
+        details = timeline.version_details(cid, version)["composition"]
+        self.assertTrue(all(op["operation"] == "PLACE_REGION" for op in details["temporal_model"]["operations"]))
+        _, projection, _ = timeline.read_version(cid, version)
+        self.assertEqual(self.reopen().registered_job(cid).event_id, job.event_id)
+        self.advance_to_target(target)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        self.assertEqual(timeline.view(cid)["reconciliation"], "RECONCILED")
+        self.assertEqual(timeline.read_version(cid, version)[1], projection)

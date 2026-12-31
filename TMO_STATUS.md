@@ -1,5 +1,9 @@
 # TMO NEXT status
 
+## Phase 12 local candidate
+
+Phase 12 passed within the local evidence scope. Source commit 1595d53d77d35c22f4138bba4ca9fc9d1f37bf97 passed 360 tests and Windows packaged smoke. See docs/PHASE_12_GATE_REGISTER.md and docs/audits/PHASE_12_FINAL_AUDIT.md. Release authorization is pending. External future observation, 4 GB hardware and seven-day endurance remain unverified.
+
 v5 Phase 5 PASS. Independent technical approval and Product Owner release authorization recorded. Windows distribution built locally and packaged smoke PASS.
 
 - [Windows release](docs/next/v5/WINDOWS_RELEASE.md)

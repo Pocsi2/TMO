@@ -1,8 +1,12 @@
 # Temporal Media Oracle (TMO)
 
+## Phase 12 local candidate
+
+The [Phase 12 register](docs/PHASE_12_GATE_REGISTER.md) and [final audit](docs/audits/PHASE_12_FINAL_AUDIT.md) describe the verified local candidate, source commit and limitations. The candidate passed 360 source tests and packaged smoke. Public release authorization remains pending. Historical phase statements below retain their original scope.
+
 TMO is a Windows desktop project for deterministic temporal request projections, factual browser captures, and evidence-based reconciliation.
 
-## Current status
+## Historical status before Phase 12
 
 TMO includes temporal projections, SQLite persistence, factual browser capture, reconciliation, HTTP access resilience and forensic diagnostics. Phase 6.2 has user-supplied final approval. Phase 7 remains blocked pending documented permission for external capture and retention. Offline projection planning is available. See the [phase register](docs/PHASE_GATE_REGISTER.md).
 

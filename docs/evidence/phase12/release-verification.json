@@ -1,0 +1,17 @@
+{
+  "checked_at_utc": "2026-12-31T06:04:20.898068+00:00",
+  "checks": {
+    "source_tree_matches": true,
+    "build_clean": true,
+    "build_commit_unchanged": true,
+    "exe_hash_matches": true,
+    "inventory_hash_matches": true,
+    "all_package_files_match": true,
+    "smoke_pass": true,
+    "build_log_hash_matches": true,
+    "source_unchanged_since_build": true
+  },
+  "mismatched_files": [],
+  "inventory_count": 953,
+  "status": "PASS"
+}

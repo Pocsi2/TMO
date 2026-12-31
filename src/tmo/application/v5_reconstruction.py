@@ -176,6 +176,7 @@ class SnapshotReconstruction:
         from tmo.application.pixel_projection import create_pixel_projection
         from tmo.application.temporal_compositor import CompositionBlocked
         from tmo.application.temporal_models import TemporalModelError
+        self.pipeline.transition(cid, "Rendering")
         try:
             output, composition = create_pixel_projection(self.pipeline.root, cid, operation,
                 request["target_utc"], content, result.captured_at_utc, clock.now_utc(),
@@ -221,6 +222,7 @@ class SnapshotReconstruction:
                 ("composition_manifest.json", json.dumps(composition, sort_keys=True).encode()),
                 ("reconstruction.json", json.dumps(manifest, sort_keys=True).encode())):
             publish_once(safe_path(self.pipeline.root, (folder/name).relative_to(self.pipeline.root)), data)
+        self.pipeline.transition(cid, "Verifying")
         self.verify_published(cid, manifest)
         self.pipeline.complete(cid, manifest)
         return None
@@ -397,6 +399,10 @@ class SnapshotReconstruction:
         if image.exists() and metadata.exists():
             manifest = json.loads(metadata.read_text(encoding="utf-8"))
             self.verify_published(cid, manifest)
+            if self.pipeline.state(cid) == "RESOLVING":
+                self.pipeline.transition(cid, "Rendering")
+            if self.pipeline.state(cid) == "RENDERING":
+                self.pipeline.transition(cid, "Verifying")
             self.pipeline.complete(cid, manifest)
             return True
         if metadata.exists():

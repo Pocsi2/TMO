@@ -99,7 +99,7 @@ class TemporalNavigator(QDialog):
 
     def closeEvent(self, event):
         self.render_timer.stop()
-        super().closeEvent(event)
+        event.accept()
 
     def render_visible_version(self):
         if self.isVisible():

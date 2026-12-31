@@ -241,5 +241,50 @@ class ReconstructionTests(unittest.TestCase):
         self.service.verify_published(cid, manifest)
 
 
+    def test_completion_requires_verified_published_artifact(self):
+        cid = self.submit()
+        self.start(cid)
+        with self.assertRaises(ValueError):
+            self.pipeline.complete(cid, {})
+        self.pipeline.transition(cid, "Rendering")
+        self.pipeline.transition(cid, "Verifying")
+        with self.assertRaises((ValueError, KeyError, OSError)):
+            self.pipeline.complete(cid, {})
+        self.assertFalse(any(e.event_type == "V5ArtifactVerified" for e in self.pipeline.events(cid)))
+
+    def test_legacy_carry_forward_requires_identical_source_bytes(self):
+        from uuid import uuid4
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=True,
+                                   projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        self.start(cid)
+        operation = str(uuid4())
+        self.service.source_event(cid, "SourceStarted", {
+            "source_operation_id": operation, "authorized": True, "url": self.url,
+            "target_utc": self.target.isoformat(), "strategy": "CARRY_FORWARD_LAST_OBSERVATION",
+            "generation": 1, "attempt": 1})
+        captured = self.pipeline.clock.now_utc().isoformat()
+        content = self.png.read_bytes()
+        completed = self.service.source_event(cid, "SourceCompleted", {
+            "source_operation_id": operation, "captured_at_utc": captured,
+            "sha256": self.digest, "resources": []})
+        source = {"source_operation_id": operation, "source_observed_at_utc": captured,
+                  "sha256": self.digest, "path": "projection/source.png",
+                  "strategy": "CARRY_FORWARD_LAST_OBSERVATION", "resolved_resources": []}
+        self.service.source_event(cid, "InputsResolved", {"source": source,
+            "target_utc": self.target.isoformat()}, cause=completed)
+        folder = self.service.folder(cid)/"projection"
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder/"source.png").write_bytes(content)
+        (folder/"projection.png").write_bytes(content)
+        manifest = {"capture_id": cid, "generation": 1, "attempt": 1, "url": self.url,
+            "target_utc": self.target.isoformat(), "filename": "projection/projection.png",
+            "path": "projection/projection.png", "source": source, "sha256": self.digest,
+            "byte_size": len(content), "width": 12, "height": 8}
+        request = self.service.request(cid)
+        self.service.verify_carry_forward(cid, manifest, request)
+        (folder/"projection.png").write_bytes(content + b"corrupt")
+        with self.assertRaises(ValueError):
+            self.service.verify_carry_forward(cid, manifest, request)
+
 if __name__ == "__main__":
     unittest.main()

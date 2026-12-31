@@ -47,3 +47,6 @@ Test explicit cancellation independently. Preserve legacy replay and run
 regression tests before review.
 
 Phase A design review: Rodrigo APPROVED with conditions, Esteban APPROVED with conditions. Rule provenance must include recorded time at or before K. Bind specification to request and replay. Verify transformed pixels during reconciliation. AI review only.
+## Phase 12 model contract
+
+DECLARED_REGION_SWAP_MODEL version 1 accepts a rule reference, recording time and effective UTC instant. At or after the effective instant it exchanges two equal adjacent unmasked regions, horizontally or vertically. Before the instant it preserves their positions. The production source path currently extracts vertical strips. Rule references and recording times are supplied by the caller. Unsupported geometry blocks execution. The output records source versions and placement operations. This model represents an authored change and makes no factual claim about future web content.
