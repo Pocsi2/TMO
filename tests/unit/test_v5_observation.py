@@ -185,20 +185,19 @@ class ObservationLifecycleTests(unittest.TestCase):
         self.assertIsNotNone(service.latest(cid, "V5ObservationCompleted"))
         self.assertIsNone(service.latest(cid, "V5ObservationUncertain", "V5ObservationFailed"))
 
-    def test_crash_between_fence_and_claim_closes_uncertain(self):
+    def test_claim_pair_rolls_back_before_browser_on_storage_failure(self):
         from unittest.mock import patch
         cid = self.create_due(True)
-        original = self.pipeline.store.append
-        def fail(event, *args, **kwargs):
-            if event.event_type == "V5CaptureClaimed":
+        original = self.pipeline.store._append_one
+        def fail(connection, write, recorded_at):
+            if write.envelope.event_type == "V5CaptureClaimed":
                 raise OSError("interrupted")
-            return original(event, *args, **kwargs)
-        with patch.object(self.pipeline.store, "append", side_effect=fail):
+            return original(connection, write, recorded_at)
+        with patch.object(self.pipeline.store, "_append_one", side_effect=fail):
             with self.assertRaises(OSError):
                 self.service.dispatch(cid)
-        self.service.dispatch(cid, recover=True)
-        self.assertEqual(self.service.fence.inspect(cid)["state"], "UNCERTAIN")
-        self.assertIsNotNone(self.service.latest(cid, "V5ObservationUncertain"))
+        self.assertEqual(self.service.fence.inspect(cid)["state"], "UNCLAIMED")
+        self.assertIsNone(self.service.latest(cid, "V5CaptureClaimed"))
         self.factory.assert_not_called()
         self.assertTrue(any(e.envelope.event_type == "AccessAttemptReleased"
                             for e in self.pipeline.store.list_events()))
