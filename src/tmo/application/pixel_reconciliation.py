@@ -102,14 +102,16 @@ def compare_versions(root, cid, projected, factual, projected_ids, observed_ids,
         expected_hash = r.pixel_sha256
         if op:
             if (op["region_id"] != r.region_id or op["source_pixel_sha256"] != r.pixel_sha256
-                    or [op["x"], op["y"]] != [r.x, r.y] or op["operation"] not in ("REUSE", "REFLECT_X")):
+                    or op["operation"] not in ("REUSE", "REFLECT_X", "PLACE_REGION")
+                    or (op["operation"] != "PLACE_REGION" and [op["x"], op["y"]] != [r.x, r.y])):
                 raise ValueError("Model region binding mismatch")
             if op["operation"] == "REFLECT_X":
                 if r.mask_path:
                     raise ValueError("Masked reflection unsupported")
                 expected_hash = pixel_digest(load_region(root, r).mirrored(True, False))
-        if (r.parent_image_id != cid + ":scene" or r.x+r.width > a.width() or r.y+r.height > a.height()
-                or pixel_digest(a.copy(r.x, r.y, r.width, r.height)) != expected_hash):
+        px, py = (op["x"], op["y"]) if op.get("operation") == "PLACE_REGION" else (r.x, r.y)
+        if (r.parent_image_id != cid + ":scene" or min(px, py) < 0 or px+r.width > a.width() or py+r.height > a.height()
+                or pixel_digest(a.copy(px, py, r.width, r.height)) != expected_hash):
             raise ValueError("Projected region provenance mismatch")
     result = {"schema": SCHEMA, "projected_versions": list(projected_ids),
               "observed_versions": list(observed_ids), "observation_id": observation_id,

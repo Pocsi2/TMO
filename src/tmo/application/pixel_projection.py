@@ -36,6 +36,8 @@ def describe_pixel_artifacts(evidence, source, projection, local_target):
             source_image.size() == projection_image.size() and source_pixels == projection_pixels})
     if any(op["operation"] == "REFLECT_X" for op in evidence.get("temporal_model", {}).get("operations", [])):
         evidence["composition_rules"].append("REFLECT_X_AT_AUTHORED_EFFECTIVE_TIME")
+    if any(op["operation"] == "PLACE_REGION" for op in evidence.get("temporal_model", {}).get("operations", [])):
+        evidence["composition_rules"].append("SWAP_REGIONS_AT_AUTHORED_EFFECTIVE_TIME")
 
 
 def render_pixel_versions(root, version_ids, region_ids, target, known_at, size, legacy=False,
@@ -58,13 +60,14 @@ def render_pixel_versions(root, version_ids, region_ids, target, known_at, size,
     for version in resolution.selected:
         region = version.region
         from tmo.infrastructure.v5_snapshots import safe_path
+        op = operations.get(region.region_id, {})
         layers.append(Layer(region.region_id, safe_path(root, region.artifact_path),
-                            region.artifact_sha256, region.x, region.y,
+                            region.artifact_sha256, op.get("x", region.x), op.get("y", region.y),
                             datetime.fromisoformat(region.observed_at_utc),
                             mask_path=safe_path(root, region.mask_path) if region.mask_path else None,
                             mask_sha256=region.mask_sha256, blend="SOURCE_OVER" if region.mask_path else "SOURCE",
                             flip_x=operations.get(region.region_id, {}).get("operation") == "REFLECT_X"))
-    transformed = any(op["operation"] == "REFLECT_X" for op in operations.values())
+    transformed = any(op["operation"] != "REUSE" for op in operations.values())
     if transformed:
         output, raster = compose(layers, size, resolution.target_utc,
                                  assumption="SOURCE_PIXELS_TRANSFORMED_BY_EXPLICIT_RULE")

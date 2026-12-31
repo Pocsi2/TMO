@@ -344,7 +344,7 @@ class CapturePipeline:
             raise ValueError("Reconstruction was not requested")
         allowed = {"REQUESTED": {"Resolving"}, "RETRY_WAIT": {"Resolving"},
                    "RESOLVING": {"Blocked", "Failed", "RetryScheduled", "Rendering"},
-                   "RENDERING": {"Verifying", "Failed", "RetryScheduled"},
+                   "RENDERING": {"Verifying", "Blocked", "Failed", "RetryScheduled"},
                    "VERIFYING": {"Failed", "RetryScheduled"}}
         if kind not in allowed.get(self.state(cid), set()):
             raise ValueError("Invalid reconstruction transition")
@@ -389,9 +389,10 @@ class CapturePipeline:
         self.materialize(cid)
 
     def complete(self, cid, manifest):
-        if self.state(cid) not in {"VERIFYING", "RENDERING", "RESOLVING"}:
-            raise ValueError("No active reconstruction claim")
-        events = self.events(cid)
+        if self.state(cid) != "VERIFYING":
+            raise ValueError("Reconstruction must be verifying before completion")
+        from tmo.application.v5_reconstruction import SnapshotReconstruction
+        SnapshotReconstruction(self).verify_published(cid, manifest)
         generation = self.generation(cid)
         previous = self.job_events(cid)[-1].event_id
         writes = []
