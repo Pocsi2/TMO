@@ -110,21 +110,27 @@ class CapturePipeline:
         self.materialize(cid)
         return cid
 
-    def observation_authorized(self, cid):
-        events = self.events(cid)
+    @staticmethod
+    def _authorized_history(events):
         return bool(events and not any(e.event_type == "V5ObservationCancelled" for e in events) and
                     (events[0].payload.get("observation_authorized", False) or
                      any(e.event_type == "V5ObservationAuthorized" for e in events)))
 
-    def registered_job(self, cid):
-        """The scheduler consumes durable registration events, one per capture."""
-        events = self.events(cid)
-        if not events or not self.observation_authorized(cid):
+    @classmethod
+    def _registered_history(cls, events):
+        if not cls._authorized_history(events):
             return None
         consent_index = max((i for i, e in enumerate(events) if e.event_type == "V5ObservationAuthorized"),
                             default=0 if events[0].payload.get("observation_authorized") else len(events))
         return next((e for e in reversed(events[consent_index+1:]) if e.event_type == "V5CaptureScheduled"
                      and e.payload.get("target_utc") == events[0].payload["target_utc"]), None)
+
+    def observation_authorized(self, cid):
+        return self._authorized_history(self.events(cid))
+
+    def registered_job(self, cid):
+        """The scheduler consumes durable registration events, one per capture."""
+        return self._registered_history(self.events(cid))
 
     def register_observation(self, cid):
         with self.metadata_lock:
@@ -450,9 +456,7 @@ class CapturePipeline:
             history = histories[cid]
             if any(e.event_type == "V5ObservationCancelled" for e in history):
                 continue
-            authorized = (requested.payload.get("observation_authorized", False) or
-                          any(e.event_type == "V5ObservationAuthorized" for e in history))
-            if not authorized:
+            if not self._authorized_history(history):
                 if (self.clock.now_utc() >= datetime.fromisoformat(requested.payload["target_utc"])
                         and not any(e.event_type == "V5ObservationAuthorizationExpired" for e in history)):
                     event = EventEnvelope(uuid4(), "V5ObservationAuthorizationExpired", cid, 1,
@@ -461,13 +465,7 @@ class CapturePipeline:
                     self.store.append(event)
                     self.materialize(cid)
                 continue
-            consent_index = max((i for i, e in enumerate(history)
-                                 if e.event_type == "V5ObservationAuthorized"),
-                                default=0 if requested.payload.get("observation_authorized") else len(history))
-            registered = any(e.event_type == "V5CaptureScheduled" and
-                             e.payload.get("target_utc") == requested.payload["target_utc"]
-                             for e in history[consent_index+1:])
-            if not registered:
+            if not self._registered_history(history):
                 if not any(e.event_type == "V5ObservationSchedulingFailed" for e in history):
                     try:
                         self.register_observation(cid)
