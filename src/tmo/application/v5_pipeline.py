@@ -490,5 +490,15 @@ class CapturePipeline:
             event = EventEnvelope(uuid4(), kind, cid, 1, decision.checked_at_utc,
                                   {"target_utc": p["target_utc"]}, cid,
                                   requested.event_id, "v5:schedule:"+kind)
-            self.store.append(event)
+            try:
+                self.store.append(event)
+            except IdempotencyConflict:
+                # Another poller may have committed the same decision at a
+                # different physical instant. Never accept a conflicting target.
+                committed = next((e for e in self.events(cid)
+                                  if e.idempotency_key == event.idempotency_key), None)
+                if (committed is None or committed.event_type != kind or
+                        committed.payload.get("target_utc") != p["target_utc"] or
+                        committed.causation_id != requested.event_id):
+                    raise
             self.materialize(cid)
