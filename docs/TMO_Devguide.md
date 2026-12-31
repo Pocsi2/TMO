@@ -500,3 +500,56 @@ Capture Workspace exposes existing storage paths, verification and filesystem ac
 ## Reconstruction intent
 
 Capture Workspace explicitly selects projection plus future observation or future observation only. Confirm the operations before submission. Drafts remain unscheduled. See docs/next/v5/reconstruction-intent/REPORT.md.
+
+## Pixel temporal composition — current execution contract
+
+Use the pixel pipeline for new projection requests. Chromium supplies the authorized source image. The production pipeline extracts and persists pixel regions, resolves observed versions for the target and knowledge cutoff, and renders through the existing compositor. Preserve the original source and projection separately. A carried-forward frame may be pixel-identical to the source. Neither hash equality nor inequality proves composition.
+
+The scheduler remains independent. Read-only navigation retrieves verified persisted artifacts without capturing. Reconciliation compares the factual observation and projection and preserves both originals. Pixel regions do not recover original browser layers or predict future content.
+
+Phase evidence and limitations are recorded in docs/audits/PIXEL_COMPOSITION_GATE_8.md. Progression requires the applicable independent review and Product Owner approval.
+
+### Phase 8 closure
+
+Product Owner explicitly approved Gate 8 in the conversation. Phase 8 is
+CLOSED for the controlled test scope documented in
+docs/audits/PIXEL_COMPOSITION_GATE_8.md. Independent technical review was
+APPROVED and regression passed 341/341. Public-site validation and packaged
+Windows executable validation remain outside the verified scope.
+
+## Consulta arquitectónica temporal
+
+Para revisiones del contrato temporal, consultar
+[la alberca de conocimiento](consultants/TEMPORAL_MEDIA_KNOWLEDGE_POOL.md) y
+[el rol del consultor](consultants/ROLE_TEMPORAL_MEDIA_CONSULTANT.md).
+El consultor orienta a Esteban con fuentes y pruebas. La revisión independiente
+y las autorizaciones de avance siguen el gobierno de este Harness.
+
+
+## Temporal resolution integration evidence
+
+See [local integration evidence](audits/TEMPORAL_INTEGRATION_EVIDENCE.md) and the [independent review](audits/RODRIGO_TEMPORAL_INTEGRATION_REVIEW.md). Recorded KNOWN, INFERRED and UNKNOWN region decisions are visible in the read-only navigator. External capture and native visual acceptance remain separate.
+
+
+## Native and physical validation
+
+See [native and timing evidence](audits/NATIVE_TIMING_VALIDATION.md). Local native Qt and a single physical-clock capture were verified. Independent review of this evidence remains pending.
+
+
+## Esteban native review scope
+
+Use [Esteban's native review role](roles/ESTEBAN_NATIVE_TEMPORAL_REVIEWER.md) for Windows, physical timing and packaged-build evidence. Record independent scope and limitations before gate progression.
+
+
+## Temporal model execution correction
+
+See [model contract](TEMPORAL_MODEL_EXECUTION_CONTRACT.md) and [phase evidence](audits/TEMPORAL_MODEL_CORRECTION_GATE.md). Export is read-only with respect to observation lifecycle. Explicit model execution and preservation are recorded separately.
+
+## Workspace model selection
+
+Choose the explicit reflection model only when a rule reference and an
+offset-aware effective instant are available. The default preserves observed
+pixels. Reflection is a deterministic authored transformation. It does not
+forecast website content. Observation scheduling remains independent.
+
+Workspace technical review: APPROVED for scoped integration. See docs/audits/WORKSPACE_MODEL_SELECTION.md. Native visual acceptance remains NOT_RUN.

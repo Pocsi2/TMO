@@ -1,0 +1,148 @@
+"""Production pixel projection: extract, resolve, render and replay verified regions."""
+from datetime import datetime
+import hashlib
+
+from tmo.application.pixel_decomposition import (
+    decode, extract_regions, pixel_digest, split_horizontal,
+)
+from tmo.application.pixel_temporal_resolver import (
+    persist_version, read_version, resolve_versions, STRATEGY,
+)
+from tmo.application.temporal_compositor import CompositionBlocked, Layer, compose
+from tmo.domain.pixel_versions import PixelRegionVersion
+from tmo.application.temporal_models import execute_temporal_model, validate_model_spec
+
+PIXEL_RENDERER = "pixel-temporal/1"
+
+
+def describe_pixel_artifacts(evidence, source, projection, local_target):
+    """Describe actual encoded files and normalized pixels, including equality."""
+    source_image, projection_image = decode(source), decode(projection)
+    source_pixels = pixel_digest(source_image)
+    projection_pixels = pixel_digest(projection_image)
+    timezone_name = "UTC"
+    if local_target:
+        timezone_name = local_target.get("timezone") or datetime.fromisoformat(
+            local_target["local_datetime"]).tzname()
+    evidence.update(
+        temporal_coordinates={"source_observed_at_utc": evidence["source_observed_at_utc"],
+            "target_utc": evidence["target_utc"], "target_local": local_target,
+            "source_timezone": "UTC", "target_timezone": timezone_name},
+        composition_rules=["SELECT_LATEST_VALID_OBSERVED_VERSION", "CARRY_FORWARD_OPEN_INTERVAL",
+                           "PAINT_BY_LAYER_ORDER", "REPLACE_UNMASKED_REGIONS"],
+        source_pixel_sha256=source_pixels, projection_pixel_sha256=projection_pixels,
+        source_byte_size=len(source), projection_byte_size=len(projection),
+        pixel_comparison={"method": "QT_RGBA8888_SHA256", "equal":
+            source_image.size() == projection_image.size() and source_pixels == projection_pixels})
+    if any(op["operation"] == "REFLECT_X" for op in evidence.get("temporal_model", {}).get("operations", [])):
+        evidence["composition_rules"].append("REFLECT_X_AT_AUTHORED_EFFECTIVE_TIME")
+
+
+def render_pixel_versions(root, version_ids, region_ids, target, known_at, size, legacy=False,
+                          model_spec=None, include_model=True):
+    versions = tuple(read_version(root, vid) for vid in version_ids)
+    resolution = resolve_versions(versions, target, known_at, region_ids)
+    if resolution.status != "RESOLVED":
+        raise CompositionBlocked("Unknown pixel regions: " + str(resolution.decisions))
+    model = execute_temporal_model(model_spec, resolution) if include_model else None
+    operations = {op["region_id"]: op for op in model["operations"]} if model else {}
+    for version in resolution.selected:
+        if operations.get(version.region.region_id, {}).get("operation") == "REFLECT_X":
+            from tmo.application.pixel_decomposition import load_region
+            from tmo.application.temporal_models import TemporalModelError
+            from PySide6.QtGui import QImage
+            image = load_region(root, version.region).convertToFormat(QImage.Format_RGBA8888)
+            if version.region.mask_path or any(alpha != 255 for alpha in image.constBits().cast("B")[3::4]):
+                raise TemporalModelError("REJECTED", "Reflection requires opaque unmasked regions")
+    layers = []
+    for version in resolution.selected:
+        region = version.region
+        from tmo.infrastructure.v5_snapshots import safe_path
+        layers.append(Layer(region.region_id, safe_path(root, region.artifact_path),
+                            region.artifact_sha256, region.x, region.y,
+                            datetime.fromisoformat(region.observed_at_utc),
+                            mask_path=safe_path(root, region.mask_path) if region.mask_path else None,
+                            mask_sha256=region.mask_sha256, blend="SOURCE_OVER" if region.mask_path else "SOURCE",
+                            flip_x=operations.get(region.region_id, {}).get("operation") == "REFLECT_X"))
+    transformed = any(op["operation"] == "REFLECT_X" for op in operations.values())
+    if transformed:
+        output, raster = compose(layers, size, resolution.target_utc,
+                                 assumption="SOURCE_PIXELS_TRANSFORMED_BY_EXPLICIT_RULE")
+    else:
+        output, raster = compose(layers, size, resolution.target_utc)
+    evidence = {"renderer_version": PIXEL_RENDERER, "compositor_version": raster["renderer_version"],
+        "strategy": STRATEGY, "assumption": raster["assumption"], "target_utc": resolution.target_utc.isoformat(),
+        "known_at_utc": resolution.known_at_utc.isoformat(), "dimensions": list(size),
+        "version_ids": list(version_ids), "region_ids": list(region_ids),
+        "selected_versions": [v.version_id for v in resolution.selected],
+        "decisions": [vars(d) for d in resolution.decisions],
+        "regions": [v.document() for v in versions], "raster": raster,
+        "projection_sha256": hashlib.sha256(output).hexdigest(), "status": "MATERIALIZED"}
+    if model:
+        model["output_sha256"] = evidence["projection_sha256"]
+        evidence["temporal_model"] = model
+    if legacy:
+        evidence["decisions"] = [{k: d[k] for k in ("region_id", "version_id", "status", "reason")}
+                                 for d in evidence["decisions"]]
+    else:
+        evidence["temporal_rule_version"] = resolution.rule_version
+        # JSON-native values ensure equality after manifest persistence.
+        evidence["decisions"] = [{**d, "candidates": [list(c) for c in d["candidates"]]}
+                                 for d in evidence["decisions"]]
+    return output, evidence
+
+
+def create_pixel_projection(root, cid, operation, target, source, observed_at, known_at, model_spec=None):
+    if known_at >= datetime.fromisoformat(target) or observed_at > known_at:
+        raise CompositionBlocked("Projection knowledge must precede the target")
+    image = decode(source)
+    source_sha = hashlib.sha256(source).hexdigest()
+    regions = extract_regions(root, cid + ":scene", source, observed_at,
+                              split_horizontal(image.width(), image.height()), source_sha)
+    versions = [PixelRegionVersion.create(r, observed_at, None, known_at,
+                "OBSERVED_SOURCE_CARRY_FORWARD") for r in regions]
+    for version in versions:
+        persist_version(root, version)
+    output, evidence = render_pixel_versions(root, [v.version_id for v in versions],
+        [r.region_id for r in regions], datetime.fromisoformat(target), known_at,
+        (image.width(), image.height()), model_spec=model_spec)
+    evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
+                    source_operation_id=operation, source_sha256=source_sha,
+                    source_observed_at_utc=observed_at.isoformat())
+    return output, evidence
+
+
+def replay_pixel_projection(root, cid, operation, target, source, observed_at, saved, model_spec=None):
+    source_sha = hashlib.sha256(source).hexdigest()
+    if (saved.get("manifest_schema") != "pixel-composition/1" or saved.get("capture_id") != cid
+            or saved.get("source_operation_id") != operation or saved.get("source_sha256") != source_sha
+            or saved.get("source_observed_at_utc") != observed_at
+            or saved.get("target_utc") != target):
+        raise ValueError("Pixel composition source binding mismatch")
+    if "temporal_model" in saved and saved["temporal_model"].get("requested") != validate_model_spec(model_spec):
+        raise ValueError("Temporal model request binding mismatch")
+    if model_spec is not None and "temporal_model" not in saved:
+        raise ValueError("Missing temporal model evidence")
+    image = decode(source)
+    versions = [read_version(root, vid) for vid in saved["version_ids"]]
+    specs = split_horizontal(image.width(), image.height())
+    if len(versions) != len(specs):
+        raise ValueError("Pixel region count mismatch")
+    for version, spec in zip(versions, specs):
+        r = version.region
+        if (r.parent_image_id != cid + ":scene" or (r.x, r.y, r.width, r.height, r.layer_order)
+                != (spec.x, spec.y, spec.width, spec.height, spec.layer_order)
+                or r.observed_at_utc != observed_at
+                or r.provenance != "RECTANGULAR_CROP_OF_SHA256:" + source_sha
+                or r.pixel_sha256 != pixel_digest(image.copy(r.x, r.y, r.width, r.height))
+                or version.valid_from_utc != observed_at or version.valid_until_utc is not None
+                or version.validity_provenance != "OBSERVED_SOURCE_CARRY_FORWARD"):
+            raise ValueError("Pixel region provenance mismatch")
+    output, evidence = render_pixel_versions(root, saved["version_ids"], [v.region.region_id for v in versions],
+        datetime.fromisoformat(target), datetime.fromisoformat(saved["known_at_utc"]),
+        (image.width(), image.height()), legacy="temporal_rule_version" not in saved,
+        model_spec=model_spec, include_model="temporal_model" in saved)
+    evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
+                    source_operation_id=operation, source_sha256=source_sha,
+                    source_observed_at_utc=observed_at)
+    return output, evidence

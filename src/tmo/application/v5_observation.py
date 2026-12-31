@@ -377,7 +377,8 @@ class ObservationService:
                 layout_hash = (resolved.payload.get("composition", {}).get("layout_sha256") if resolved else None)
                 projected_layout = load_inventory(self.pipeline.root, cid, layout_hash, reconstruction.payload["source"]["sha256"])
                 observed_layout = load_inventory(self.pipeline.root, cid, observed.payload.get("inventory_layout_sha256"), observed.payload["sha256"])
-                pixels, difference = compare_pixels(original, factual)
+                pixel_projection = reconstruction.payload.get("renderer_version") == "pixel-temporal/1"
+                pixels, difference = compare_pixels(original, factual, stable_encoding=pixel_projection)
                 faithful = layout_matches_image(self.pipeline.root, observed_layout, factual)
                 resources = compare_resources(projected_layout, observed_layout if faithful else None)
                 if observed_layout and not faithful:
@@ -388,6 +389,28 @@ class ObservationService:
                     rendering = {"status": "COMPARED", "differences": {
                         k: {"projected": projected_layout.get(k), "observed": observed_layout.get(k)}
                         for k in keys if projected_layout.get(k) != observed_layout.get(k)}}
+                if pixel_projection:
+                    from tmo.application.pixel_reconciliation import observed_versions, compare_versions
+                    if not resolved:
+                        raise ValueError("Missing pixel composition event")
+                    composition = resolved.payload["composition"]
+                    observed_ids = observed_versions(self.pipeline.root, cid, factual,
+                        datetime.fromisoformat(observed.payload["captured_at_utc"]),
+                        observed.occurred_at_utc, observed.payload["observation_id"])
+                    region_comparison = compare_versions(self.pipeline.root, cid, original, factual,
+                        composition["selected_versions"], observed_ids, observed.payload["captured_at_utc"],
+                        observed.payload["observation_id"], composition.get("temporal_model"))
+                    manifest["pixel_region_comparison"] = region_comparison
+                    projected_view = reconstruction.payload["source"].get("viewport")
+                    observed_view = [observed.payload.get("viewport_width"), observed.payload.get("viewport_height")]
+                    rendering = {"status": "COMPARED", "differences": {}}
+                    for key, left, right in (
+                        ("viewport", projected_view, observed_view),
+                        ("size", region_comparison["projected_dimensions"], region_comparison["observed_dimensions"]),
+                        ("browser_version", reconstruction.payload["source"].get("browser_version"),
+                         observed.payload.get("browser_version"))):
+                        if left is not None and right is not None and left != right:
+                            rendering["differences"][key] = {"projected": left, "observed": right}
                 manifest.update(comparison_schema="temporal-reconciliation/1", pixel_details=pixels,
                     resource_comparison=resources, rendering_comparison=rendering,
                     output_policy="OBSERVED_IMAGE_VERBATIM", difference_artifact=None)
@@ -405,8 +428,8 @@ class ObservationService:
                         raise ValueError("Reconciliation manifest conflict")
                 if new_projection:
                     for field in ("comparison_schema", "pixel_details", "resource_comparison", "rendering_comparison",
-                                  "output_policy", "difference_artifact"):
-                        if saved.get(field) != manifest[field]:
+                                  "output_policy", "difference_artifact", "pixel_region_comparison"):
+                        if saved.get(field) != manifest.get(field):
                             raise ValueError("Reconciliation comparison conflict")
                     if difference is not None and read_bounded(safe_path(self.pipeline.root,
                             (folder/"reconciliation/difference.png").relative_to(self.pipeline.root))) != difference:
@@ -465,6 +488,26 @@ class ObservationService:
             if diff["path"] != "reconciliation/difference.png":
                 raise ValueError("Invalid difference artifact path")
             check(diff["path"], diff["sha256"], (diff["width"], diff["height"]))
+        if projection.get("renderer_version") == "pixel-temporal/1":
+            from tmo.application.pixel_reconciliation import compare_versions
+            from tmo.application.temporal_comparison import compare_pixels
+            resolved = self.latest(cid, "V5ReconstructionInputsResolved")
+            comparison = manifest.get("pixel_region_comparison")
+            if not resolved or not comparison or comparison.get("projected_versions") != resolved.payload["composition"]["selected_versions"]:
+                raise ValueError("Pixel reconciliation version binding mismatch")
+            projected = read_bounded(safe_path(folder, projection["filename"]))
+            factual = read_bounded(safe_path(folder, observation["filename"]))
+            recomputed = compare_versions(self.pipeline.root, cid, projected, factual,
+                comparison["projected_versions"], comparison["observed_versions"],
+                observation["captured_at_utc"], observation["observation_id"],
+                resolved.payload["composition"].get("temporal_model"))
+            pixels, difference = compare_pixels(projected, factual, stable_encoding=True)
+            if recomputed != comparison or pixels != manifest.get("pixel_details"):
+                raise ValueError("Pixel reconciliation replay mismatch")
+            if difference is None and diff:
+                raise ValueError("Unexpected pixel difference artifact")
+            if difference is not None and (not diff or read_bounded(safe_path(folder, diff["path"])) != difference):
+                raise ValueError("Pixel difference replay mismatch")
 
 
 class ObservationWorker:

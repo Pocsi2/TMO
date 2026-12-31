@@ -29,8 +29,12 @@ class CapturePipeline:
         from tmo.infrastructure.v5_snapshots import safe_path
         return safe_path(self.root, Path("captures") / requested_at.strftime("%Y/%m/%d") / str(capture_id))
 
-    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None, local_target=None, capture_mode=None, extended_height=2400):
+    def submit(self, url, target, capture_id=None, *, authorize_observation=False, request_reconstruction=True, draft=False, projection_strategy=None, local_target=None, capture_mode=None, extended_height=2400, temporal_model=None):
         from tmo.application.vertical_capture import validate_mode
+        from tmo.application.temporal_models import validate_model_spec
+        model = validate_model_spec(temporal_model) if temporal_model is not None else None
+        if model is not None and not (request_reconstruction and projection_strategy):
+            raise ValueError("A temporal model requires a projection strategy")
         validate_mode(capture_mode or "VIEWPORT", extended_height)
         if capture_mode and not request_reconstruction:
             raise ValueError("A projection capture mode requires a projection request")
@@ -53,7 +57,8 @@ class CapturePipeline:
                     or p.get("request_reconstruction", True) != request_reconstruction
                     or p.get("draft", False) != draft or p.get("projection_strategy") != projection_strategy
                     or p.get("capture_mode", "VIEWPORT") != (capture_mode or "VIEWPORT")
-                    or p.get("extended_height", 2400) != extended_height):
+                    or p.get("extended_height", 2400) != extended_height
+                    or p.get("temporal_model") != model):
                 raise IdempotencyConflict("Capture identity already belongs to a different request")
             if authorize_observation and not self.registered_job(cid):
                 self.register_observation(cid)
@@ -77,6 +82,8 @@ class CapturePipeline:
             ("TARGET_SPECIFIC_SNAPSHOT" if request_reconstruction else "OBSERVE_AT_TARGET"))
         if capture_mode:
             payload.update(capture_mode=capture_mode, extended_height=extended_height)
+        if model is not None:
+            payload["temporal_model"] = model
         if local_target:
             payload["local_target"] = local_target
         if projection_strategy:
@@ -97,7 +104,7 @@ class CapturePipeline:
         except IdempotencyConflict:
             return self.submit(url, target, cid, authorize_observation=authorize_observation,
                                request_reconstruction=request_reconstruction, draft=draft, projection_strategy=projection_strategy, local_target=local_target,
-                               capture_mode=capture_mode, extended_height=extended_height)
+                               capture_mode=capture_mode, extended_height=extended_height, temporal_model=model)
         if authorize_observation:
             self.register_observation(cid)
         self.materialize(cid)
@@ -200,7 +207,7 @@ class CapturePipeline:
             self.store.append(event)
             self.materialize(cid)
 
-    def matching_submission(self, url, target, reconstruction, projection_strategy=None, capture_mode=None, extended_height=2400):
+    def matching_submission(self, url, target, reconstruction, projection_strategy=None, capture_mode=None, extended_height=2400, temporal_model=None):
         utc = require_aware_utc(target, "target").isoformat()
         for e in reversed(self.events()):
             if e.event_type != "V5CaptureRequested":
@@ -209,6 +216,7 @@ class CapturePipeline:
             if (p["url"] == url and p["target_utc"] == utc
                     and p.get("request_reconstruction", True) == reconstruction
                     and p.get("projection_strategy") == projection_strategy
+                    and p.get("temporal_model") == temporal_model
                     and p.get("capture_mode", "VIEWPORT") == (capture_mode or "VIEWPORT")
                     and p.get("extended_height", 2400) == extended_height
                     and self.observation_authorized(e.aggregate_id)

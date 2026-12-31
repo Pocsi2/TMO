@@ -132,11 +132,6 @@ class SnapshotReconstruction:
                         "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
                         "strategy": request["projection_strategy"], "authorized": True})
                 browser = service.browser(cid, request)
-                from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
-                adapter = BrowserLayerAdapter(self.pipeline.root, cid, request["target_utc"], {
-                    "source_operation_id": operation, "source_url": request["url"],
-                    "target_local": request.get("local_target"), "capture_mode": request.get("capture_mode", "VIEWPORT")})
-                browser.composition_adapter = adapter
                 browser.resource_observer = resource
                 browser.capture_mode = request.get("capture_mode", "VIEWPORT")
                 browser.extended_height = request.get("extended_height", 2400)
@@ -167,33 +162,28 @@ class SnapshotReconstruction:
         completed = self.source_event(cid, "SourceCompleted", {"source_operation_id": operation,
             "captured_at_utc": result.captured_at_utc.isoformat(), "sha256": result.sha256,
             "resources": resources, "resource_overflow": overflow[0],
-            "composition_layout_sha256": adapter.layout_sha256})
+            "composition_layout_sha256": None})
         if not self.pipeline.observation_authorized(cid):
             return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
         if result.captured_at_utc >= target:
             return BlockedReason("Source screenshot completed at or after the target",
                                  "PROJECTION_SOURCE_AFTER_TARGET")
-        failed = [r for r in resources if r["failed"] and r.get("importance") == "CRITICAL"]
-        if failed or overflow[0]:
-            missing = tuple(r["url"] for r in failed[:32])
-            return BlockedReason("Mandatory visual resources failed or the resource limit was exceeded",
-                                 "MANDATORY_RESOURCE_UNAVAILABLE", missing)
         content = read_bounded(result.media_path)
         dimensions = inspect_png(content)
         digest = hashlib.sha256(content).hexdigest()
         if digest != result.sha256 or dimensions != (result.image_width, result.image_height):
             raise ValueError("Source screenshot integrity mismatch")
-        from tmo.application.composition_layout import render_layout
+        from tmo.application.pixel_projection import create_pixel_projection
         from tmo.application.temporal_compositor import CompositionBlocked
+        from tmo.application.temporal_models import TemporalModelError
         try:
-            if not adapter.layout_sha256:
-                raise CompositionBlocked("Browser could not extract a supported independent layer layout")
-            output, composition = render_layout(self.pipeline.root, cid, request["target_utc"],
-                                                 digest, result.captured_at_utc.isoformat(), content,
-                                                 adapter.layout_sha256)
+            output, composition = create_pixel_projection(self.pipeline.root, cid, operation,
+                request["target_utc"], content, result.captured_at_utc, clock.now_utc(),
+                request.get("temporal_model"))
+        except TemporalModelError as error:
+            return BlockedReason(error.reason, "MODEL_" + error.state)
         except (CompositionBlocked, OSError, ValueError, KeyError) as error:
             return BlockedReason(str(error), "COMPOSITION_BLOCKED")
-        from tmo.domain.temporal_resources import inventory_from_diagnostics
         source = {"source_operation_id": operation, "source_url": request["url"],
             "final_url": result.final_url.split("?")[0].split("#")[0],
             "viewport": [result.viewport_width, result.viewport_height],
@@ -202,10 +192,9 @@ class SnapshotReconstruction:
                           "service_workers": "blocked", **(browser.last_render_metadata or {})},
             "source_observed_at_utc": result.captured_at_utc.isoformat(),
             "sha256": digest, "path": "projection/source.png", "strategy": request["projection_strategy"],
-            "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"],
-            "resolved_resources": resources,
-            "resource_inventory": [r.document() for r in inventory_from_diagnostics(
-                cid, result.captured_at_utc.isoformat(), resources, observation_id=operation)]}
+            "assumptions": [composition["assumption"]],
+            "resolved_resources": resources, "resource_diagnostics_truncated": overflow[0],
+            "pixel_region_ids": composition["region_ids"]}
         width, height = inspect_png(output)
         artifact_id = str(uuid4())
         created_at = clock.now_utc().isoformat()
@@ -218,6 +207,8 @@ class SnapshotReconstruction:
             "renderer_version": composition["renderer_version"], "source": source,
             "reconstructed_at_utc": created_at}
         composition.update(projection_dimensions=[width, height], source_dimensions=list(dimensions))
+        from tmo.application.pixel_projection import describe_pixel_artifacts
+        describe_pixel_artifacts(composition, content, output, request.get("local_target"))
         if composition.get("manifest_schema"):
             composition.update(projection_artifact_id=artifact_id, source_artifact_id=operation + ":source",
                 source_path="projection/source.png", projection_path="projection/projection.png",
@@ -282,7 +273,7 @@ class SnapshotReconstruction:
         if not self.pipeline.reconstruction_requested(cid):
             raise ValueError("Reconstruction was not requested")
         request = self.request(cid)
-        if manifest.get("renderer_version") == "temporal-raster-layers/1":
+        if manifest.get("renderer_version") in ("temporal-raster-layers/1", "pixel-temporal/1"):
             return self.verify_composition(cid, manifest, request)
         if manifest.get("renderer_version") == "carry-forward/1":
             return self.verify_carry_forward(cid, manifest, request)
@@ -334,19 +325,42 @@ class SnapshotReconstruction:
                 or manifest["capture_id"] != cid or manifest["target_utc"] != request["target_utc"]
                 or manifest["url"] != request["url"] or manifest["generation"] != self.pipeline.generation(cid)
                 or manifest["attempt"] != self.attempt(cid) or manifest["filename"] != "projection/projection.png"
-                or manifest["path"] != manifest["filename"] or source["path"] != "projection/source.png"):
+                or manifest["path"] != manifest["filename"] or manifest.get("format") != "PNG"
+                or source["path"] != "projection/source.png"):
             raise ValueError("Composition binding mismatch")
         original = read_bounded(safe_path(folder, source["path"]))
         if hashlib.sha256(original).hexdigest() != source["sha256"]:
             raise ValueError("Source integrity mismatch")
-        expected, evidence = render_layout(self.pipeline.root, cid, request["target_utc"], source["sha256"],
-                                          source["source_observed_at_utc"], original,
-                                          completed.payload.get("composition_layout_sha256"))
+        if manifest.get("renderer_version") == "pixel-temporal/1":
+            from tmo.application.pixel_projection import replay_pixel_projection
+            saved_pixel = json.loads(safe_path(folder, "composition_manifest.json").read_text(encoding="utf-8"))
+            known = datetime.fromisoformat(saved_pixel["known_at_utc"])
+            if not datetime.fromisoformat(source["source_observed_at_utc"]) <= known <= datetime.fromisoformat(manifest["reconstructed_at_utc"]):
+                raise ValueError("Pixel knowledge time mismatch")
+            expected, evidence = replay_pixel_projection(self.pipeline.root, cid, source["source_operation_id"],
+                request["target_utc"], original, source["source_observed_at_utc"], saved_pixel,
+                request.get("temporal_model"))
+            if source.get("pixel_region_ids") != evidence["region_ids"]:
+                raise ValueError("Pixel region binding mismatch")
+        else:
+            expected, evidence = render_layout(self.pipeline.root, cid, request["target_utc"], source["sha256"],
+                                              source["source_observed_at_utc"], original,
+                                              completed.payload.get("composition_layout_sha256"))
         actual = read_bounded(safe_path(folder, manifest["filename"]))
         saved = json.loads(safe_path(folder, "composition_manifest.json").read_text(encoding="utf-8"))
         evidence.update(projection_dimensions=list(inspect_png(expected)), source_dimensions=list(inspect_png(original)))
         recorded = resolved.payload.get("composition", {})
-        if evidence.get("manifest_schema"):
+        if evidence.get("manifest_schema") == "pixel-composition/1":
+            from tmo.application.pixel_projection import describe_pixel_artifacts
+            describe_pixel_artifacts(evidence, original, expected, request.get("local_target"))
+            evidence.update(projection_artifact_id=manifest["artifact_id"],
+                source_artifact_id=source["source_operation_id"] + ":source",
+                source_path="projection/source.png", projection_path="projection/projection.png",
+                source_created_at_utc=source["source_observed_at_utc"],
+                projection_created_at_utc=manifest["reconstructed_at_utc"], source_format="PNG", projection_format="PNG")
+            if recorded != evidence:
+                raise ValueError("Pixel composition event binding mismatch")
+        elif evidence.get("manifest_schema"):
             context = evidence["layout"].get("context", {})
             if (evidence["manifest_schema"] != "temporal-composition/1"
                     or manifest.get("format") != "PNG"

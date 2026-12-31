@@ -142,12 +142,20 @@ class TemporalProjectionTests(unittest.TestCase):
             request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
         return cid, target
 
+    def advance_to_target(self, target):
+        # Keep real browser execution bounded by a generous pre-target interval;
+        # only the test clock advances to exercise dispatch.
+        self.clock.anchor += target - self.clock.now_utc() + timedelta(milliseconds=100)
+
     def project(self, cid):
         worker = ReconstructionWorker(self.pipeline, reconstruction=SnapshotReconstruction(self.pipeline))
         try:
             worker.run(cid)
         finally:
             worker.close(wait=True)
+    def projection_diagnostics(self, cid):
+        return [(event.event_type, event.payload) for event in self.pipeline.events(cid)
+                if "Block" in event.event_type or "Fail" in event.event_type]
 
     def test_static_browser_layers_publish_and_recover(self):
         from PySide6.QtGui import QImage, QColor
@@ -170,20 +178,19 @@ class TemporalProjectionTests(unittest.TestCase):
         composition_path = folder/"composition_manifest.json"
         original_composition = composition_path.read_bytes()
         composition = json.loads(composition_path.read_text(encoding="utf-8"))
-        self.assertEqual(composition["manifest_schema"], "temporal-composition/1")
+        self.assertEqual(composition["manifest_schema"], "pixel-composition/1")
         self.assertEqual(composition["projection_artifact_id"], manifest["artifact_id"])
-        self.assertEqual(composition["pixel_comparison"]["method"], "QT_RGBA8888_EXACT")
-        self.assertTrue(composition["pixel_comparison"]["equal"])
-        self.assertEqual(composition["layout"]["viewport"], [1280, 800])
-        self.assertEqual(composition["layout"]["context"]["source_operation_id"], manifest["source_operation_id"])
-        self.assertTrue(composition["layout"]["browser_version"])
-        for layer in composition["layout"]["layers"]:
-            self.assertEqual(layer["provenance"], "SAME_SESSION_BROWSER_RESPONSE")
-            self.assertTrue(layer["origin"].startswith("http://127.0.0.1:"))
-            self.assertEqual(hashlib.sha256((self.root/layer["path"]).read_bytes()).hexdigest(), layer["sha256"])
+        self.assertEqual(composition["dimensions"], [1280, 800])
+        self.assertEqual(composition["source_operation_id"], manifest["source_operation_id"])
+        self.assertEqual(len(composition["selected_versions"]), 2)
+        for version in composition["regions"]:
+            region = version["region"]
+            self.assertTrue(region["provenance"].startswith("RECTANGULAR_CROP_OF_SHA256:"))
+            self.assertEqual(hashlib.sha256((self.root/region["artifact_path"]).read_bytes()).hexdigest(),
+                             region["artifact_sha256"])
         self.assertEqual(hashlib.sha256((folder/"projection/source.png").read_bytes()).hexdigest(), composition["source_sha256"])
         self.assertEqual(hashlib.sha256((folder/"projection/projection.png").read_bytes()).hexdigest(), composition["projection_sha256"])
-        composition["layout"]["layers"][0]["origin"] = "https://invalid.example"
+        composition["regions"][0]["region"]["provenance"] = "invalid"
         composition_path.write_text(json.dumps(composition), encoding="utf-8")
         with self.assertRaises(ValueError):
             SnapshotReconstruction(restored).verify_published(cid, manifest)
@@ -220,7 +227,7 @@ class TemporalProjectionTests(unittest.TestCase):
         job = self.pipeline.registered_job(cid)
         self.project(cid)
         self.assertLess(self.clock.now_utc(), target)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
         folder = self.pipeline.materialize(cid)
         manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
         self.assertEqual(manifest["target_utc"], target.isoformat())
@@ -228,17 +235,41 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(self.reopen().registered_job(cid), job)
         self.assertFalse((folder/"observation/observed.png").exists())
 
-    def test_layer_extraction_timeout_preserves_scheduled_job(self):
-        import asyncio
+    def test_pixel_projection_on_text_page_replays_without_dom_adapter(self):
         from tmo.infrastructure.browser_layer_adapter import BrowserLayerAdapter
+        target = self.clock.now_utc() + timedelta(seconds=120)
+        cid = self.pipeline.submit(self.url+"text", target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
+        with patch.object(BrowserLayerAdapter, "attach", side_effect=AssertionError("DOM adapter invoked")):
+            self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED",
+                         [(e.event_type, e.payload.get("reason")) for e in self.pipeline.events(cid)])
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder/"reconstruction.json").read_text(encoding="utf-8"))
+        composition = json.loads((folder/"composition_manifest.json").read_text(encoding="utf-8"))
+        self.assertEqual(manifest["renderer_version"], "pixel-temporal/1")
+        self.assertEqual(composition["manifest_schema"], "pixel-composition/1")
+        self.assertEqual(len(composition["selected_versions"]), 2)
+        source = (folder/"projection/source.png").read_bytes()
+        projection = (folder/"projection/projection.png").read_bytes()
+        self.assertEqual(hashlib.sha256(source).hexdigest(), composition["source_sha256"])
+        self.assertEqual(hashlib.sha256(projection).hexdigest(), composition["projection_sha256"])
+        self.assertEqual(composition["source_byte_size"], len(source))
+        self.assertEqual(composition["projection_byte_size"], len(projection))
+        self.assertEqual(composition["temporal_coordinates"]["target_utc"], target.isoformat())
+        self.assertEqual(composition["temporal_coordinates"]["target_timezone"], "UTC")
+        self.assertTrue(composition["pixel_comparison"]["equal"])
+        self.assertEqual(composition["source_pixel_sha256"], composition["projection_pixel_sha256"])
+        SnapshotReconstruction(self.reopen()).verify_published(cid, manifest)
+        self.assertEqual(self.reopen().registered_job(cid).payload["target_utc"], target.isoformat())
+
+    def test_pixel_render_failure_preserves_scheduled_job(self):
+        from tmo.application.temporal_compositor import CompositionBlocked
         cid, _ = self.submit(120)
         job = self.pipeline.registered_job(cid)
 
-        async def stalled(*args):
-            await asyncio.sleep(60)
-
-        with patch.object(BrowserLayerAdapter, "_finish", stalled), patch.object(
-                BrowserLayerAdapter, "DEADLINE_SECONDS", 0.02):
+        with patch("tmo.application.pixel_projection.create_pixel_projection",
+                   side_effect=CompositionBlocked("Pixel rendering unavailable")):
             self.project(cid)
         self.assertEqual(self.pipeline.state(cid), "BLOCKED")
         self.assertEqual(self.pipeline.registered_job(cid), job)
@@ -246,14 +277,14 @@ class TemporalProjectionTests(unittest.TestCase):
 
     def test_reconcile_compares_real_browser_resource_versions(self):
         from tmo.application.v5_observation import ObservationService
-        cid, target = self.submit(15)
+        cid, target = self.submit(120)
         self.project(cid)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
         folder = self.pipeline.materialize(cid)
         source = (folder/"projection/source.png").read_bytes()
         projection = (folder/"projection/projection.png").read_bytes()
         Page.version = 2
-        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.advance_to_target(target)
         self.pipeline.poll_schedule()
         service = ObservationService(self.pipeline)
         service.dispatch(cid)
@@ -262,7 +293,8 @@ class TemporalProjectionTests(unittest.TestCase):
         result = json.loads((folder/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
         self.assertEqual(result["pixel_details"]["status"], "PIXEL_DIFFERENT")
         self.assertGreater(result["pixel_details"]["changed_pixels"], 0)
-        self.assertEqual(result["resource_comparison"]["resources"][0]["change"], "CHANGED")
+        self.assertTrue(any(r["change"] == "CHANGED" for r in result["pixel_region_comparison"]["regions"]))
+        self.assertEqual(result["resource_comparison"]["status"], "UNKNOWN")
         self.assertEqual(result["rendering_comparison"]["differences"], {})
         diff = (folder/result["difference_artifact"]["path"]).read_bytes()
         self.assertEqual(hashlib.sha256(diff).hexdigest(), result["difference_artifact"]["sha256"])
@@ -279,6 +311,14 @@ class TemporalProjectionTests(unittest.TestCase):
                 navigator.show()
                 app.processEvents()
                 navigator.version.setCurrentIndex(0)
+                self.assertIn("INFERRED: 2", navigator.info.text())
+                resolution = json.loads(navigator.evidence.toPlainText())["temporal_resolution"]
+                self.assertEqual(resolution["region_counts"], {"KNOWN": 0, "INFERRED": 2, "UNKNOWN": 0})
+                self.assertEqual(resolution["target_utc"], target.isoformat())
+                self.assertEqual(resolution["rule_version"], "carry-forward/1")
+                if os.environ.get("TMO_PROJECTION_EVIDENCE"):
+                    app.processEvents()
+                    self.assertTrue(navigator.grab().save(str(self.root/"projection-navigator.png"), "PNG"))
                 self.assertTrue(navigator.source_button.isEnabled())
                 navigator.source_button.click()
                 self.assertIn("Fuente T0", navigator.info.text())
@@ -314,13 +354,13 @@ class TemporalProjectionTests(unittest.TestCase):
 
     def test_reconciliation_preserves_factual_viewport_for_full_page_projection(self):
         from tmo.application.v5_observation import ObservationService
-        cid = self.pipeline.submit(self.url+"static-vertical", self.clock.now_utc()+timedelta(seconds=15),
+        cid = self.pipeline.submit(self.url+"static-vertical", self.clock.now_utc()+timedelta(seconds=120),
             authorize_observation=True, request_reconstruction=True, capture_mode="FULL_PAGE",
             projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
         target = datetime.fromisoformat(self.pipeline.events(cid)[0].payload["target_utc"])
         self.project(cid)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
-        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        self.advance_to_target(target)
         self.pipeline.poll_schedule()
         service = ObservationService(self.pipeline)
         service.dispatch(cid)
@@ -332,14 +372,14 @@ class TemporalProjectionTests(unittest.TestCase):
 
     def test_factual_css_change_does_not_claim_resource_equivalence(self):
         from tmo.application.v5_observation import ObservationService
-        cid = self.pipeline.submit(self.url+"filtered", self.clock.now_utc()+timedelta(seconds=15),
+        cid = self.pipeline.submit(self.url+"filtered", self.clock.now_utc()+timedelta(seconds=120),
             authorize_observation=True, request_reconstruction=True,
             projection_strategy="CARRY_FORWARD_LAST_OBSERVATION")
         target = datetime.fromisoformat(self.pipeline.events(cid)[0].payload["target_utc"])
         self.project(cid)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
         Page.version = 2
-        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds()) + .1)
+        self.advance_to_target(target)
         self.pipeline.poll_schedule()
         service = ObservationService(self.pipeline)
         service.dispatch(cid)
@@ -347,7 +387,7 @@ class TemporalProjectionTests(unittest.TestCase):
         result = json.loads((self.pipeline.materialize(cid)/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
         self.assertEqual(result["pixel_details"]["status"], "PIXEL_DIFFERENT")
         self.assertEqual(result["resource_comparison"]["status"], "UNKNOWN")
-        self.assertIn("does not reproduce", result["resource_comparison"]["reason"])
+        self.assertTrue(any(r["change"] == "CHANGED" for r in result["pixel_region_comparison"]["regions"]))
 
     def test_immediate_projection_then_factual_observation_and_replay(self):
         cid, target = self.submit(30)
@@ -388,12 +428,17 @@ class TemporalProjectionTests(unittest.TestCase):
             if os.environ.get("TMO_PROJECTION_EVIDENCE"):
                 window.grab().save(str(self.root/"projection-ui.png"), "PNG")
         finally:
-            window.close()
+            # Avoid the Windows offscreen last-window shutdown path.
+            window.timer.stop()
+            window.hide()
+            window.deleteLater()
         self.pipeline = self.reopen()
         self.assertEqual(self.pipeline.registered_job(cid), job)
         self.assertEqual((folder/"projection/projection.png").read_bytes(), projection)
         Page.version = 2
-        time.sleep(max(0, (target-self.clock.now_utc()).total_seconds())+.1)
+        # Advance the test clock after exercising the GUI so UI latency does
+        # not consume the capture window.
+        self.clock.monotonic_anchor -= (target-self.clock.now_utc()).total_seconds()
         self.pipeline.poll_schedule()
         service = ObservationService(self.pipeline)
         service.dispatch(cid)
@@ -454,12 +499,18 @@ class TemporalProjectionTests(unittest.TestCase):
                     dialog.version.setCurrentIndex(index)
                     self.assertFalse(dialog.image.pixmap().isNull())
             finally:
-                dialog.close()
-                workspace.close()
+                dialog.hide()
+                dialog.deleteLater()
+                workspace.timer.stop()
+                workspace.hide()
+                workspace.deleteLater()
             from tmo.gui.temporal_navigator import TemporalNavigator
             closing = TemporalNavigator(self.pipeline, cid)
+            from PySide6.QtGui import QCloseEvent
             closing.show()
-            closing.close()
+            app.sendEvent(closing, QCloseEvent())
+            closing.hide()
+            closing.deleteLater()
             with patch.object(closing.timeline, "read_version", side_effect=AssertionError("Read after close")) as read:
                 app.processEvents()
                 read.assert_not_called()
@@ -473,18 +524,18 @@ class TemporalProjectionTests(unittest.TestCase):
                 "comparison":json.loads((folder/"reconciliation/reconciled.json").read_text())["comparison"]
                 }, indent=2), encoding="utf-8")
 
-    def test_missing_resource_blocks_projection_without_cancelling_job(self):
+    def test_missing_web_resource_preserves_observed_pixels_and_job(self):
         Page.missing = True
         cid, target = self.submit(60)
         job = self.pipeline.registered_job(cid)
         self.project(cid)
         document = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(document["projection"]["status"], "BLOCKED")
-        self.assertEqual(document["projection"]["reason_code"], "MANDATORY_RESOURCE_UNAVAILABLE")
-        self.assertTrue(document["projection"]["missing_inputs"])
+        self.assertEqual(document["projection"]["status"], "MATERIALIZED")
+        completed = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionSourceCompleted")
+        self.assertTrue(any(r["failed"] and "/missing.png" in r["url"] for r in completed.payload["resources"]))
         self.assertEqual(document["observation"], "SCHEDULED")
         self.assertEqual(self.pipeline.registered_job(cid), job)
-        self.assertFalse((self.pipeline.materialize(cid)/"projection/projection.png").exists())
+        self.assertTrue((self.pipeline.materialize(cid)/"projection/projection.png").is_file())
 
     def test_legacy_disabled_request_never_acquires_source(self):
         cid = self.pipeline.submit(self.url, self.clock.now_utc()+timedelta(seconds=60),
@@ -586,24 +637,25 @@ class TemporalProjectionTests(unittest.TestCase):
         self.pipeline.cancel_observation(cid, operator_confirmed=True)
         self.assertFalse(self.pipeline.observation_authorized(cid))
 
-    def test_optional_failures_are_classified_and_unsupported_layout_blocks(self):
+    def test_optional_failures_are_classified_without_dom_layout(self):
         Page.optional = True
         cid, target = self.submit(60)
         self.project(cid)
-        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
         doc = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
         completed = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionSourceCompleted")
         resources = completed.payload["resources"]
-        self.assertEqual(doc["projection"]["status"], "BLOCKED")
+        self.assertEqual(doc["projection"]["status"], "MATERIALIZED")
         self.assertTrue(any(r["failed"] and r["importance"] == "NON_BLOCKING" for r in resources))
         self.assertEqual(doc["observation"], "SCHEDULED")
 
-    def test_corrupt_http_200_editorial_image_blocks(self):
+    def test_corrupt_http_200_image_is_not_invented_in_pixel_projection(self):
         Page.corrupt = True
         cid, target = self.submit(60)
         self.project(cid)
         doc = json.loads((self.pipeline.materialize(cid)/"manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(doc["projection"]["status"], "BLOCKED")
+        self.assertEqual(doc["projection"]["status"], "MATERIALIZED")
+        self.assertTrue((self.pipeline.materialize(cid)/"projection/source.png").is_file())
         self.assertEqual(doc["projection"]["requested_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["projection"]["effective_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["observation"], "SCHEDULED")
@@ -700,4 +752,56 @@ class TemporalProjectionTests(unittest.TestCase):
             resolver.assert_not_called()
         finally:
             worker.close(wait=True)
-        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+
+    def test_model_export_preserves_scheduled_observation_and_reconciles(self):
+        from tmo.application.capture_timeline import CaptureTimeline
+        from tmo.application.projection_export import export_projection
+        from tmo.application.temporal_models import TRANSFORMATION
+        target = self.clock.now_utc()+timedelta(seconds=120)
+        spec = {"model_id": TRANSFORMATION, "version": "1",
+                "effective_at_utc": (target-timedelta(seconds=60)).isoformat(),
+                "rule_recorded_at_utc": self.clock.now_utc().isoformat(),
+                "rule_reference": "fixture:horizontal-reflection"}
+        cid = self.pipeline.submit(self.url, target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION",
+            temporal_model=spec)
+        job = self.pipeline.registered_job(cid)
+        self.assertIsNotNone(job)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        timeline = CaptureTimeline(self.pipeline.store, self.pipeline.folder)
+        view = timeline.view(cid)
+        self.assertEqual(view["observation"], "SCHEDULED")
+        version = view["versions"][0]
+        details = timeline.version_details(cid, version)
+        self.assertEqual(details["composition"]["temporal_model"]["execution"], "EXECUTED")
+        before = len(self.pipeline.store.list_events())
+        destination = self.root/"exported.png"
+        export_projection(timeline, cid, version, destination)
+        _, content, _ = timeline.read_version(cid, version)
+        self.assertEqual(destination.read_bytes(), content)
+        reopened = self.reopen()
+        self.assertEqual(reopened.registered_job(cid).event_id, job.event_id)
+        self.assertEqual(reopened.registered_job(cid).payload["target_utc"], target.isoformat())
+        self.assertEqual(timeline.view(cid)["observation"], "SCHEDULED")
+        self.assertEqual(len(self.pipeline.store.list_events()), before)
+        self.advance_to_target(target)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        result = json.loads((self.pipeline.materialize(cid)/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["pixel_region_comparison"]["status"], "COMPARED")
+        self.assertTrue(any(r["change"] == "CHANGED" for r in result["pixel_region_comparison"]["regions"]))
+
+    def test_explicit_observation_cancellation_is_separate(self):
+        cid, target = self.submit(120)
+        job = self.pipeline.registered_job(cid)
+        self.assertIsNotNone(job)
+        with self.assertRaises(ValueError):
+            self.pipeline.cancel_observation(cid)
+        self.assertEqual(self.pipeline.registered_job(cid).event_id, job.event_id)
+        self.pipeline.cancel_observation(cid, operator_confirmed=True)
+        self.assertIsNone(self.pipeline.registered_job(cid))
+        self.assertEqual(self.pipeline.events(cid)[0].payload["target_utc"], target.isoformat())

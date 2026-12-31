@@ -3,6 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
+import time
 
 
 def publish_metadata(path, document):
@@ -13,10 +14,21 @@ def publish_metadata(path, document):
             json.dump(document, stream, indent=2, ensure_ascii=False)
             stream.flush()
             os.fsync(stream.fileno())
-        os.replace(temporary, path)
+        # Windows scanners can briefly hold the freshly closed temporary file.
+        for attempt in range(6):
+            try:
+                os.replace(temporary, path)
+                break
+            except OSError as error:
+                if getattr(error, "winerror", None) not in (32, 33) or attempt == 5:
+                    raise
+                time.sleep(0.02 * (2 ** attempt))
     finally:
-        if os.path.exists(temporary):
+        try:
             os.unlink(temporary)
+        except OSError:
+            # Preserve the publication error if cleanup is also blocked.
+            pass
 
 
 def workspace_root():

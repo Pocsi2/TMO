@@ -109,7 +109,7 @@ def layout_matches_image(root, doc, content):
     return canvas.convertToFormat(QImage.Format_RGBA8888) == factual
 
 
-def compare_pixels(projected, observed):
+def compare_pixels(projected, observed, *, stable_encoding=False):
     a = QImage.fromData(projected, "PNG").convertToFormat(QImage.Format_RGBA8888)
     b = QImage.fromData(observed, "PNG").convertToFormat(QImage.Format_RGBA8888)
     if a.isNull() or b.isNull():
@@ -126,6 +126,9 @@ def compare_pixels(projected, observed):
             changed += 1
             mask[i*4:i*4+4] = b"\xff\x00\x00\xff"
     image = QImage(mask, a.width(), a.height(), a.width()*4, QImage.Format_RGBA8888).copy()
+    if stable_encoding:
+        image.setDotsPerMeterX(3780)
+        image.setDotsPerMeterY(3780)
     buffer = QBuffer()
     buffer.open(QIODevice.WriteOnly)
     if not image.save(buffer, "PNG"):

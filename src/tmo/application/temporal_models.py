@@ -1,0 +1,91 @@
+"""Explicit, deterministic temporal model execution over verified pixel versions."""
+from datetime import datetime
+
+from tmo.domain.temporal import require_aware_utc
+
+PRESERVATION = "PRESERVATION_MODEL"
+TRANSFORMATION = "PIXEL_TRANSFORMATION_MODEL"
+VERSIONS = {PRESERVATION: "1", TRANSFORMATION: "1"}
+CONTRACTS = {
+    PRESERVATION: "Reuse selected observed pixels without transformation",
+    "MOVEMENT_MODEL": "Bounded spatial placement from an explicit motion rule",
+    TRANSFORMATION: "Reflect observed pixels horizontally at an authored instant",
+    "TEMPORAL_REGION_EVOLUTION_MODEL": "Select evidenced region versions by validity",
+    "SCENARIO_SIMULATION_MODEL": "Unavailable outside the no-simulation scope",
+}
+
+
+def discover_temporal_models():
+    return [{"model_id": key, "version": VERSIONS.get(key),
+             "availability": "AVAILABLE" if key in VERSIONS else "UNAVAILABLE",
+             "contract": description} for key, description in CONTRACTS.items()]
+
+
+def validate_model_spec(spec):
+    if spec is None:
+        return {"model_id": PRESERVATION, "version": "1"}
+    if not isinstance(spec, dict):
+        raise ValueError("Model specification must be an object")
+    model = spec.get("model_id")
+    if not isinstance(model, str) or model not in VERSIONS or spec.get("version") != VERSIONS[model]:
+        raise ValueError("MODEL_UNAVAILABLE")
+    allowed = {"model_id", "version"}
+    if model == TRANSFORMATION:
+        allowed |= {"effective_at_utc", "rule_reference", "rule_recorded_at_utc"}
+        if not isinstance(spec.get("rule_reference"), str) or not spec["rule_reference"].strip():
+            raise ValueError("A rule reference is required")
+        try:
+            instant = require_aware_utc(datetime.fromisoformat(spec["effective_at_utc"]), "effective_at")
+            recorded = require_aware_utc(datetime.fromisoformat(spec["rule_recorded_at_utc"]), "rule_recorded_at")
+        except (KeyError, TypeError, ValueError) as error:
+            raise ValueError("An aware effective time is required") from error
+    if set(spec) != allowed:
+        raise ValueError("Unexpected or missing model parameters")
+    normalized = dict(spec)
+    if model == TRANSFORMATION:
+        normalized["effective_at_utc"] = instant.isoformat()
+        normalized["rule_recorded_at_utc"] = recorded.isoformat()
+    return normalized
+
+
+class TemporalModelError(ValueError):
+    def __init__(self, state, reason):
+        super().__init__(state + ": " + reason)
+        self.state = state
+        self.reason = reason
+
+
+def execute_temporal_model(spec, resolution, *, enabled=True):
+    """Execute a selected rule; output operations refer to selected evidence IDs."""
+    try:
+        spec = validate_model_spec(spec)
+    except ValueError as error:
+        state = "UNAVAILABLE" if str(error) == "MODEL_UNAVAILABLE" else "REJECTED"
+        raise TemporalModelError(state, str(error)) from error
+    if not enabled:
+        raise TemporalModelError("UNAVAILABLE", "Model execution disabled")
+    if resolution.status != "RESOLVED":
+        raise TemporalModelError("FAILED", "Unresolved input")
+    if (spec["model_id"] == TRANSFORMATION and
+            datetime.fromisoformat(spec["rule_recorded_at_utc"]) > resolution.known_at_utc):
+        raise TemporalModelError("REJECTED", "Rule was recorded after knowledge cutoff")
+    model = spec["model_id"]
+    discovered = next((entry for entry in discover_temporal_models()
+                       if entry["model_id"] == model and entry["version"] == spec["version"]), None)
+    if not discovered or discovered["availability"] != "AVAILABLE":
+        raise TemporalModelError("UNAVAILABLE", "Selected model is not available")
+    flip = (model == TRANSFORMATION and resolution.target_utc >=
+            datetime.fromisoformat(spec["effective_at_utc"]))
+    operations = [{"region_id": v.region.region_id, "version_id": v.version_id,
+                   "source_pixel_sha256": v.region.pixel_sha256,
+                   "operation": "REFLECT_X" if flip else "REUSE",
+                   "x": v.region.x, "y": v.region.y}
+                  for v in resolution.selected]
+    return {"requested": spec, "effective": spec, "availability": discovered["availability"],
+            "selection": "SELECTED", "selection_reason": "EXPLICIT_RULE" if model == TRANSFORMATION
+                else "PRESERVATION_DEFAULT_OR_EXPLICIT", "execution": "EXECUTED",
+            "target_utc": resolution.target_utc.isoformat(),
+            "known_at_utc": resolution.known_at_utc.isoformat(),
+            "classification": "INFERRED" if flip or any(
+                d.classification == "INFERRED" for d in resolution.decisions) else "KNOWN",
+            "operations": operations}

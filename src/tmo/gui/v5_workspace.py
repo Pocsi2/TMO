@@ -10,11 +10,27 @@ from PySide6.QtCore import Qt, QTimer, QLockFile, QBuffer, QByteArray, QIODevice
 from PySide6.QtGui import QImageReader, QPixmap, QDesktopServices
 from PySide6.QtWidgets import (QApplication, QFileSystemModel, QTreeView, QMainWindow,
     QWidget, QVBoxLayout, QHBoxLayout, QLineEdit, QLabel, QPushButton, QTextEdit,
-    QMessageBox, QSplitter, QCheckBox, QComboBox, QSpinBox, QScrollArea, QGroupBox, QPlainTextEdit)
+    QMessageBox, QSplitter, QCheckBox, QComboBox, QSpinBox, QScrollArea, QGroupBox, QPlainTextEdit, QGridLayout)
 
 from tmo.application.v5_pipeline import CapturePipeline
 from tmo.application.v5_worker import ReconstructionWorker
 from tmo.infrastructure.sqlite_event_store import SQLiteEventStore
+
+
+class SelectableMetadata(QPlainTextEdit):
+    """Compact, scrollable artifact metadata with full-path selection."""
+    def __init__(self):
+        super().__init__()
+        self.setReadOnly(True)
+        self.setMinimumHeight(85)
+        self.setMaximumHeight(110)
+        self.setAccessibleName("Artifact provenance and paths")
+
+    def setText(self, text):
+        self.setPlainText(text)
+
+    def text(self):
+        return self.toPlainText()
 
 
 class FilesystemWorkspace(QMainWindow):
@@ -74,12 +90,33 @@ class FilesystemWorkspace(QMainWindow):
         modes.addWidget(self.extended_height)
         modes.addStretch()
         layout.addLayout(modes)
+        model_row = QHBoxLayout()
+        model_row.addWidget(QLabel("Modelo temporal"))
+        self.temporal_model = QComboBox()
+        self.temporal_model.addItem("Conservar píxeles observados", "PRESERVATION_MODEL")
+        self.temporal_model.addItem("Reflexión horizontal por regla explícita", "PIXEL_TRANSFORMATION_MODEL")
+        self.temporal_model.setAccessibleName("Modelo temporal")
+        model_row.addWidget(self.temporal_model)
+        self.rule_reference = QLineEdit()
+        self.rule_reference.setPlaceholderText("Referencia de la regla")
+        self.rule_reference.setAccessibleName("Referencia de regla temporal")
+        model_row.addWidget(self.rule_reference)
+        self.rule_effective = QLineEdit()
+        self.rule_effective.setPlaceholderText("Instante efectivo ISO con offset")
+        self.rule_effective.setAccessibleName("Instante efectivo de la regla")
+        model_row.addWidget(self.rule_effective)
+        self.rule_recorded_at = None
+        self.rule_reference.textChanged.connect(self.invalidate_rule_record)
+        self.rule_effective.textChanged.connect(self.invalidate_rule_record)
+        self.temporal_model.currentIndexChanged.connect(self.update_model_controls)
+        layout.addLayout(model_row)
         self.workflow.currentIndexChanged.connect(self.update_workflow_summary)
         self.update_workflow_summary()
+        self.update_model_controls()
         self.draft = QPushButton("Guardar borrador sin proyeccion")
         self.draft.clicked.connect(self.save_draft)
         layout.addWidget(self.draft)
-        layout.addWidget(QLabel("La proyección inmediata conserva el estado observado ahora hasta el objetivo."))
+        layout.addWidget(QLabel("La proyección inmediata aplica la regla temporal indicada en su procedencia."))
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
         self.retry_storage.clicked.connect(self.retry_workers)
@@ -110,7 +147,10 @@ class FilesystemWorkspace(QMainWindow):
         self.tree.setRootIndex(self.model.index(str(captures)))
         self.tree.setColumnHidden(2, True)
         splitter = QSplitter()
-        splitter.addWidget(self.tree)
+        left = QWidget()
+        left_layout = QVBoxLayout(left)
+        left_layout.addWidget(self.tree, 1)
+        splitter.addWidget(left)
         right = QWidget()
         panel = QVBoxLayout(right)
         self.status = QLabel("Seleccione una captura")
@@ -134,17 +174,17 @@ class FilesystemWorkspace(QMainWindow):
         self.path_choice.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
         self.path_choice.setAccessibleName("Path to copy")
         storage_layout.addWidget(self.path_choice)
-        storage_actions = QHBoxLayout()
+        storage_actions = QGridLayout()
         self.open_root = QPushButton("Open Storage Root")
         self.open_folder = QPushButton("Open Capture Folder")
         self.open_projection = QPushButton("Open Projection Image")
         self.copy_path = QPushButton("Copy Absolute Path")
-        for button in (self.open_root, self.open_folder, self.open_projection, self.copy_path):
-            storage_actions.addWidget(button)
+        for index, button in enumerate((self.open_root, self.open_folder, self.open_projection, self.copy_path)):
+            storage_actions.addWidget(button, index // 2, index % 2)
         storage_layout.addLayout(storage_actions)
         self.storage_feedback = QLabel("")
         storage_layout.addWidget(self.storage_feedback)
-        panel.addWidget(storage_group)
+        left_layout.addWidget(storage_group)
         self.temporal_navigation = QPushButton("Navegar estados temporales")
         self.temporal_navigation.setEnabled(False)
         self.temporal_navigation.clicked.connect(self.open_temporal_navigation)
@@ -159,6 +199,10 @@ class FilesystemWorkspace(QMainWindow):
         self.details.setReadOnly(True)
         self.details.setAccessibleName("Capture metadata and provenance")
         self.details.setMaximumHeight(110)
+        self.details.hide()
+        self.details_toggle = QPushButton("Detalles JSON")
+        self.details_toggle.setCheckable(True)
+        self.details_toggle.toggled.connect(self.details.setVisible)
         self.artifact_label = QLabel("Ninguna imagen verificada seleccionada")
         panel.addWidget(self.artifact_label)
         self.image = QLabel("No verified image selected")
@@ -169,14 +213,15 @@ class FilesystemWorkspace(QMainWindow):
         self.image_scroll.setAlignment(Qt.AlignHCenter | Qt.AlignTop)
         self.image_scroll.setWidgetResizable(False)
         self.image.resize(260, 180)
-        self.artifact_metadata = QLabel("Sin artefacto verificado")
-        self.artifact_metadata.setWordWrap(True)
-        self.artifact_metadata.setTextInteractionFlags(Qt.TextSelectableByMouse)
+        self.artifact_metadata = SelectableMetadata()
+        self.artifact_metadata.setText("Sin artefacto verificado")
         panel.addWidget(self.artifact_metadata)
         panel.addWidget(self.image_scroll, 1)
+        panel.addWidget(self.details_toggle)
         panel.addWidget(self.details)
         splitter.addWidget(right)
         splitter.setStretchFactor(1, 1)
+        splitter.setSizes([330, 820])
         layout.addWidget(splitter, 1)
         self.setCentralWidget(central)
         self.tree.selectionModel().currentChanged.connect(self.select_file)
@@ -187,11 +232,39 @@ class FilesystemWorkspace(QMainWindow):
     def update_workflow_summary(self, *_):
         projection = self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
         self.capture_mode.setEnabled(projection)
+        self.temporal_model.setEnabled(projection)
+        self.update_model_controls()
         self.extended_height.setEnabled(projection and self.capture_mode.currentText() == "EXTENDED_VIEWPORT")
         self.workflow_summary.setText(
             "Se abrirá la URL ahora para generar la proyección y se programará una observación futura."
             if projection else
             "Solo se programará la observación futura. No se abrirá la URL ahora ni se generará una proyección.")
+
+    def update_model_controls(self, *_):
+        from tmo.application.temporal_models import TRANSFORMATION
+        active = (self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
+                  and self.temporal_model.currentData() == TRANSFORMATION)
+        self.rule_reference.setEnabled(active)
+        self.rule_effective.setEnabled(active)
+        if not active:
+            self.rule_recorded_at = None
+
+    def invalidate_rule_record(self, *_):
+        self.rule_recorded_at = None
+
+    def selected_temporal_model(self):
+        from tmo.application.temporal_models import TRANSFORMATION, validate_model_spec
+        if self.temporal_model.currentData() != TRANSFORMATION:
+            return None
+        recorded_at = self.rule_recorded_at or self.pipeline.clock.now_utc().isoformat()
+        model = validate_model_spec({
+            "model_id": TRANSFORMATION, "version": "1",
+            "rule_reference": self.rule_reference.text().strip(),
+            "effective_at_utc": self.rule_effective.text().strip(),
+            "rule_recorded_at_utc": recorded_at,
+        })
+        self.rule_recorded_at = recorded_at
+        return model
 
     def submit(self):
         """Confirm the explicitly selected operations before persisting authorization."""
@@ -203,6 +276,10 @@ class FilesystemWorkspace(QMainWindow):
                 raise ValueError("Ingrese una URL")
             workflow = self.workflow.currentData()
             summary = self.workflow_summary.text()
+            if workflow == "PROJECT_AND_SCHEDULE":
+                model = self.selected_temporal_model()
+                if model:
+                    summary += "\nModelo: reflexión horizontal desde " + model["effective_at_utc"] + " · " + model["rule_reference"]
             answer = QMessageBox.question(self, "Confirmar operaciones",
                 summary + "\nURL: " + url + "\nObjetivo: " + local["local_datetime"] +
                 " (" + local["timezone"] + "), UTC " + target.isoformat() +
@@ -230,11 +307,12 @@ class FilesystemWorkspace(QMainWindow):
         strategy = "CARRY_FORWARD_LAST_OBSERVATION" if authorized and reconstruction else None
         mode = self.capture_mode.currentText() if reconstruction else None
         height = self.extended_height.value() if reconstruction else 2400
-        cid = self.pipeline.matching_submission(url, target, reconstruction, strategy, mode, height) if authorized else None
+        model = self.selected_temporal_model() if reconstruction and authorized else None
+        cid = self.pipeline.matching_submission(url, target, reconstruction, strategy, mode, height, model) if authorized else None
         if cid is None:
             cid = self.pipeline.submit(url, target, authorize_observation=authorized,
                                        request_reconstruction=reconstruction, draft=draft, projection_strategy=strategy, local_target=local_target,
-                                       capture_mode=mode, extended_height=height)
+                                       capture_mode=mode, extended_height=height, temporal_model=model)
         elif not self.pipeline.registered_job(cid):
             self.pipeline.register_observation(cid)
         folder = self.pipeline.materialize(cid)
@@ -525,7 +603,7 @@ class FilesystemWorkspace(QMainWindow):
                 self.image.setText("Invalid PNG")
                 return
             label = {"Reconstructed.png": "Imagen reconstruida",
-                     "projection/projection.png": "Proyectada desde T0 - estado conservado",
+                     "projection/projection.png": "Proyeccion temporal desde T0",
                      "observation/observed.png": "Observada en T1",
                      "Observed.png": "Captura observada"}.get(filename, "Artefacto reconciliado")
             if document.get("reconstruction") == "NOT_REQUESTED" and filename != "Observed.png":
@@ -543,11 +621,24 @@ class FilesystemWorkspace(QMainWindow):
                                   entry.get("reconstructed_at_utc") or entry.get("reconciled_at_utc")) +
                 "\nArchivo: " + str(path) + " | SHA-256: " + entry["sha256"])
             if filename == "projection/projection.png" and source.get("source_observed_at_utc"):
-                self.artifact_metadata.setText(self.artifact_metadata.text() +
+                composition = next((e.payload.get("composition", {}) for e in reversed(self.pipeline.events(cid))
+                    if e.event_type == "V5ReconstructionInputsResolved" and e.payload.get("source") == source), {})
+                from tmo.infrastructure.v5_snapshots import safe_path
+                source_location = "fuente no disponible"
+                try:
+                    candidate = safe_path(folder, source["path"])
+                    if hashlib.sha256(read_bounded(candidate)).hexdigest() == source["sha256"]:
+                        source_location = str(candidate.resolve())
+                except (OSError, ValueError, KeyError):
+                    pass
+                self.artifact_metadata.setText(
+                    "Estrategia: " + str(source.get("strategy")) +
+                    " | Composición: " + str(composition.get("status", "LEGACY")) +
+                    " | Regiones: " + str(len(composition.get("selected_versions", []))) +
                     "\nFuente T0: " + str(source.get("source_observed_at_utc")) +
                     " | Objetivo T1: " + str(entry.get("target_utc")) +
                     " | SHA-256 fuente: " + str(source.get("sha256")) +
-                    "\nEstrategia: " + str(source.get("strategy")) +
+                    "\nArchivo fuente: " + source_location + "\n" + self.artifact_metadata.text() +
                     " | Consulte Navegar estados temporales para inspeccionar la fuente y los recursos.")
             if filename == "reconciliation/reconciled.png" and entry.get("pixel_details"):
                 self.artifact_metadata.setText(self.artifact_metadata.text() + "\nDiferencias: " +

@@ -66,7 +66,8 @@ class CompositorTests(unittest.TestCase):
         layer = self.layer("hidden", "red", visible=False)
         with self.assertRaises(CompositionBlocked):
             compose([layer], (20, 20), self.now + timedelta(days=1))
-        layer = self.layer("future", "red")
+        from dataclasses import replace
+        layer = replace(self.layer("future", "red"), observed_at_utc=self.now+timedelta(seconds=1))
         with self.assertRaises(CompositionBlocked):
             compose([layer], (20, 20), self.now)
         layer = self.layer("corrupt", "blue")

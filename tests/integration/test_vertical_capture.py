@@ -100,12 +100,14 @@ class VerticalCaptureTests(unittest.TestCase):
             worker.run(cid)
         finally:
             worker.close(wait=True)
-        # This CSS/text/JavaScript fixture is outside the supported layer adapter.
-        self.assertEqual(self.pipeline.state(cid), "BLOCKED",
+        # Pixel composition accepts the actual rendered browser frame without a DOM adapter.
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED",
             [(e.event_type,e.payload.get("reason")) for e in self.pipeline.events(cid)])
         folder = self.pipeline.materialize(cid)
         manifest = json.loads((folder/"manifest.json").read_text(encoding="utf-8"))
-        self.assertFalse((folder/"projection/projection.png").exists())
+        projection = (folder/"projection/projection.png").read_bytes()
+        self.assertEqual(inspect_png(projection), inspect_png((folder/"projection/source.png").read_bytes()))
+        self.assertEqual(hashlib.sha256(projection).hexdigest(), manifest["projection"]["sha256"])
         self.assertEqual(manifest["observation"], "SCHEDULED")
         self.assertIsNotNone(self.pipeline.registered_job(cid))
         # Validate physical vertical rendering independently of composition.
@@ -149,14 +151,15 @@ class VerticalCaptureTests(unittest.TestCase):
                 window.show()
                 app.processEvents()
                 window.select_file(window.model.index(str(folder)))
-                self.assertEqual(window.image.text(), "No verified image selected")
-                self.assertIn("BLOCKED", window.status.text())
+                self.assertIsNotNone(window.image.pixmap())
+                self.assertFalse(window.image.pixmap().isNull())
+                self.assertIn("MATERIALIZED", window.status.text())
                 if os.environ.get("TMO_VERTICAL_EVIDENCE"):
                     window.grab().save(str(self.root/(mode+"-ui.png")),"PNG")
             finally:
                 window.close()
             evidence.append({"mode":mode,"path":str(png),"dimensions":dims,"sha256":entry["sha256"],
-                             "rendering":rendering,"blocked_projection_ui_verified":True})
+                             "rendering":rendering,"projection_ui_verified":True})
         if os.environ.get("TMO_VERTICAL_EVIDENCE"):
             (self.root/"proof.json").write_text(json.dumps(evidence,indent=2),encoding="utf-8")
 
@@ -174,7 +177,7 @@ class VerticalCaptureTests(unittest.TestCase):
         self.assertEqual(dims, (1800, 900))
         self.assertEqual(QImage(str(png)).pixelColor(1570, 150).name(), "#ff0000")
 
-    def test_broken_horizontal_editorial_resource_blocks_projection(self):
+    def test_broken_horizontal_resource_preserves_browser_pixels_and_diagnostics(self):
         VerticalPage.wide = VerticalPage.broken = True
         cid = self.pipeline.submit(self.url, self.clock.now_utc()+timedelta(minutes=5),
             authorize_observation=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION", capture_mode="FULL_PAGE")
@@ -183,11 +186,15 @@ class VerticalCaptureTests(unittest.TestCase):
             worker.run(cid)
         finally:
             worker.close(wait=True)
-        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
-        blocked = [e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionBlocked"]
-        self.assertTrue(blocked)
-        self.assertEqual(blocked[-1].payload["reason_code"], "MANDATORY_RESOURCE_UNAVAILABLE")
-        self.assertFalse((self.pipeline.materialize(cid)/"projection/projection.png").exists())
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED")
+        completed = next(e for e in self.pipeline.events(cid) if e.event_type == "V5ReconstructionSourceCompleted")
+        self.assertTrue(any(r["failed"] and "/lazy.svg" in r["url"] for r in completed.payload["resources"]))
+        folder = self.pipeline.materialize(cid)
+        self.assertEqual(inspect_png((folder/"projection/projection.png").read_bytes()), (1800, 900))
+        from tmo.application.pixel_decomposition import decode, pixel_digest
+        self.assertEqual(pixel_digest(decode((folder/"projection/source.png").read_bytes())),
+                         pixel_digest(decode((folder/"projection/projection.png").read_bytes())))
+        self.assertIsNotNone(self.pipeline.registered_job(cid))
 
 
     def test_virtualized_editorial_content_is_not_silently_omitted(self):

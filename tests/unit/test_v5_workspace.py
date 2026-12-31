@@ -189,3 +189,50 @@ class V5GuiTests(unittest.TestCase):
 if __name__ == "__main__":
     unittest.main()
 
+
+class MetadataPublicationTests(unittest.TestCase):
+    def test_transient_windows_sharing_violation_retries(self):
+        from unittest.mock import patch
+        from tmo.infrastructure.v5_workspace import publish_metadata
+        with TemporaryDirectory() as temporary:
+            destination = Path(temporary)/"request.json"
+            original_replace = os.replace
+            calls = []
+            def replace_once(source, target):
+                calls.append(source)
+                if len(calls) == 1:
+                    error = OSError("sharing violation")
+                    error.winerror = 32
+                    raise error
+                return original_replace(source, target)
+            with patch("tmo.infrastructure.v5_workspace.os.replace", side_effect=replace_once), \
+                 patch("tmo.infrastructure.v5_workspace.time.sleep"):
+                publish_metadata(destination, {"capture_id": "example"})
+            self.assertEqual(len(calls), 2)
+            self.assertEqual(json.loads(destination.read_text(encoding="utf-8"))["capture_id"], "example")
+
+    def test_non_sharing_error_is_not_retried(self):
+        from unittest.mock import patch
+        from tmo.infrastructure.v5_workspace import publish_metadata
+        with TemporaryDirectory() as temporary:
+            with patch("tmo.infrastructure.v5_workspace.os.replace", side_effect=PermissionError("denied")) as replace:
+                with self.assertRaises(PermissionError):
+                    publish_metadata(Path(temporary)/"request.json", {})
+            self.assertEqual(replace.call_count, 1)
+
+    def test_sharing_violation_exhaustion_preserves_error(self):
+        from unittest.mock import patch
+        from tmo.infrastructure.v5_workspace import publish_metadata
+        with TemporaryDirectory() as temporary:
+            destination = Path(temporary)/"request.json"
+            error = OSError("lock violation")
+            error.winerror = 33
+            with patch("tmo.infrastructure.v5_workspace.os.replace", side_effect=error) as replace, \
+                 patch("tmo.infrastructure.v5_workspace.time.sleep") as sleep:
+                with self.assertRaises(OSError) as raised:
+                    publish_metadata(destination, {})
+            self.assertIs(raised.exception, error)
+            self.assertEqual(replace.call_count, 6)
+            self.assertEqual(sleep.call_count, 5)
+            self.assertFalse(destination.exists())
+            self.assertEqual(list(Path(temporary).iterdir()), [])
