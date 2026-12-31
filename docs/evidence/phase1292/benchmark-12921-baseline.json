@@ -1,0 +1,37 @@
+{
+  "workspace_copy": "C:\\Users\\HP\\AppData\\Local\\Temp\\tmo-gui-audit-27sk3r_s",
+  "samples_ms": {
+    "sqlite_list_events": {
+      "n": 215,
+      "max": 583.36,
+      "mean": 206.47
+    },
+    "pipeline_events": {
+      "n": 215,
+      "max": 592.39,
+      "mean": 210.96
+    },
+    "update_storage": {
+      "n": 5,
+      "max": 310.98,
+      "mean": 255.09
+    },
+    "select_file": {
+      "n": 5,
+      "max": 1256.78,
+      "mean": 1061.64
+    },
+    "poll_schedule": {
+      "n": 5,
+      "max": 8771.33,
+      "mean": 8295.17
+    },
+    "gui_poll": {
+      "n": 5,
+      "max": 8771.38,
+      "mean": 8295.29
+    }
+  },
+  "max_heartbeat_delay_ms": 9903.48,
+  "python_peak_bytes": 37189161
+}
