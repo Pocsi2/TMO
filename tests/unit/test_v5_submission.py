@@ -232,3 +232,32 @@ class SubmissionTests(unittest.TestCase):
         self.assertTrue(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(active)))
         self.pipeline.poll_schedule()
         self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in self.pipeline.events(active)), 1)
+
+    def test_concurrent_pollers_keep_one_due_decision(self):
+        from threading import Barrier, Thread
+        from unittest.mock import patch
+        cid = self.pipeline.submit(self.url, self.target, authorize_observation=True,
+                                   request_reconstruction=False)
+        self.clock.instant = self.target
+        second_clock = TestClock()
+        second_clock.instant = self.target + timedelta(milliseconds=1)
+        other = CapturePipeline(self.store, self.root, second_clock)
+        barrier = Barrier(2)
+        append = self.store.append
+        errors = []
+        def synchronized(event, *args, **kwargs):
+            if event.event_type == "V5CaptureDue":
+                barrier.wait(timeout=5)
+            return append(event, *args, **kwargs)
+        def poll(pipeline):
+            try:
+                pipeline.poll_schedule()
+            except Exception as error:
+                errors.append(error)
+        with patch.object(self.store, "append", side_effect=synchronized):
+            threads = [Thread(target=poll, args=(p,)) for p in (self.pipeline, other)]
+            for thread in threads: thread.start()
+            for thread in threads: thread.join(10)
+        self.assertFalse(any(thread.is_alive() for thread in threads))
+        self.assertEqual(errors, [])
+        self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in self.pipeline.events(cid)), 1)
