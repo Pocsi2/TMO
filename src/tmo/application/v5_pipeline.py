@@ -197,27 +197,9 @@ class CapturePipeline:
     def cancel_observation(self, cid, *, operator_confirmed=False):
         if operator_confirmed is not True:
             raise ValueError("Explicit operator confirmation is required")
+        from tmo.infrastructure.capture_fence import CaptureFence
         with self.metadata_lock:
-            events = self.events(cid)
-            if not events or not self.observation_authorized(cid):
-                raise ValueError("No authorized observation to cancel")
-            active_sources = set()
-            for event in events:
-                if event.event_type == "V5ReconstructionSourceStarted":
-                    active_sources.add(event.payload["source_operation_id"])
-                elif event.event_type in {"V5ReconstructionSourceCompleted", "V5ReconstructionSourceStopped"}:
-                    active_sources.discard(event.payload["source_operation_id"])
-            if active_sources and self.state(cid) == "RESOLVING":
-                raise ValueError("Current source capture is in progress; retry cancellation after it finishes")
-            from tmo.infrastructure.capture_fence import CaptureFence
-            if CaptureFence(self.store, self.clock).inspect(str(cid))["state"] != "UNCLAIMED":
-                raise ValueError("Capture has already been claimed")
-            if any(e.event_type in {"V5CaptureClaimed", "V5ObservationCompleted", "V5ObservationFailed",
-                    "V5ObservationUncertain", "V5ObservationBlocked", "V5CaptureMissed"} for e in events):
-                raise ValueError("Capture has already started or ended")
-            event = EventEnvelope(uuid4(), "V5ObservationCancelled", str(cid), 1, self.clock.now_utc(),
-                {"reason": "Operator cancelled"}, str(cid), events[0].event_id, "v5:observation:cancelled")
-            self.store.append(event)
+            CaptureFence(self.store, self.clock).cancel_v5(str(cid))
             self.materialize(cid)
 
     def matching_submission(self, url, target, reconstruction, projection_strategy=None, capture_mode=None, extended_height=2400, temporal_model=None):

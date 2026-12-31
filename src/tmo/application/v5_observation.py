@@ -5,7 +5,6 @@ from datetime import datetime
 import hashlib
 import json
 import time
-from threading import Lock
 from uuid import UUID, uuid4
 
 from tmo.domain.events import EventEnvelope, EventWrite
@@ -15,10 +14,6 @@ from tmo.domain.temporal import CaptureWindow
 from tmo.infrastructure.capture_fence import CaptureFence, FenceToken
 from tmo.infrastructure.access_resilience.admission import HostAdmission
 from tmo.infrastructure.v5_snapshots import inspect_png, publish_once, read_bounded, safe_path
-
-
-_dispatch_lock = Lock()
-_active_dispatches = set()
 
 
 class ObservationService:
@@ -73,16 +68,23 @@ class ObservationService:
                                        clock=self.pipeline.clock)
 
     def dispatch(self, cid, *, recover=False):
-        key = (str(self.pipeline.root), cid)
-        with _dispatch_lock:
-            if key in _active_dispatches:
-                return
-            _active_dispatches.add(key)
+        # A process-local set cannot distinguish a crashed owner from a
+        # different live process. Hold an OS-backed lock through physical
+        # execution and recovery; SQLite remains the durable claim authority.
+        from PySide6.QtCore import QLockFile
+        from uuid import UUID
+        lock_dir = self.pipeline.root / "observation-locks"
+        lock_dir.mkdir(parents=True, exist_ok=True)
+        lock = QLockFile(str(lock_dir / (str(UUID(str(cid))) + ".lock")))
+        lock.setStaleLockTime(0)
+        if not lock.tryLock(0):
+            if lock.error() != QLockFile.LockError.LockFailedError:
+                raise OSError("Observation ownership lock unavailable")
+            return
         try:
             self._dispatch(cid, recover=recover)
         finally:
-            with _dispatch_lock:
-                _active_dispatches.remove(key)
+            lock.unlock()
 
     def _dispatch(self, cid, *, recover=False):
         request_event = self.request(cid)
@@ -158,16 +160,12 @@ class ObservationService:
                 if not self.pipeline.observation_authorized(cid) or not self.pipeline.registered_job(cid):
                     self.admission.release(cid, attempt, endpoint, reservation)
                     return
-                token = self.fence.claim(cid, "browser", window, cause=due.event_id)
+                token = self.fence.claim(cid, "browser", window, cause=due.event_id, v5_attempt_id=attempt)
         except Exception:
             self.admission.release(cid, attempt, endpoint, reservation)
             raise
         try:
-            fence_event = self.pipeline.store.get(token.claim_id).envelope
-            claim = self.event(cid, "V5CaptureClaimed", {"target_utc": p["target_utc"], "provider": "playwright",
-                               "fence_claim_id": str(token.claim_id), "owner_id": token.owner_id,
-                               "attempt_id": attempt}, fence_event, "v5:observation:claim")
-            self.pipeline.store.append(claim)
+            claim = self.pipeline.store.get(token.v5_claim_id).envelope
             self.pipeline.materialize(cid)
         except Exception:
             self.admission.release(cid, attempt, endpoint, reservation)

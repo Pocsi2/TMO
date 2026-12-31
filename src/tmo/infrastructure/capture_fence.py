@@ -19,6 +19,7 @@ class FenceToken:
     owner_id: str
     claim_id: UUID
     provider_id: str
+    v5_claim_id: UUID | None = None
 
 
 active_fence = ContextVar("tmo_capture_fence", default=None)
@@ -38,7 +39,7 @@ class CaptureFence:
         return next((row for row in reversed(rows) if row["event_type"] in {
             "FactualCaptureFenceClaimed", "FactualCaptureFenceFinished"}), None)
 
-    def claim(self, capture_id, provider_id, window, *, cause=None, recovery_event_id=None):
+    def claim(self, capture_id, provider_id, window, *, cause=None, recovery_event_id=None, v5_attempt_id=None):
         connection = self.store._connect()
         try:
             connection.execute("BEGIN IMMEDIATE")
@@ -46,6 +47,8 @@ class CaptureFence:
             if not window.contains(now):
                 raise FenceConflict("physical capture window is closed")
             rows = self._history(connection, capture_id)
+            if v5_attempt_id is not None:
+                self._validate_v5_claim(rows, window, now, cause)
             latest = self._latest(rows)
             generation = 1
             if latest:
@@ -89,8 +92,80 @@ class CaptureFence:
                  "window_start_utc": window.start_utc.isoformat(), "window_end_utc": window.end_utc.isoformat()},
                 capture_id, causation_id=cause, idempotency_key=f"factual-fence:{generation}")
             self.store._append_one(connection, EventWrite(event), self.store._format_utc(now))
+            v5_claim_id = None
+            if v5_attempt_id is not None:
+                request = next(r for r in rows if r["event_type"] == "V5CaptureRequested")
+                target = json.loads(request["payload_json"])["target_utc"]
+                v5_claim_id = uuid4()
+                v5_event = EventEnvelope(v5_claim_id, "V5CaptureClaimed", capture_id, 1, now,
+                    {"target_utc": target, "provider": "playwright", "fence_claim_id": str(claim_id),
+                     "owner_id": owner, "attempt_id": v5_attempt_id}, capture_id,
+                    causation_id=claim_id, idempotency_key="v5:observation:claim")
+                self.store._append_one(connection, EventWrite(v5_event), self.store._format_utc(now))
             connection.execute("COMMIT")
-            return FenceToken(capture_id, owner, claim_id, provider_id)
+            return FenceToken(capture_id, owner, claim_id, provider_id, v5_claim_id)
+        except BaseException:
+            if connection.in_transaction:
+                connection.execute("ROLLBACK")
+            raise
+        finally:
+            connection.close()
+
+    @staticmethod
+    def _v5_history(rows):
+        from types import SimpleNamespace
+        return [SimpleNamespace(event_type=r["event_type"], event_id=UUID(r["event_id"]),
+                    payload=json.loads(r["payload_json"])) for r in rows
+                if r["event_type"].startswith("V5")]
+
+    def _validate_v5_claim(self, rows, window, now, cause):
+        from datetime import datetime
+        from tmo.application.v5_pipeline import CapturePipeline
+        events = self._v5_history(rows)
+        if not events or events[0].event_type != "V5CaptureRequested":
+            raise FenceConflict("missing capture request")
+        if not CapturePipeline._registered_history(events):
+            raise FenceConflict("observation is not authorized and registered")
+        p = events[0].payload
+        if (window.start_utc != datetime.fromisoformat(p["window_start_utc"]) or
+                window.end_utc != datetime.fromisoformat(p["window_end_utc"]) or
+                now < datetime.fromisoformat(p["target_utc"])):
+            raise FenceConflict("capture target or window mismatch")
+        due = next((e for e in reversed(events) if e.event_type == "V5CaptureDue"), None)
+        if not due or due.event_id != cause or due.payload.get("target_utc") != p["target_utc"]:
+            raise FenceConflict("matching due event required")
+        if any(e.event_type in {"V5CaptureClaimed", "V5ObservationCancelled",
+                "V5ObservationCompleted", "V5ObservationFailed", "V5ObservationUncertain",
+                "V5ObservationBlocked", "V5CaptureMissed"} for e in events):
+            raise FenceConflict("capture already claimed, cancelled or terminal")
+
+    def cancel_v5(self, capture_id):
+        from tmo.application.v5_pipeline import CapturePipeline
+        connection = self.store._connect()
+        try:
+            connection.execute("BEGIN IMMEDIATE")
+            rows = self._history(connection, capture_id)
+            events = self._v5_history(rows)
+            if not events or not CapturePipeline._authorized_history(events):
+                raise ValueError("No authorized observation to cancel")
+            if self._latest(rows) or any(e.event_type in {"V5CaptureClaimed", "V5ObservationCompleted",
+                    "V5ObservationFailed", "V5ObservationUncertain", "V5ObservationBlocked",
+                    "V5CaptureMissed"} for e in events):
+                raise ValueError("Capture has already started or ended")
+            active = set()
+            for e in events:
+                if e.event_type == "V5ReconstructionSourceStarted":
+                    active.add(e.payload["source_operation_id"])
+                elif e.event_type in {"V5ReconstructionSourceCompleted", "V5ReconstructionSourceStopped"}:
+                    active.discard(e.payload["source_operation_id"])
+            if active:
+                raise ValueError("Current source capture is in progress; retry cancellation after it finishes")
+            now = self.clock.now_utc()
+            event = EventEnvelope(uuid4(), "V5ObservationCancelled", capture_id, 1, now,
+                {"reason": "Operator cancelled"}, capture_id, causation_id=events[0].event_id,
+                idempotency_key="v5:observation:cancelled")
+            self.store._append_one(connection, EventWrite(event), self.store._format_utc(now))
+            connection.execute("COMMIT")
         except BaseException:
             if connection.in_transaction:
                 connection.execute("ROLLBACK")
