@@ -1,0 +1,15 @@
+{
+  "method": "Five select_file and poll calls on isolated SQLite backup and copied projection, Qt offscreen, tracemalloc enabled",
+  "before": {
+    "poll_schedule_max_ms": 10566.1,
+    "poll_schedule_mean_ms": 9309.13,
+    "select_file_max_ms": 1328.02,
+    "heartbeat_max_delay_ms": 11621.07,
+    "python_peak_bytes": 37187586
+  },
+  "after_scoped_query_only": {
+    "poll_schedule_max_ms": 4479.37,
+    "poll_schedule_mean_ms": 1786.48,
+    "heartbeat_max_delay_ms": 4834.19
+  }
+}

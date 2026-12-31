@@ -210,3 +210,25 @@ class SubmissionTests(unittest.TestCase):
         self.pipeline.poll_schedule()
         self.assertIsNotNone(self.pipeline.registered_job(cid))
         self.assertEqual(self.document(cid)["observation"], "SCHEDULED")
+
+    def test_poll_respects_consent_order_and_cancelled_requests(self):
+        from uuid import uuid4
+        from tmo.domain.events import EventEnvelope
+        draft = self.pipeline.submit(self.url, self.target, request_reconstruction=False)
+        request = self.pipeline.events(draft)[0]
+        self.store.append(EventEnvelope(uuid4(), "V5CaptureScheduled", draft, 1, self.clock.now_utc(),
+            {"target_utc": self.target.isoformat()}, draft, request.event_id, "legacy:schedule"))
+        with patch.object(self.pipeline, "register_observation", return_value=None):
+            self.pipeline.authorize_observation(draft, operator_confirmed=True)
+        self.assertIsNone(self.pipeline.registered_job(draft))
+        cancelled = self.pipeline.submit(self.url, self.target, authorize_observation=True, request_reconstruction=False)
+        self.pipeline.cancel_observation(cancelled, operator_confirmed=True)
+        active = self.pipeline.submit(self.url, self.target, authorize_observation=True, request_reconstruction=False)
+        self.clock.instant = self.target
+        self.pipeline.poll_schedule()
+        self.assertIsNotNone(self.pipeline.registered_job(draft))
+        self.assertFalse(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(draft)))
+        self.assertFalse(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(cancelled)))
+        self.assertTrue(any(e.event_type == "V5CaptureDue" for e in self.pipeline.events(active)))
+        self.pipeline.poll_schedule()
+        self.assertEqual(sum(e.event_type == "V5CaptureDue" for e in self.pipeline.events(active)), 1)

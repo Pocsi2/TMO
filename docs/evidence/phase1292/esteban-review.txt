@@ -1,0 +1,16 @@
+**Esteban evidence review — Gate 12.9.2.1**
+
+**Decision: APPROVED** for the stated diagnostic scope and measured query correction.
+
+The evidence establishes three sequential measurements on the same isolated workload, clearly distinguishes the revisions, and supports the reported reduction from 9.3 seconds to 218 ms mean `poll_schedule` time. The ordering test provides relevant coverage for stale pre-consent registration, cancellation, re-registration, and duplicate due prevention. The implementation also preserves the stated requirement that scheduling follow authorization and match the requested target.
+
+Approval is limited to diagnostic scope. It does not establish:
+
+- Real browser execution or browser-lock wait behavior.
+- Separate write-latency measurements.
+- Native Windows event-loop responsiveness.
+- Responsiveness after synchronous selection, verification, and PNG decoding.
+- Behavior of the already-running PID 19680.
+- Full production-scale memory usage, since native Qt memory is excluded.
+
+The authorization-ordering test is adequate for this gate, but broader authorization lifecycle behavior—especially authorization expiry/revocation after a prior authorization event—remains outside the demonstrated evidence and should not be inferred as covered.

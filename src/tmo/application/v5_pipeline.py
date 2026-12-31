@@ -19,9 +19,9 @@ class CapturePipeline:
         self.metadata_lock = RLock()
 
     def events(self, capture_id=None):
-        return tuple(e.envelope for e in self.store.list_events()
-                     if e.envelope.event_type.startswith("V5")
-                     and (capture_id is None or e.envelope.aggregate_id == str(capture_id)))
+        records = (self.store.list_events() if capture_id is None else
+                   self.store.list_events(aggregate_id=str(capture_id)))
+        return tuple(e.envelope for e in records if e.envelope.event_type.startswith("V5"))
 
     def folder(self, capture_id, requested_at):
         capture_id = UUID(str(capture_id))
@@ -442,12 +442,17 @@ class CapturePipeline:
         from tmo.application.scheduler import TemporalScheduler, ScheduleDecision
         from tmo.domain.temporal import CaptureWindow
         events = self.events()
+        histories = {}
+        for event in events:
+            histories.setdefault(event.aggregate_id, []).append(event)
         for requested in (e for e in events if e.event_type == "V5CaptureRequested"):
             cid = requested.aggregate_id
-            history = [e for e in events if e.aggregate_id == cid]
+            history = histories[cid]
             if any(e.event_type == "V5ObservationCancelled" for e in history):
                 continue
-            if not self.observation_authorized(cid):
+            authorized = (requested.payload.get("observation_authorized", False) or
+                          any(e.event_type == "V5ObservationAuthorized" for e in history))
+            if not authorized:
                 if (self.clock.now_utc() >= datetime.fromisoformat(requested.payload["target_utc"])
                         and not any(e.event_type == "V5ObservationAuthorizationExpired" for e in history)):
                     event = EventEnvelope(uuid4(), "V5ObservationAuthorizationExpired", cid, 1,
@@ -456,7 +461,13 @@ class CapturePipeline:
                     self.store.append(event)
                     self.materialize(cid)
                 continue
-            if not self.registered_job(cid):
+            consent_index = max((i for i, e in enumerate(history)
+                                 if e.event_type == "V5ObservationAuthorized"),
+                                default=0 if requested.payload.get("observation_authorized") else len(history))
+            registered = any(e.event_type == "V5CaptureScheduled" and
+                             e.payload.get("target_utc") == requested.payload["target_utc"]
+                             for e in history[consent_index+1:])
+            if not registered:
                 if not any(e.event_type == "V5ObservationSchedulingFailed" for e in history):
                     try:
                         self.register_observation(cid)
