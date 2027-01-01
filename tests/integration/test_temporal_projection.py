@@ -874,6 +874,8 @@ class TemporalProjectionTests(unittest.TestCase):
             window.resize(1200, 900)
             window.show()
             app.processEvents()
+            window.image_scroll.verticalScrollBar().setValue(window.image_scroll.verticalScrollBar().maximum())
+            app.processEvents()
             self.assertTrue(window.grab().save(str(destination / "workspace.png"), "PNG"))
         manifest = json.loads((folder/"composition_manifest.json").read_text(encoding="utf-8"))
         scene = manifest["temporal_model"]["scene"]
