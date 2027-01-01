@@ -1,0 +1,13 @@
+{
+  "verified_at_utc": "2027-01-01T04:51:57.493321+00:00",
+  "release_url": "https://github.com/Pocsi2/TMO/releases/tag/phase12-10",
+  "tag": "phase12-10",
+  "tag_commit": "3629b6b08032f1132ff75048564603e304c6f372",
+  "source_commit": "f1b42276ea0d7a019b5e3ad3f105925aa0f649fa",
+  "asset": "TMO-NEXT-phase12-10-windows-onedir.zip",
+  "asset_size": 208530401,
+  "github_asset_digest": "sha256:1113904985a2321d0e43911e0b491ee0e5d2d6469a946b9c98f5f300516740c3",
+  "remote_branch_verified": true,
+  "draft": false,
+  "prerelease": false
+}

@@ -46,3 +46,6 @@ The exact f1b4227 build was rehashed and its offline smoke repeated. [Readiness 
 ## Phase 12.10 release certification
 
 Product Owner APPROVED certification and publication at 2027-01-01T04:50:07.503050+00:00. CERTIFIED for source f1b4227 and the verified Windows onedir package, within the limitations in [owner approval](evidence/phase1210_packaging/OWNER_RELEASE_APPROVAL.json) and [independent AI review](evidence/phase1210_packaging/INDEPENDENT_RELEASE_REVIEW.md). Publication is recorded separately.
+
+
+Publication verified at 2027-01-01T04:51:57.493321+00:00. [Phase 12.10 release](https://github.com/Pocsi2/TMO/releases/tag/phase12-10) and Windows asset digest match the local archive. See [publication record](evidence/phase1210_packaging/PUBLICATION_RECORD.json).
