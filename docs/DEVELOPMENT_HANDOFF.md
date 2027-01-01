@@ -264,3 +264,7 @@ Scoped gate PASS recorded in docs/phase-gates/PHASE_12_10_GATE.md. Owner authori
 ## Local evidence and Git checkpoints
 
 Generated PNGs, raw regression logs, the source diff and local-path diagnostics remain on the original machine and are excluded from Git. SHA256SUMS.json records their original hashes. Regenerate synthetic images with scripts/simulate_phase1210.py into a new output directory. The historical simulation and replay scripts target the pre-correction baseline 6ac439d; use that revision for reproducing the original failure. The current regression test is tests/unit/test_knowledge_scope.py.
+
+## Phase 12.10 packaging readiness
+
+Local clean-worktree build and packaged smoke passed. See docs/evidence/phase1210_packaging/REPORT.md. The detached build worktree and distribution remain under work/. Release certification remains pending.

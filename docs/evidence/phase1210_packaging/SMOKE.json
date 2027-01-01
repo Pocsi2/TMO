@@ -1,0 +1,11 @@
+{
+  "status": "PASS",
+  "filesystem_ui": "PASS",
+  "reconstruction": "PASS",
+  "persistence": "PASS",
+  "chromium": "PASS",
+  "temporal_navigation": "PASS",
+  "chromium_version": "145.0.7632.6",
+  "screenshot_bytes": 8296,
+  "frozen": true
+}

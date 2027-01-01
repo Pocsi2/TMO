@@ -29,3 +29,7 @@ Scoped correction PASS, independent AI review APPROVED, owner authorized correct
 ## Phase 12.10 closure
 
 The controlled K-isolation correction is PASS with independent AI review APPROVED and 401/401 regression tests. See [gate closure](phase-gates/PHASE_12_10_GATE.md). Historical audit findings remain unchanged. Release certification is separate.
+
+## Phase 12.10 packaging readiness
+
+The clean f1b4227 build and offline packaged smoke passed. See [local packaging readiness](evidence/phase1210_packaging/REPORT.md). Release certification and owner release approval remain pending.
