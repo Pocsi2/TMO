@@ -33,3 +33,7 @@ The controlled K-isolation correction is PASS with independent AI review APPROVE
 ## Phase 12.10 packaging readiness
 
 The clean f1b4227 build and offline packaged smoke passed. See [local packaging readiness](evidence/phase1210_packaging/REPORT.md). Release certification and owner release approval remain pending.
+
+## Release readiness verification
+
+The exact f1b4227 build was rehashed and its offline smoke repeated. [Readiness dossier](evidence/phase1210_packaging/RELEASE_READINESS_REVIEW.md) remains PENDING_REVIEW for independent release approval and owner authorization.
