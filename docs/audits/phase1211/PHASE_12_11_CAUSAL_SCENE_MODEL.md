@@ -1,0 +1,4 @@
+# Causal scene model
+The original design is implemented as a bounded version 1 contract. The executable source of truth is src/tmo/application/scene_evolution.py. Logical element IDs bind explicitly to source tile indices. Rule IDs can be inline or referenced through rule_refs and the persisted scene rule catalog. The latest eligible append wins for each referenced rule. Rule and scene hashes identify immutable revisions. Source tile coordinates, paint order and provenance are retained in the plan.
+
+Supported operations are PRESERVE_STATE, SET_VISIBILITY and MOVE_REGION. Unsupported operations fail validation. Dependencies and trigger edges are checked for cycles. The flattened source cannot provide hidden background. Uncovered regions block unless partial output is explicitly allowed. General scene segmentation, resizing and opacity rules are deferred.

@@ -1,0 +1,2 @@
+# UI acceptance
+The local Playwright fixture integration submits via the real workspace confirmation path, checks the persisted projected image and SCHEDULED job, restarts the pipeline, dispatches an independent local factual observation, reconciles and checks projection immutability. Qt runs with QT_QPA_PLATFORM=offscreen. The screenshot and copied artifacts are in docs/evidence/phase1211/fixture-final. This is automated Windows Qt evidence. Human interactive acceptance and external website behavior were not tested.

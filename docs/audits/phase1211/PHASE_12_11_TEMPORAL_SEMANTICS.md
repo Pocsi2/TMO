@@ -1,0 +1,4 @@
+# Temporal semantics
+K is the knowledge cutoff and T is the target coordinate. Ordinary future scenes require K < T. Source observation and recording must be no later than K. Rule recording is independently filtered by K. Rule validity is [valid_from, valid_until), with a null end unbounded. Rule dependencies are evaluated in stable topological order, with cycles, missing dependencies and conflicting writes rejected before raster composition.
+
+A trigger uses the boolean result of SET_VISIBILITY or the successful execution signal for other supported operations. An inactive trigger skips its dependent. A required dependency must have executed. MOVE_REGION uses bounded integer interpolation with floor division at microsecond precision. Its output is SIMULATED under an explicit rule. Unchanged pixels are PRESERVED and visibility is INFERRED. Uncovered pixels remain UNKNOWN or block the request according to allow_partial. No future factual content is invented.

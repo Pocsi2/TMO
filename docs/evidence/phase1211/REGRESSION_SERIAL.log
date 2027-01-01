@@ -1,0 +1,470 @@
+test_authorized_api_recovery_persists_without_response_secrets (integration.test_access_resilience.AccessWorkflowTests.test_authorized_api_recovery_persists_without_response_secrets) ... ok
+test_denial_persists_and_requires_authorization (integration.test_access_resilience.AccessWorkflowTests.test_denial_persists_and_requires_authorization) ... ok
+test_host_reservation_serializes_workers_and_survives_reopen (integration.test_access_resilience.AccessWorkflowTests.test_host_reservation_serializes_workers_and_survives_reopen) ... ok
+test_api_recovery_never_clears_browser_denial (integration.test_access_resilience.ApiAuthorizationScopeTests.test_api_recovery_never_clears_browser_denial) ... Executing <Task pending name='Task-17' coro=<ApiAuthorizationScopeTests.test_api_recovery_never_clears_browser_denial() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_access_resilience.py:136> wait_for=<Future pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.124 seconds
+Executing <Task pending name='Task-17' coro=<ApiAuthorizationScopeTests.test_api_recovery_never_clears_browser_denial() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_access_resilience.py:136> wait_for=<Future pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.127 seconds
+ok
+test_dispatch_recovers_interrupted_creation_before_capture (integration.test_composition_preview.CompositionPreviewTests.test_dispatch_recovers_interrupted_creation_before_capture) ... ok
+test_failed_recovery_blocks_due_dispatch (integration.test_composition_preview.CompositionPreviewTests.test_failed_recovery_blocks_due_dispatch) ... ok
+test_form_opens_preview_immediately (integration.test_composition_preview.CompositionPreviewTests.test_form_opens_preview_immediately) ... ok
+test_immediate_preview_restart_and_no_browser (integration.test_composition_preview.CompositionPreviewTests.test_immediate_preview_restart_and_no_browser) ... ok
+test_workspace_recovers_unfinished_non_opted_in_request (integration.test_composition_preview.CompositionPreviewTests.test_workspace_recovers_unfinished_non_opted_in_request) ... ok
+test_browser_http_matrix_preserves_requests_and_classifications (integration.test_forensic_fixtures.FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications) ... Executing <Task pending name='Task-27' coro=<Connection.run.<locals>.init() running at C:\Users\HP\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_connection.py:310> wait_for=<Future pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[ProtocolCallback.__init__.<locals>.cb() at C:\Users\HP\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_connection.py:230] created at C:\Users\HP\AppData\Roaming\Python\Python314\site-packages\playwright\_impl\_connection.py:313> took 0.158 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:286> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.123 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.132 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.138 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.127 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.151 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.168 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.113 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.125 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.127 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.122 seconds
+Executing <Task pending name='Task-22' coro=<FixtureTests.test_browser_http_matrix_preserves_requests_and_classifications() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:289> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.119 seconds
+ok
+test_browser_main_failure_and_subresource_error_persist (integration.test_forensic_fixtures.FixtureTests.test_browser_main_failure_and_subresource_error_persist) ... Executing <Task pending name='Task-289' coro=<FixtureTests.test_browser_main_failure_and_subresource_error_persist() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:232> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.101 seconds
+ok
+test_corrupted_media_readback_is_rejected (integration.test_forensic_fixtures.FixtureTests.test_corrupted_media_readback_is_rejected) ... ok
+test_http_status_redirect_loop_and_retry_after (integration.test_forensic_fixtures.FixtureTests.test_http_status_redirect_loop_and_retry_after) ... ok
+test_injected_browser_and_storage_failures_are_not_observations (integration.test_forensic_fixtures.FixtureTests.test_injected_browser_and_storage_failures_are_not_observations) ... Executing <Task pending name='Task-347' coro=<FixtureTests.test_injected_browser_and_storage_failures_are_not_observations() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:343> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.128 seconds
+Executing <Task pending name='Task-347' coro=<FixtureTests.test_injected_browser_and_storage_failures_are_not_observations() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:343> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.120 seconds
+ok
+test_injected_resolver_and_connect_failures_record_scoped_evidence (integration.test_forensic_fixtures.FixtureTests.test_injected_resolver_and_connect_failures_record_scoped_evidence) ... ok
+test_interrupted_attempt_survives_restart_without_completion (integration.test_forensic_fixtures.FixtureTests.test_interrupted_attempt_survives_restart_without_completion) ... ok
+test_local_refusal_and_response_timeout (integration.test_forensic_fixtures.FixtureTests.test_local_refusal_and_response_timeout) ... ok
+test_local_untrusted_tls_certificate_is_rejected (integration.test_forensic_fixtures.FixtureTests.test_local_untrusted_tls_certificate_is_rejected) ... Executing <Task pending name='Task-407' coro=<FixtureTests.test_local_untrusted_tls_certificate_is_rejected() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:207> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.304 seconds
+Executing <Task finished name='Task-407' coro=<FixtureTests.test_local_untrusted_tls_certificate_is_rejected() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:164> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.466 seconds
+ok
+test_navigation_and_rendering_timeouts (integration.test_forensic_fixtures.FixtureTests.test_navigation_and_rendering_timeouts) ... Executing <Task pending name='Task-412' coro=<FixtureTests.test_navigation_and_rendering_timeouts() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:372> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.125 seconds
+ok
+test_network_and_hash_faults_in_persisted_workflow (integration.test_forensic_fixtures.FixtureTests.test_network_and_hash_faults_in_persisted_workflow) ... Executing <Task pending name='Task-455' coro=<FixtureTests.test_network_and_hash_faults_in_persisted_workflow() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:530> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.112 seconds
+Executing <Task pending name='Task-455' coro=<FixtureTests.test_network_and_hash_faults_in_persisted_workflow() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:530> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.115 seconds
+Executing <Task pending name='Task-455' coro=<FixtureTests.test_network_and_hash_faults_in_persisted_workflow() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:530> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.101 seconds
+ok
+test_process_exit_during_capture_is_recovered_as_incomplete (integration.test_forensic_fixtures.FixtureTests.test_process_exit_during_capture_is_recovered_as_incomplete) ... ok
+test_reconciliation_without_projection_preserves_request (integration.test_forensic_fixtures.FixtureTests.test_reconciliation_without_projection_preserves_request) ... ok
+test_reporting_revisions_follow_capture_and_reconciliation (integration.test_forensic_fixtures.FixtureTests.test_reporting_revisions_follow_capture_and_reconciliation) ... Executing <Task pending name='Task-471' coro=<FixtureTests.test_reporting_revisions_follow_capture_and_reconciliation() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:557> wait_for=<Future pending cb=[_chain_future.<locals>._call_check_cancel() at C:\Python314\Lib\asyncio\futures.py:393, Task.task_wakeup()] created at C:\Python314\Lib\asyncio\base_events.py:466> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.102 seconds
+Executing <Task finished name='Task-471' coro=<FixtureTests.test_reporting_revisions_follow_capture_and_reconciliation() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_forensic_fixtures.py:544> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.198 seconds
+ok
+test_buffer_is_bounded_and_reports_drops (integration.test_forensic_reliability.ReliabilityTests.test_buffer_is_bounded_and_reports_drops) ... ok
+test_record_and_persistence_failures_preserve_original_exception (integration.test_forensic_reliability.ReliabilityTests.test_record_and_persistence_failures_preserve_original_exception) ... ok
+test_branch_heads_and_historical_queries (integration.test_media_graph.GraphTests.test_branch_heads_and_historical_queries) ... ok
+test_old_document_digest_remains_stable (integration.test_media_graph.GraphTests.test_old_document_digest_remains_stable) ... ok
+test_recorded_cutoff_and_branch_navigation (integration.test_media_graph.GraphTests.test_recorded_cutoff_and_branch_navigation) ... ok
+test_resolution_respects_prerequisites_and_declared_order (integration.test_media_graph.GraphTests.test_resolution_respects_prerequisites_and_declared_order) ... ok
+test_bad_evidence_is_uncertain (integration.test_observation_orchestrator.OrchestratorTests.test_bad_evidence_is_uncertain) ... Executing <Task finished name='Task-501' coro=<OrchestratorTests.test_bad_evidence_is_uncertain() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_orchestrator.py:156> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.100 seconds
+ok
+test_concurrent_claim_and_restart_uncertainty (integration.test_observation_orchestrator.OrchestratorTests.test_concurrent_claim_and_restart_uncertainty) ... ok
+test_denial_and_unknown_failure_never_retry (integration.test_observation_orchestrator.OrchestratorTests.test_denial_and_unknown_failure_never_retry) ... ok
+test_legacy_denial_blocks_provider_switch (integration.test_observation_orchestrator.OrchestratorTests.test_legacy_denial_blocks_provider_switch) ... ok
+test_reconciliation_requires_matching_type_and_verified_media (integration.test_observation_orchestrator.OrchestratorTests.test_reconciliation_requires_matching_type_and_verified_media) ... Executing <Task finished name='Task-522' coro=<OrchestratorTests.test_reconciliation_requires_matching_type_and_verified_media() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_orchestrator.py:92> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.306 seconds
+ok
+test_success_reopen_and_replay_without_execution (integration.test_observation_orchestrator.OrchestratorTests.test_success_reopen_and_replay_without_execution) ... Executing <Task finished name='Task-527' coro=<OrchestratorTests.test_success_reopen_and_replay_without_execution() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_orchestrator.py:69> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.202 seconds
+ok
+test_unavailable_and_immutable_target (integration.test_observation_orchestrator.OrchestratorTests.test_unavailable_and_immutable_target) ... ok
+test_api_failure_matrix (integration.test_observation_providers.ProviderTests.test_api_failure_matrix) ... Executing <Task pending name='Task-537' coro=<ProviderTests.test_api_failure_matrix() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:243> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.116 seconds
+ok
+test_api_schema_and_discovery_are_distinct (integration.test_observation_providers.ProviderTests.test_api_schema_and_discovery_are_distinct) ... Executing <Task pending name='Task-560' coro=<ProviderTests.test_api_schema_and_discovery_are_distinct() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:280> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.128 seconds
+ok
+test_browser_main_document_denial_has_no_screenshot (integration.test_observation_providers.ProviderTests.test_browser_main_document_denial_has_no_screenshot) ... ok
+test_browser_real_chromium_uses_existing_fence (integration.test_observation_providers.ProviderTests.test_browser_real_chromium_uses_existing_fence) ... ok
+test_discovery_persists_as_discovered (integration.test_observation_providers.ProviderTests.test_discovery_persists_as_discovered) ... Executing <Task finished name='Task-624' coro=<ProviderTests.test_discovery_persists_as_discovered() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:135> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.159 seconds
+ok
+test_http_redirect_hash_and_denial (integration.test_observation_providers.ProviderTests.test_http_redirect_hash_and_denial) ... Executing <Task pending name='Task-635' coro=<ProviderTests.test_http_redirect_hash_and_denial() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:175> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.106 seconds
+ok
+test_http_statuses_and_bounded_retry (integration.test_observation_providers.ProviderTests.test_http_statuses_and_bounded_retry) ... Executing <Task pending name='Task-658' coro=<ProviderTests.test_http_statuses_and_bounded_retry() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:190> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.116 seconds
+Executing <Task pending name='Task-658' coro=<ProviderTests.test_http_statuses_and_bounded_retry() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:190> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.108 seconds
+Executing <Task pending name='Task-658' coro=<ProviderTests.test_http_statuses_and_bounded_retry() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:190> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.114 seconds
+Executing <Task pending name='Task-658' coro=<ProviderTests.test_http_statuses_and_bounded_retry() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:190> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.112 seconds
+Executing <Task pending name='Task-658' coro=<ProviderTests.test_http_statuses_and_bounded_retry() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:190> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.113 seconds
+ok
+test_manual_import_and_tamper (integration.test_observation_providers.ProviderTests.test_manual_import_and_tamper) ... Executing <Task finished name='Task-723' coro=<ProviderTests.test_manual_import_and_tamper() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:287> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.112 seconds
+ok
+test_manual_invalid_submission_matrix (integration.test_observation_providers.ProviderTests.test_manual_invalid_submission_matrix) ... ok
+test_orchestrated_http_persists_selection_and_evidence (integration.test_observation_providers.ProviderTests.test_orchestrated_http_persists_selection_and_evidence) ... Executing <Task pending name='Task-733' coro=<ProviderTests.test_orchestrated_http_persists_selection_and_evidence() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:127> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.100 seconds
+Executing <Task finished name='Task-733' coro=<ProviderTests.test_orchestrated_http_persists_selection_and_evidence() done, defined at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:108> result=None created at C:\Python314\Lib\asyncio\runners.py:110> took 0.123 seconds
+ok
+test_redirect_authorization_and_transport_failure (integration.test_observation_providers.ProviderTests.test_redirect_authorization_and_transport_failure) ... Executing <Task pending name='Task-744' coro=<ProviderTests.test_redirect_authorization_and_transport_failure() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:200> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.386 seconds
+Executing <Task pending name='Task-744' coro=<ProviderTests.test_redirect_authorization_and_transport_failure() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:203> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.571 seconds
+ok
+test_redirect_codes_and_transport_failure_matrix (integration.test_observation_providers.ProviderTests.test_redirect_codes_and_transport_failure_matrix) ... Executing <Task pending name='Task-757' coro=<ProviderTests.test_redirect_codes_and_transport_failure_matrix() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:216> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.149 seconds
+Executing <Task pending name='Task-757' coro=<ProviderTests.test_redirect_codes_and_transport_failure_matrix() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:229> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.133 seconds
+Executing <Task pending name='Task-757' coro=<ProviderTests.test_redirect_codes_and_transport_failure_matrix() running at C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\tests\integration\test_observation_providers.py:229> wait_for=<_GatheringFuture pending cb=[Task.task_wakeup()] created at C:\Python314\Lib\asyncio\tasks.py:779> cb=[_run_until_complete_cb() at C:\Python314\Lib\asyncio\base_events.py:181] created at C:\Python314\Lib\asyncio\runners.py:110> took 0.102 seconds
+ok
+test_gui_close_does_not_stop_local_factual_capture (integration.test_observation_supervisor.ObservationSupervisorTests.test_gui_close_does_not_stop_local_factual_capture) ... ok
+test_gui_close_preserves_projection_and_factual_capture (integration.test_observation_supervisor.ObservationSupervisorTests.test_gui_close_preserves_projection_and_factual_capture) ... ok
+test_start_reuse_and_restart_owned_worker (integration.test_observation_supervisor.ObservationSupervisorTests.test_start_reuse_and_restart_owned_worker) ... ok
+test_authorized_retry_stages_and_verifies_provider_evidence (integration.test_phase10_dispatcher.DispatcherAcceptance.test_authorized_retry_stages_and_verifies_provider_evidence) ... ok
+test_capture_reconcile_reopen_and_reject_duplicate (integration.test_phase10_dispatcher.DispatcherAcceptance.test_capture_reconcile_reopen_and_reject_duplicate) ... ok
+test_corrupt_capture_file_cannot_reconcile (integration.test_phase10_dispatcher.DispatcherAcceptance.test_corrupt_capture_file_cannot_reconcile) ... ok
+test_corrupt_staged_provider_copy_cannot_reconcile (integration.test_phase10_dispatcher.DispatcherAcceptance.test_corrupt_staged_provider_copy_cannot_reconcile) ... ok
+test_denial_persists_failure_without_success (integration.test_phase10_dispatcher.DispatcherAcceptance.test_denial_persists_failure_without_success) ... ok
+test_expired_recovery_is_rejected (integration.test_phase10_dispatcher.DispatcherAcceptance.test_expired_recovery_is_rejected) ... ok
+test_interrupted_staging_remains_uncertain (integration.test_phase10_dispatcher.DispatcherAcceptance.test_interrupted_staging_remains_uncertain) ... ok
+test_poll_only_dispatches_opted_in_open_requests (integration.test_phase10_dispatcher.DispatcherAcceptance.test_poll_only_dispatches_opted_in_open_requests) ... ok
+test_staged_evidence_recovers_without_browser_execution (integration.test_phase10_dispatcher.DispatcherAcceptance.test_staged_evidence_recovers_without_browser_execution) ... ok
+test_timeout_and_reset_do_not_reconcile_or_repeat (integration.test_phase10_dispatcher.DispatcherAcceptance.test_timeout_and_reset_do_not_reconcile_or_repeat) ... ok
+test_uncertain_claim_blocks_dispatch_and_replay_is_offline (integration.test_phase10_dispatcher.DispatcherAcceptance.test_uncertain_claim_blocks_dispatch_and_replay_is_offline) ... ok
+test_native_pixel_workspace_and_read_only_navigation (integration.test_pixel_workspace_native.PixelWorkspaceNativeTests.test_native_pixel_workspace_and_read_only_navigation) ... ok
+test_capture_worker_rejects_work_when_bounded_capacity_is_full (integration.test_playwright_capture.PinnedProxyTests.test_capture_worker_rejects_work_when_bounded_capacity_is_full) ... ok
+test_dns_answer_is_validated_then_numeric_ip_is_used_for_connect (integration.test_playwright_capture.PinnedProxyTests.test_dns_answer_is_validated_then_numeric_ip_is_used_for_connect) ... ok
+test_dns_rebinding_to_private_address_is_rejected_on_later_connection (integration.test_playwright_capture.PinnedProxyTests.test_dns_rebinding_to_private_address_is_rejected_on_later_connection) ... ok
+test_capture_workflow_rejects_early_and_records_missed_window (integration.test_playwright_capture.PlaywrightCaptureTests.test_capture_workflow_rejects_early_and_records_missed_window) ... ok
+test_configured_retry_records_distinct_attempt_linkage (integration.test_playwright_capture.PlaywrightCaptureTests.test_configured_retry_records_distinct_attempt_linkage) ... ok
+test_failed_attempt_is_durably_recorded_without_observation (integration.test_playwright_capture.PlaywrightCaptureTests.test_failed_attempt_is_durably_recorded_without_observation) ... ok
+test_real_chromium_captures_controlled_local_page_and_verifies_media (integration.test_playwright_capture.PlaywrightCaptureTests.test_real_chromium_captures_controlled_local_page_and_verifies_media) ... ok
+test_retry_is_not_scheduled_past_capture_window (integration.test_playwright_capture.PlaywrightCaptureTests.test_retry_is_not_scheduled_past_capture_window) ... ok
+test_commit_generates_and_persists_unobserved_projection_atomically (integration.test_projection_service.ProjectionServiceTests.test_commit_generates_and_persists_unobserved_projection_atomically) ... ok
+test_concurrent_retry_returns_one_atomic_projection (integration.test_projection_service.ProjectionServiceTests.test_concurrent_retry_returns_one_atomic_projection) ... ok
+test_reusing_request_id_with_changed_inputs_or_evidence_is_rejected (integration.test_projection_service.ProjectionServiceTests.test_reusing_request_id_with_changed_inputs_or_evidence_is_rejected) ... ok
+test_uncertain_retry_returns_same_committed_projection_without_duplicates (integration.test_projection_service.ProjectionServiceTests.test_uncertain_retry_returns_same_committed_projection_without_duplicates) ... ok
+test_capture_finishing_after_window_reports_signed_temporal_deviation (integration.test_reconciliation.ReconciliationTests.test_capture_finishing_after_window_reports_signed_temporal_deviation) ... ok
+test_concurrent_identical_reconciliations_share_one_record (integration.test_reconciliation.ReconciliationTests.test_concurrent_identical_reconciliations_share_one_record) ... ok
+test_missing_projection_records_reconciliation_failure (integration.test_reconciliation.ReconciliationTests.test_missing_projection_records_reconciliation_failure) ... ok
+test_pending_and_unavailable_outcomes_are_persisted_and_idempotent (integration.test_reconciliation.ReconciliationTests.test_pending_and_unavailable_outcomes_are_persisted_and_idempotent) ... ok
+test_real_capture_redirect_and_integrity_findings_preserve_source_artifacts (integration.test_reconciliation.ReconciliationTests.test_real_capture_redirect_and_integrity_findings_preserve_source_artifacts) ... ok
+test_real_scheduled_browser_and_artifact (integration.test_runtime_execution.RuntimeExecutionTests.test_real_scheduled_browser_and_artifact) ... ok
+test_target_window_boundaries (integration.test_runtime_execution.RuntimeExecutionTests.test_target_window_boundaries) ... ok
+test_append_survives_close_and_reopen_with_recording_time_and_sequence (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_append_survives_close_and_reopen_with_recording_time_and_sequence) ... ok
+test_atomic_request_schedule_projection_batch_and_causal_edges (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_atomic_request_schedule_projection_batch_and_causal_edges) ... ok
+test_capture_completed_requires_and_persists_factual_observation (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_capture_completed_requires_and_persists_factual_observation) ... ok
+test_causal_edges_are_explicit_and_missing_parent_rolls_back (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_causal_edges_are_explicit_and_missing_parent_rolls_back) ... ok
+test_duplicate_event_id_without_idempotency_is_rejected (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_duplicate_event_id_without_idempotency_is_rejected) ... ok
+test_event_and_media_metadata_commit_atomically (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_event_and_media_metadata_commit_atomically) ... ok
+test_event_envelope_normalizes_offsets_and_rejects_naive_time (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_event_envelope_normalizes_offsets_and_rejects_naive_time) ... ok
+test_failed_atomic_batch_leaves_no_partial_events (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_failed_atomic_batch_leaves_no_partial_events) ... ok
+test_idempotency_key_reuse_with_changed_payload_is_rejected (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_idempotency_key_reuse_with_changed_payload_is_rejected) ... ok
+test_idempotent_media_retry_requires_identical_metadata (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_idempotent_media_retry_requires_identical_metadata) ... ok
+test_idempotent_retry_returns_existing_event_without_duplicate (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_idempotent_retry_returns_existing_event_without_duplicate) ... ok
+test_media_insert_failure_rolls_back_event_transaction (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_media_insert_failure_rolls_back_event_transaction) ... ok
+test_media_metadata_requires_verified_event_and_matching_request (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_media_metadata_requires_verified_event_and_matching_request) ... ok
+test_migrations_are_versioned_additive_and_wal_enabled (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_migrations_are_versioned_additive_and_wal_enabled) ... ok
+test_non_json_event_payload_is_rejected_before_persistence (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_non_json_event_payload_is_rejected_before_persistence) ... ok
+test_projection_artifact_rolls_back_with_failed_event_batch (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_projection_artifact_rolls_back_with_failed_event_batch) ... ok
+test_projection_generated_event_cannot_persist_without_artifact (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_projection_generated_event_cannot_persist_without_artifact) ... ok
+test_read_model_rebuild_is_idempotent_and_survives_reopen (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_read_model_rebuild_is_idempotent_and_survives_reopen) ... ok
+test_recorded_cutoff_excludes_late_recorded_old_occurrence (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_recorded_cutoff_excludes_late_recorded_old_occurrence) ... ok
+test_restart_recovery_classifies_interrupted_and_verified_attempts (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_restart_recovery_classifies_interrupted_and_verified_attempts) ... ok
+test_store_refuses_unknown_future_schema (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_store_refuses_unknown_future_schema) ... ok
+test_store_upgrades_a_version_one_database (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_store_upgrades_a_version_one_database) ... ok
+test_version_seven_upgrade_preserves_events (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_version_seven_upgrade_preserves_events) ... ok
+test_version_six_upgrade_preserves_historical_events (integration.test_sqlite_event_store.SQLiteEventStoreTests.test_version_six_upgrade_preserves_historical_events) ... ok
+test_failed_actions_do_not_report_success (integration.test_storage_visibility.StorageVisibilityTests.test_failed_actions_do_not_report_success) ... ok
+test_selection_paths_and_clipboard (integration.test_storage_visibility.StorageVisibilityTests.test_selection_paths_and_clipboard) ... ok
+test_bitemporal_query_respects_recording_and_valid_time (integration.test_temporal_media.TemporalMediaTests.test_bitemporal_query_respects_recording_and_valid_time) ... ok
+test_dag_validation_and_stable_order (integration.test_temporal_media.TemporalMediaTests.test_dag_validation_and_stable_order) ... ok
+test_detect_corrupted_document (integration.test_temporal_media.TemporalMediaTests.test_detect_corrupted_document) ... ok
+test_future_observation_cannot_enter_an_earlier_version (integration.test_temporal_media.TemporalMediaTests.test_future_observation_cannot_enter_an_earlier_version) ... ok
+test_observed_requires_real_reference_metadata (integration.test_temporal_media.TemporalMediaTests.test_observed_requires_real_reference_metadata) ... ok
+test_persistence_lineage_restart_and_idempotency (integration.test_temporal_media.TemporalMediaTests.test_persistence_lineage_restart_and_idempotency) ... ok
+test_reconciliation_requires_evidence_and_latest_parent (integration.test_temporal_media.TemporalMediaTests.test_reconciliation_requires_evidence_and_latest_parent) ... ok
+test_reject_conflicts_without_partial_events (integration.test_temporal_media.TemporalMediaTests.test_reject_conflicts_without_partial_events) ... ok
+test_round_trip_and_immutable_intent (integration.test_temporal_media.TemporalMediaTests.test_round_trip_and_immutable_intent) ... ok
+test_native_dialog_close_without_capture (integration.test_temporal_navigator_native.NativeNavigatorTests.test_native_dialog_close_without_capture) ... ok
+test_cancellation_refused_during_physical_source_capture (integration.test_temporal_projection.TemporalProjectionTests.test_cancellation_refused_during_physical_source_capture) ... ok
+test_cancellation_while_waiting_for_browser_prevents_source (integration.test_temporal_projection.TemporalProjectionTests.test_cancellation_while_waiting_for_browser_prevents_source) ... ok
+test_causal_scene_browser_projection_replays_and_observes (integration.test_temporal_projection.TemporalProjectionTests.test_causal_scene_browser_projection_replays_and_observes) ... ok
+test_corrupt_http_200_image_is_not_invented_in_pixel_projection (integration.test_temporal_projection.TemporalProjectionTests.test_corrupt_http_200_image_is_not_invented_in_pixel_projection) ... ok
+test_declared_swap_browser_projection_and_observation (integration.test_temporal_projection.TemporalProjectionTests.test_declared_swap_browser_projection_and_observation) ... ok
+test_explicit_carry_forward_does_not_use_target_snapshot (integration.test_temporal_projection.TemporalProjectionTests.test_explicit_carry_forward_does_not_use_target_snapshot) ... ok
+test_explicit_observation_cancellation_is_separate (integration.test_temporal_projection.TemporalProjectionTests.test_explicit_observation_cancellation_is_separate) ... ok
+test_factual_css_change_does_not_claim_resource_equivalence (integration.test_temporal_projection.TemporalProjectionTests.test_factual_css_change_does_not_claim_resource_equivalence) ... ok
+test_gui_observation_only_preserves_choice (integration.test_temporal_projection.TemporalProjectionTests.test_gui_observation_only_preserves_choice) ... ok
+test_gui_selected_model_displays_verified_projection_provenance (integration.test_temporal_projection.TemporalProjectionTests.test_gui_selected_model_displays_verified_projection_provenance) ... C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\src\tmo\application\temporal_compositor.py:104: DeprecationWarning: Function: 'QImage.mirrored(bool horizontally, bool vertically) const' is marked as deprecated, please check the documentation for more information.
+  image = image.mirrored(layer.flip_x, layer.flip_y)
+ok
+test_gui_timer_runs_during_local_observation_and_reconciliation (integration.test_temporal_projection.TemporalProjectionTests.test_gui_timer_runs_during_local_observation_and_reconciliation) ... ok
+test_gui_tomorrow_projection_materializes_and_schedules (integration.test_temporal_projection.TemporalProjectionTests.test_gui_tomorrow_projection_materializes_and_schedules) ... ok
+test_immediate_projection_then_factual_observation_and_replay (integration.test_temporal_projection.TemporalProjectionTests.test_immediate_projection_then_factual_observation_and_replay) ... ok
+test_legacy_disabled_request_never_acquires_source (integration.test_temporal_projection.TemporalProjectionTests.test_legacy_disabled_request_never_acquires_source) ... ok
+test_missing_web_resource_preserves_observed_pixels_and_job (integration.test_temporal_projection.TemporalProjectionTests.test_missing_web_resource_preserves_observed_pixels_and_job) ... ok
+test_model_export_preserves_scheduled_observation_and_reconciles (integration.test_temporal_projection.TemporalProjectionTests.test_model_export_preserves_scheduled_observation_and_reconciles) ... C:\Users\HP\Documents\Codex\2026-12-26\read-and-follow-docs-tmo-harness\work\phase1211\build-source\src\tmo\application\pixel_reconciliation.py:131: DeprecationWarning: Function: 'QImage.mirrored(bool horizontally, bool vertically) const' is marked as deprecated, please check the documentation for more information.
+  expected_hash = pixel_digest(load_region(root, r).mirrored(True, False))
+ok
+test_optional_failures_are_classified_without_dom_layout (integration.test_temporal_projection.TemporalProjectionTests.test_optional_failures_are_classified_without_dom_layout) ... ok
+test_pixel_projection_on_text_page_replays_without_dom_adapter (integration.test_temporal_projection.TemporalProjectionTests.test_pixel_projection_on_text_page_replays_without_dom_adapter) ... ok
+test_pixel_render_failure_preserves_scheduled_job (integration.test_temporal_projection.TemporalProjectionTests.test_pixel_render_failure_preserves_scheduled_job) ... ok
+test_real_browser_worker_keeps_ui_responsive_and_measures_memory (integration.test_temporal_projection.TemporalProjectionTests.test_real_browser_worker_keeps_ui_responsive_and_measures_memory) ... ok
+test_reconcile_compares_real_browser_resource_versions (integration.test_temporal_projection.TemporalProjectionTests.test_reconcile_compares_real_browser_resource_versions) ... ok
+test_reconciliation_preserves_factual_viewport_for_full_page_projection (integration.test_temporal_projection.TemporalProjectionTests.test_reconciliation_preserves_factual_viewport_for_full_page_projection) ... ok
+test_seven_day_projection_is_immediate_and_job_is_immutable (integration.test_temporal_projection.TemporalProjectionTests.test_seven_day_projection_is_immediate_and_job_is_immutable) ... ok
+test_source_provenance_tampering_is_rejected (integration.test_temporal_projection.TemporalProjectionTests.test_source_provenance_tampering_is_rejected) ... ok
+test_static_browser_layers_publish_and_recover (integration.test_temporal_projection.TemporalProjectionTests.test_static_browser_layers_publish_and_recover) ... ok
+test_static_vertical_composition_preserves_document_coordinates (integration.test_temporal_projection.TemporalProjectionTests.test_static_vertical_composition_preserves_document_coordinates) ... ok
+test_target_already_reached_blocks_without_source_navigation (integration.test_temporal_projection.TemporalProjectionTests.test_target_already_reached_blocks_without_source_navigation) ... ok
+test_verified_browser_media_recovers_after_commit_interruption (integration.test_temporal_projection.TemporalProjectionTests.test_verified_browser_media_recovers_after_commit_interruption) ... ok
+test_worker_automatically_reconciles_factual_capture (integration.test_temporal_projection.TemporalProjectionTests.test_worker_automatically_reconciles_factual_capture) ... ok
+test_process_exit_at_publication_boundaries (integration.test_v5_crash_recovery.ProcessRecoveryTests.test_process_exit_at_publication_boundaries) ... ok
+test_real_browser_reconstruction_observation_reconciliation_replay (integration.test_v5_observation.LiveTemporalFixtureTests.test_real_browser_reconstruction_observation_reconciliation_replay) ... ok
+test_T07_T08_scheduled_worker_captures_and_verifies_png (integration.test_v5_submission.SubmissionBrowserTests.test_T07_T08_scheduled_worker_captures_and_verifies_png) ... ok
+test_broken_horizontal_resource_preserves_browser_pixels_and_diagnostics (integration.test_vertical_capture.VerticalCaptureTests.test_broken_horizontal_resource_preserves_browser_pixels_and_diagnostics) ... ok
+test_full_page_loads_horizontal_editorial_content (integration.test_vertical_capture.VerticalCaptureTests.test_full_page_loads_horizontal_editorial_content) ... ok
+test_modes_lazy_integrity_and_ui (integration.test_vertical_capture.VerticalCaptureTests.test_modes_lazy_integrity_and_ui) ... ok
+test_short_document_does_not_extend (integration.test_vertical_capture.VerticalCaptureTests.test_short_document_does_not_extend) ... ok
+test_virtualized_editorial_content_is_not_silently_omitted (integration.test_vertical_capture.VerticalCaptureTests.test_virtualized_editorial_content_is_not_silently_omitted) ... ok
+test_bounded_records_redact_origins_and_preserve_identity (unit.test_access_forensics.ForensicSessionTests.test_bounded_records_redact_origins_and_preserve_identity) ... ok
+test_fingerprint_is_stable_and_403_cause_remains_unknown (unit.test_access_forensics.ForensicSessionTests.test_fingerprint_is_stable_and_403_cause_remains_unknown) ... ok
+test_refused_socket_is_scoped_to_proxy_evidence (unit.test_access_forensics.ForensicSessionTests.test_refused_socket_is_scoped_to_proxy_evidence) ... ok
+test_span_records_failure_without_exception_message (unit.test_access_forensics.ForensicSessionTests.test_span_records_failure_without_exception_message) ... ok
+test_authorized_recovery_is_origin_scoped (unit.test_access_resilience.AccessPolicyTests.test_authorized_recovery_is_origin_scoped) ... ok
+test_denial_breaker_requires_authorization (unit.test_access_resilience.AccessPolicyTests.test_denial_breaker_requires_authorization) ... ok
+test_diagnostics_remove_credentials_and_query (unit.test_access_resilience.AccessPolicyTests.test_diagnostics_remove_credentials_and_query) ... ok
+test_network_classification (unit.test_access_resilience.AccessPolicyTests.test_network_classification) ... ok
+test_retry_after_date_and_header_redaction (unit.test_access_resilience.AccessPolicyTests.test_retry_after_date_and_header_redaction) ... ok
+test_retry_bounds_and_retry_after (unit.test_access_resilience.AccessPolicyTests.test_retry_bounds_and_retry_after) ... ok
+test_statuses_and_no_automatic_denial_retry (unit.test_access_resilience.AccessPolicyTests.test_statuses_and_no_automatic_denial_retry) ... ok
+test_aggregate_limit_rejects_before_reading_body (unit.test_browser_layer_adapter.BrowserLayerAdapterTests.test_aggregate_limit_rejects_before_reading_body) ... ok
+test_stalled_response_is_bounded (unit.test_browser_layer_adapter.BrowserLayerAdapterTests.test_stalled_response_is_bounded) ... ok
+test_synchronous_processing_cannot_hold_event_loop (unit.test_browser_layer_adapter.BrowserLayerAdapterTests.test_synchronous_processing_cannot_hold_event_loop) ... ok
+test_concurrent_claim_has_one_winner_across_connections (unit.test_capture_fence.CaptureFenceTests.test_concurrent_claim_has_one_winner_across_connections) ... ok
+test_known_failure_requires_later_explicit_recovery (unit.test_capture_fence.CaptureFenceTests.test_known_failure_requires_later_explicit_recovery) ... ok
+test_process_exit_leaves_uncertain_and_never_reexecutes (unit.test_capture_fence.CaptureFenceTests.test_process_exit_leaves_uncertain_and_never_reexecutes) ... ok
+test_staging_and_completion_survive_reopen (unit.test_capture_fence.CaptureFenceTests.test_staging_and_completion_survive_reopen) ... ok
+test_uncertain_cannot_be_retried_with_a_permit (unit.test_capture_fence.CaptureFenceTests.test_uncertain_cannot_be_retried_with_a_permit) ... ok
+test_persist_reopen_and_evaluate_seven_days (unit.test_daily_series.DailySeriesTests.test_persist_reopen_and_evaluate_seven_days) ... ok
+test_declared_change_selects_target_and_replays (unit.test_declared_region_swap.DeclaredRegionSwapTests.test_declared_change_selects_target_and_replays) ... ok
+test_horizontal_adjacent_regions_are_supported (unit.test_declared_region_swap.DeclaredRegionSwapTests.test_horizontal_adjacent_regions_are_supported) ... ok
+test_rule_recorded_after_cutoff_is_rejected (unit.test_declared_region_swap.DeclaredRegionSwapTests.test_rule_recorded_after_cutoff_is_rejected) ... ok
+test_live_refresh_and_accessible_fields (unit.test_desktop.DesktopTests.test_live_refresh_and_accessible_fields) ... ok
+test_preview_rejects_corruption_and_clears_stale_image (unit.test_desktop.DesktopTests.test_preview_rejects_corruption_and_clears_stale_image) ... ok
+test_workspace_navigation_and_redaction (unit.test_desktop.DesktopTests.test_workspace_navigation_and_redaction) ... ok
+test_workspace_timer_stops_on_close_and_restarts_on_show (unit.test_desktop.DesktopTests.test_workspace_timer_stops_on_close_and_restarts_on_show) ... ok
+test_missed_is_durable_and_not_repeated (unit.test_desktop_dispatcher.DispatcherTests.test_missed_is_durable_and_not_repeated) ... ok
+test_only_opted_in_due_requests_are_dispatched (unit.test_desktop_dispatcher.DispatcherTests.test_only_opted_in_due_requests_are_dispatched) ... ok
+test_recovery_rejects_unclaimed_capture (unit.test_desktop_dispatcher.DispatcherTests.test_recovery_rejects_unclaimed_capture) ... ok
+test_cancel_and_claim_are_mutually_exclusive_across_processes (unit.test_durable_observation_claims.DurableClaimTests.test_cancel_and_claim_are_mutually_exclusive_across_processes) ... ok
+test_cancel_before_dispatch_prevents_claim (unit.test_durable_observation_claims.DurableClaimTests.test_cancel_before_dispatch_prevents_claim) ... ok
+test_competing_processes_get_one_physical_claim (unit.test_durable_observation_claims.DurableClaimTests.test_competing_processes_get_one_physical_claim) ... ok
+test_legacy_fence_only_is_uncertain_without_recapture (unit.test_durable_observation_claims.DurableClaimTests.test_legacy_fence_only_is_uncertain_without_recapture) ... ok
+test_pair_rolls_back_if_v5_claim_write_fails (unit.test_durable_observation_claims.DurableClaimTests.test_pair_rolls_back_if_v5_claim_write_fails) ... ok
+test_compatibility_matrix_has_no_implicit_conversions (unit.test_evidence_types.EvidenceTypeTests.test_compatibility_matrix_has_no_implicit_conversions) ... ok
+test_http_and_api_require_distinct_provenance (unit.test_evidence_types.EvidenceTypeTests.test_http_and_api_require_distinct_provenance) ... ok
+test_manual_requires_operator_and_discovery_cannot_be_factual (unit.test_evidence_types.EvidenceTypeTests.test_manual_requires_operator_and_discovery_cannot_be_factual) ... ok
+test_screenshot_requires_image_and_matching_provenance (unit.test_evidence_types.EvidenceTypeTests.test_screenshot_requires_image_and_matching_provenance) ... ok
+test_review_cannot_grant_permission_or_claim_execution (unit.test_external_source_matrix.ExternalSourceMatrixTests.test_review_cannot_grant_permission_or_claim_execution) ... ok
+test_review_is_blocked_and_valid (unit.test_external_source_matrix.ExternalSourceMatrixTests.test_review_is_blocked_and_valid) ... ok
+test_export_and_retention_do_not_touch_unrelated_files (unit.test_forensic_privacy.ForensicPrivacyTests.test_export_and_retention_do_not_touch_unrelated_files) ... ok
+test_redaction_rejects_unrecognized_values_and_credentials (unit.test_forensic_privacy.ForensicPrivacyTests.test_redaction_rejects_unrecognized_values_and_credentials) ... ok
+test_incomplete_session_cannot_be_published (unit.test_forensic_reporting.ReportingTests.test_incomplete_session_cannot_be_published) ... ok
+test_report_is_complete_sanitized_and_immutable (unit.test_forensic_reporting.ReportingTests.test_report_is_complete_sanitized_and_immutable) ... ok
+test_seek_and_replay_are_read_only (unit.test_history_reader.HistoryReaderTests.test_seek_and_replay_are_read_only) ... ok
+test_old_and_new_projection_manifests_replay (unit.test_knowledge_scope.KnowledgeScopeTests.test_old_and_new_projection_manifests_replay) ... ok
+test_post_cutoff_metadata_and_order_do_not_change_projection (unit.test_knowledge_scope.KnowledgeScopeTests.test_post_cutoff_metadata_and_order_do_not_change_projection) ... ok
+test_post_cutoff_missing_or_corrupt_pixels_do_not_block (unit.test_knowledge_scope.KnowledgeScopeTests.test_post_cutoff_missing_or_corrupt_pixels_do_not_block) ... ok
+test_selected_missing_and_corrupt_pixels_fail_closed (unit.test_knowledge_scope.KnowledgeScopeTests.test_selected_missing_and_corrupt_pixels_fail_closed) ... ok
+test_unknown_or_corrupt_metadata_fails_closed (unit.test_knowledge_scope.KnowledgeScopeTests.test_unknown_or_corrupt_metadata_fails_closed) ... ok
+test_scoped_browser_authorizes_same_origin_query_only (unit.test_local_time_and_dependencies.DependencyTests.test_scoped_browser_authorizes_same_origin_query_only) ... ok
+test_viewport_evidence_controls_failure (unit.test_local_time_and_dependencies.DependencyTests.test_viewport_evidence_controls_failure) ... ok
+test_dst_rules_and_ambiguous_or_nonexistent_wall_time (unit.test_local_time_and_dependencies.LocalTimeTests.test_dst_rules_and_ambiguous_or_nonexistent_wall_time) ... ok
+test_local_horizons_and_utc_equivalence (unit.test_local_time_and_dependencies.LocalTimeTests.test_local_horizons_and_utc_equivalence) ... ok
+test_machine_local_rules (unit.test_local_time_and_dependencies.LocalTimeTests.test_machine_local_rules) ... ok
+test_past_and_beyond_seven_days_rejected (unit.test_local_time_and_dependencies.LocalTimeTests.test_past_and_beyond_seven_days_rejected) ... ok
+test_interrupted_promotion_recovers_only_durable_bytes (unit.test_media_staging.MediaStagingTests.test_interrupted_promotion_recovers_only_durable_bytes) ... ok
+test_legacy_media_is_immutable_and_verified_after_reopen (unit.test_media_staging.MediaStagingTests.test_legacy_media_is_immutable_and_verified_after_reopen) ... ok
+test_missing_or_corrupt_staging_cannot_be_recovered (unit.test_media_staging.MediaStagingTests.test_missing_or_corrupt_staging_cannot_be_recovered) ... ok
+test_publish_reopen_verify_and_reject_conflicting_identity (unit.test_media_staging.MediaStagingTests.test_publish_reopen_verify_and_reject_conflicting_identity) ... ok
+test_tampering_and_mismatched_provenance_are_rejected (unit.test_media_staging.MediaStagingTests.test_tampering_and_mismatched_provenance_are_rejected) ... ok
+test_unsafe_subresource_and_redirect_destination_routes_are_aborted (unit.test_observation.BrowserRouteTests.test_unsafe_subresource_and_redirect_destination_routes_are_aborted) ... ok
+test_accepts_public_http_and_https_origins (unit.test_observation.EgressPolicyTests.test_accepts_public_http_and_https_origins) ... ok
+test_normalizes_public_ipv4_mapped_ipv6 (unit.test_observation.EgressPolicyTests.test_normalizes_public_ipv4_mapped_ipv6) ... ok
+test_rejects_private_and_mixed_dns_answers (unit.test_observation.EgressPolicyTests.test_rejects_private_and_mixed_dns_answers) ... ok
+test_rejects_unsafe_schemes_credentials_and_ports (unit.test_observation.EgressPolicyTests.test_rejects_unsafe_schemes_credentials_and_ports) ... ok
+test_atomic_store_and_readback_hash (unit.test_observation.MediaStoreTests.test_atomic_store_and_readback_hash) ... ok
+test_observation_artifact_requires_positive_dimensions_and_hash (unit.test_observation.MediaStoreTests.test_observation_artifact_requires_positive_dimensions_and_hash) ... ok
+test_observed_requires_complete_metadata (unit.test_observation_result.ObservationResultTests.test_observed_requires_complete_metadata) ... ok
+test_roundtrip_and_discovery_status (unit.test_observation_result.ObservationResultTests.test_roundtrip_and_discovery_status) ... ok
+test_unavailable_has_no_factual_evidence (unit.test_observation_result.ObservationResultTests.test_unavailable_has_no_factual_evidence) ... ok
+test_changed_execution_and_safety_fields_are_not_owned (unit.test_observation_startup.StartupPlanTests.test_changed_execution_and_safety_fields_are_not_owned) ... ok
+test_extra_action_and_invalid_paths_are_rejected (unit.test_observation_startup.StartupPlanTests.test_extra_action_and_invalid_paths_are_rejected) ... ok
+test_foreign_task_or_wrong_user_is_never_overwritten_or_removed (unit.test_observation_startup.StartupPlanTests.test_foreign_task_or_wrong_user_is_never_overwritten_or_removed) ... ok
+test_install_is_not_forced_and_repeat_is_idempotent (unit.test_observation_startup.StartupPlanTests.test_install_is_not_forced_and_repeat_is_idempotent) ... ok
+test_plan_is_read_only_and_requires_explicit_consent (unit.test_observation_startup.StartupPlanTests.test_plan_is_read_only_and_requires_explicit_consent) ... ok
+test_sid_parser_uses_current_user_and_rejects_bad_output (unit.test_observation_startup.StartupPlanTests.test_sid_parser_uses_current_user_and_rejects_bad_output) ... ok
+test_windows_export_normalization_is_bound_to_current_account (unit.test_observation_startup.StartupPlanTests.test_windows_export_normalization_is_bound_to_current_account) ... ok
+test_xml_is_per_user_interactive_and_uses_quoted_supervisor (unit.test_observation_startup.StartupPlanTests.test_xml_is_per_user_interactive_and_uses_quoted_supervisor) ... ok
+test_one_anchor_and_independent_targets (unit.test_phase07_dual.DualPlanTests.test_one_anchor_and_independent_targets) ... ok
+test_product_horizon_stays_enforced (unit.test_phase07_dual.DualPlanTests.test_product_horizon_stays_enforced) ... ok
+test_preflight_blocks_live_and_rejects_changed_configuration (unit.test_phase07_planning.Phase07PlanningTests.test_preflight_blocks_live_and_rejects_changed_configuration) ... ok
+test_projection_only_persists_without_observations (unit.test_phase07_planning.Phase07PlanningTests.test_projection_only_persists_without_observations) ... ok
+test_rejects_invalid_coordinates (unit.test_phase07_planning.Phase07PlanningTests.test_rejects_invalid_coordinates) ... ok
+test_single_anchor_and_product_policy (unit.test_phase07_planning.Phase07PlanningTests.test_single_anchor_and_product_policy) ... ok
+test_interrupted_persistence_never_reexecutes (unit.test_phase07_recovery.DualRecoveryTests.test_interrupted_persistence_never_reexecutes) ... ok
+test_restart_after_claim_and_staging (unit.test_phase07_recovery.DualRecoveryTests.test_restart_after_claim_and_staging) ... ok
+test_restart_before_anchor_and_between_captures (unit.test_phase07_recovery.DualRecoveryTests.test_restart_before_anchor_and_between_captures) ... ok
+test_resume_reconciliation_failure_is_unresolved (unit.test_phase07_recovery.DualRecoveryTests.test_resume_reconciliation_failure_is_unresolved) ... ok
+test_resume_records_uncertain_and_missed_without_browser (unit.test_phase07_recovery.DualRecoveryTests.test_resume_records_uncertain_and_missed_without_browser) ... ok
+test_offsets_and_product_boundaries (unit.test_phase08_validation.ShortValidationTests.test_offsets_and_product_boundaries) ... ok
+test_production_render_matches_independent_expected_pixels (unit.test_phase1293_visual_fixture.VisualFixtureTests.test_production_render_matches_independent_expected_pixels) ... ok
+test_all_alpha_levels_preserve_hidden_rgb (unit.test_pixel_decomposition.PixelDecompositionTests.test_all_alpha_levels_preserve_hidden_rgb) ... ok
+test_alpha_mask_is_preserved_and_applied (unit.test_pixel_decomposition.PixelDecompositionTests.test_alpha_mask_is_preserved_and_applied) ... ok
+test_corrupt_asset_is_rejected (unit.test_pixel_decomposition.PixelDecompositionTests.test_corrupt_asset_is_rejected) ... ok
+test_full_frame_and_overlapping_crops (unit.test_pixel_decomposition.PixelDecompositionTests.test_full_frame_and_overlapping_crops) ... ok
+test_invalid_bounds_hash_and_mask_block (unit.test_pixel_decomposition.PixelDecompositionTests.test_invalid_bounds_hash_and_mask_block) ... ok
+test_partition_round_trip_and_stable_identity (unit.test_pixel_decomposition.PixelDecompositionTests.test_partition_round_trip_and_stable_identity) ... ok
+test_translucent_source_round_trip (unit.test_pixel_decomposition.PixelDecompositionTests.test_translucent_source_round_trip) ... ok
+test_compositor_masks_and_transforms (unit.test_pixel_projection.PixelProjectionTests.test_compositor_masks_and_transforms) ... ok
+test_pixel_comparison_reports_changes_without_requiring_them (unit.test_pixel_projection.PixelProjectionTests.test_pixel_comparison_reports_changes_without_requiring_them) ... ok
+test_render_and_replay_real_regions_including_transparent_rgb (unit.test_pixel_projection.PixelProjectionTests.test_render_and_replay_real_regions_including_transparent_rgb) ... ok
+test_replay_is_independent_of_qt_screen_dpi (unit.test_pixel_projection.PixelProjectionTests.test_replay_is_independent_of_qt_screen_dpi) ... ok
+test_alpha_coverage_and_displacement_are_pixel_evidence (unit.test_pixel_reconciliation.PixelReconciliationTests.test_alpha_coverage_and_displacement_are_pixel_evidence) ... ok
+test_regions_bind_factual_pixels_and_observation_identity (unit.test_pixel_reconciliation.PixelReconciliationTests.test_regions_bind_factual_pixels_and_observation_identity) ... ok
+test_classification_summary_preserves_legacy_uncertainty (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_classification_summary_preserves_legacy_uncertainty) ... ok
+test_conflicting_and_tampered_versions_block (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_conflicting_and_tampered_versions_block) ... ok
+test_contract_boundaries_cutoff_and_offsets (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_contract_boundaries_cutoff_and_offsets) ... ok
+test_direct_copy_mutant_is_detected_by_target_pixel_assertion (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_direct_copy_mutant_is_detected_by_target_pixel_assertion) ... ok
+test_invalid_intervals_and_naive_times_rejected (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_invalid_intervals_and_naive_times_rejected) ... ok
+test_later_observation_cannot_leak_into_earlier_target_or_knowledge (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_later_observation_cannot_leak_into_earlier_target_or_knowledge) ... ok
+test_target_selects_observed_version_and_changes_render (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_target_selects_observed_version_and_changes_render) ... ok
+test_unknown_expiry_knowledge_cutoff_and_open_end (unit.test_pixel_temporal_resolver.PixelTemporalResolverTests.test_unknown_expiry_knowledge_cutoff_and_open_end) ... ok
+test_changed_input_evidence_or_rules_changes_digest (unit.test_projection.ProjectionTests.test_changed_input_evidence_or_rules_changes_digest) ... ok
+test_live_integration_coordinates_can_be_projected_without_relaxing_product_admission (unit.test_projection.ProjectionTests.test_live_integration_coordinates_can_be_projected_without_relaxing_product_admission) ... ok
+test_logical_digest_tampering_is_rejected (unit.test_projection.ProjectionTests.test_logical_digest_tampering_is_rejected) ... ok
+test_naive_projection_time_and_empty_rule_version_are_rejected (unit.test_projection.ProjectionTests.test_naive_projection_time_and_empty_rule_version_are_rejected) ... ok
+test_projection_contains_only_request_facts_and_is_unobserved (unit.test_projection.ProjectionTests.test_projection_contains_only_request_facts_and_is_unobserved) ... ok
+test_projection_domain_has_no_browser_dependency (unit.test_projection.ProjectionTests.test_projection_domain_has_no_browser_dependency) ... ok
+test_same_normalized_inputs_versions_and_known_evidence_are_logically_identical (unit.test_projection.ProjectionTests.test_same_normalized_inputs_versions_and_known_evidence_are_logically_identical) ... ok
+test_authorization_is_separate_and_requires_reference (unit.test_provider_contracts.ProviderContractTests.test_authorization_is_separate_and_requires_reference) ... ok
+test_capability_declarations_required_and_frozen (unit.test_provider_contracts.ProviderContractTests.test_capability_declarations_required_and_frozen) ... ok
+test_exact_evidence_compatibility (unit.test_provider_contracts.ProviderContractTests.test_exact_evidence_compatibility) ... ok
+test_request_requires_aware_target_and_concrete_type (unit.test_provider_contracts.ProviderContractTests.test_request_requires_aware_target_and_concrete_type) ... ok
+test_screenshot_reference_and_digest_are_required (unit.test_provider_contracts.ProviderContractTests.test_screenshot_reference_and_digest_are_required) ... ok
+test_oversized_replaced_file_is_rejected_without_loading_it (unit.test_reconciliation.ReconciliationIntegrityTests.test_oversized_replaced_file_is_rejected_without_loading_it) ... ok
+test_a_preservation (unit.test_scene_evolution.SceneEvolutionTests.test_a_preservation) ... ok
+test_b_movement_and_boundaries (unit.test_scene_evolution.SceneEvolutionTests.test_b_movement_and_boundaries) ... ok
+test_c_visibility_and_expiry (unit.test_scene_evolution.SceneEvolutionTests.test_c_visibility_and_expiry) ... ok
+test_conflict_and_late_authority_block (unit.test_scene_evolution.SceneEvolutionTests.test_conflict_and_late_authority_block) ... ok
+test_d_dependency_chain (unit.test_scene_evolution.SceneEvolutionTests.test_d_dependency_chain) ... ok
+test_e_cycle_and_missing_dependencies_block (unit.test_scene_evolution.SceneEvolutionTests.test_e_cycle_and_missing_dependencies_block) ... ok
+test_f_post_cutoff_rule_is_not_influential (unit.test_scene_evolution.SceneEvolutionTests.test_f_post_cutoff_rule_is_not_influential) ... ok
+test_g_unknown_coverage_blocks_or_is_explicitly_partial (unit.test_scene_evolution.SceneEvolutionTests.test_g_unknown_coverage_blocks_or_is_explicitly_partial) ... ok
+test_h_replay_uses_original_inputs_and_authority (unit.test_scene_evolution.SceneEvolutionTests.test_h_replay_uses_original_inputs_and_authority) ... ok
+test_i_factual_observation_is_separate (unit.test_scene_evolution.SceneEvolutionTests.test_i_factual_observation_is_separate) ... ok
+test_replay_binds_events_even_after_clock_rollback (unit.test_scene_evolution.SceneEvolutionTests.test_replay_binds_events_even_after_clock_rollback) ... ok
+test_trigger_uses_visibility_result_not_rule_execution (unit.test_scene_evolution.SceneEvolutionTests.test_trigger_uses_visibility_result_not_rule_execution) ... ok
+test_versioned_rule_catalog_is_cut_off_at_knowledge_time (unit.test_scene_evolution.SceneEvolutionTests.test_versioned_rule_catalog_is_cut_off_at_knowledge_time) ... ok
+test_workspace_persists_scene_request_without_network (unit.test_scene_evolution.SceneEvolutionTests.test_workspace_persists_scene_request_without_network) ... ok
+test_api_endpoint_alias_requires_separate_permission (unit.test_source_planning.SourcePlanningTests.test_api_endpoint_alias_requires_separate_permission) ... ok
+test_capability_does_not_grant_permission (unit.test_source_planning.SourcePlanningTests.test_capability_does_not_grant_permission) ... ok
+test_denial_evaluation_never_grants_automatic_switch (unit.test_source_planning.SourcePlanningTests.test_denial_evaluation_never_grants_automatic_switch) ... ok
+test_deterministic_priority_and_exact_type (unit.test_source_planning.SourcePlanningTests.test_deterministic_priority_and_exact_type) ... ok
+test_exact_api_scope_and_physical_operator (unit.test_source_planning.SourcePlanningTests.test_exact_api_scope_and_physical_operator) ... ok
+test_invalid_and_duplicate_declarations (unit.test_source_planning.SourcePlanningTests.test_invalid_and_duplicate_declarations) ... ok
+test_no_fallback_after_denial_or_uncertain_execution (unit.test_source_planning.SourcePlanningTests.test_no_fallback_after_denial_or_uncertain_execution) ... ok
+test_policy_restart_and_revocation_persistence (unit.test_source_planning.SourcePlanningTests.test_policy_restart_and_revocation_persistence) ... ok
+test_pre_execution_failure_can_select_an_authorized_alternative (unit.test_source_planning.SourcePlanningTests.test_pre_execution_failure_can_select_an_authorized_alternative) ... ok
+test_revocation_and_scope_fail_closed (unit.test_source_planning.SourcePlanningTests.test_revocation_and_scope_fail_closed) ... ok
+test_selection_and_constraints_are_explicit (unit.test_source_planning.SourcePlanningTests.test_selection_and_constraints_are_explicit) ... ok
+test_technical_resource_and_health_limits (unit.test_source_planning.SourcePlanningTests.test_technical_resource_and_health_limits) ... ok
+test_pixel_difference_and_dimensions (unit.test_temporal_comparison.TemporalComparisonTests.test_pixel_difference_and_dimensions) ... ok
+test_resource_identity_changes_and_unknown (unit.test_temporal_comparison.TemporalComparisonTests.test_resource_identity_changes_and_unknown) ... ok
+test_effective_boundary_adjacent_swap_and_immutable_source (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_effective_boundary_adjacent_swap_and_immutable_source) ... ok
+test_invalid_late_and_conflicting_rules_rejected (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_invalid_late_and_conflicting_rules_rejected) ... ok
+test_outside_canvas_and_duplicate_layer_order_block (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_outside_canvas_and_duplicate_layer_order_block) ... ok
+test_post_cutoff_version_cannot_resolve (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_post_cutoff_version_cannot_resolve) ... ok
+test_reflection_rejects_mask_and_corrupt_or_missing_asset (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_reflection_rejects_mask_and_corrupt_or_missing_asset) ... ok
+test_swap_rejects_unequal_nonadjacent_and_masked_regions (unit.test_temporal_composition_boundaries.CompositionBoundaryTests.test_swap_rejects_unequal_nonadjacent_and_masked_regions) ... ok
+test_explicit_fixture_rule_requires_recomposition (unit.test_temporal_composition_diagnostic.TemporalCompositionDiagnostic.test_explicit_fixture_rule_requires_recomposition) ... ok
+test_bound_layout_renders_verified_assets (unit.test_temporal_compositor.CompositorTests.test_bound_layout_renders_verified_assets) ... ok
+test_corrupt_missing_and_cycle_block (unit.test_temporal_compositor.CompositorTests.test_corrupt_missing_and_cycle_block) ... ok
+test_empty_and_future_layers_block (unit.test_temporal_compositor.CompositorTests.test_empty_and_future_layers_block) ... ok
+test_real_layers_and_order_change_pixels (unit.test_temporal_compositor.CompositorTests.test_real_layers_and_order_change_pixels) ... ok
+test_direct_request_construction_cannot_change_window_policy (unit.test_temporal_core.TemporalCoreTests.test_direct_request_construction_cannot_change_window_policy) ... ok
+test_direct_request_construction_enforces_horizon_edges_and_rejects_outside (unit.test_temporal_core.TemporalCoreTests.test_direct_request_construction_enforces_horizon_edges_and_rejects_outside) ... ok
+test_monotonic_clock_measures_only_elapsed_duration (unit.test_temporal_core.TemporalCoreTests.test_monotonic_clock_measures_only_elapsed_duration) ... ok
+test_request_is_immutable_and_window_is_frozen (unit.test_temporal_core.TemporalCoreTests.test_request_is_immutable_and_window_is_frozen) ... ok
+test_scheduler_is_due_at_both_window_edges (unit.test_temporal_core.TemporalCoreTests.test_scheduler_is_due_at_both_window_edges) ... ok
+test_scheduler_misses_after_window_without_backdating (unit.test_temporal_core.TemporalCoreTests.test_scheduler_misses_after_window_without_backdating) ... ok
+test_scheduler_waits_before_window (unit.test_temporal_core.TemporalCoreTests.test_scheduler_waits_before_window) ... ok
+test_system_monotonic_clock_does_not_decrease (unit.test_temporal_core.TemporalCoreTests.test_system_monotonic_clock_does_not_decrease) ... ok
+test_system_physical_clock_returns_aware_utc (unit.test_temporal_core.TemporalCoreTests.test_system_physical_clock_returns_aware_utc) ... ok
+test_target_horizon_includes_exact_one_and_seven_day_edges (unit.test_temporal_core.TemporalCoreTests.test_target_horizon_includes_exact_one_and_seven_day_edges) ... ok
+test_target_normalizes_offset_and_checks_horizon_in_utc (unit.test_temporal_core.TemporalCoreTests.test_target_normalizes_offset_and_checks_horizon_in_utc) ... ok
+test_target_rejects_outside_product_horizon_and_naive_values (unit.test_temporal_core.TemporalCoreTests.test_target_rejects_outside_product_horizon_and_naive_values) ... ok
+test_window_boundary_is_inclusive (unit.test_temporal_core.TemporalCoreTests.test_window_boundary_is_inclusive) ... ok
+test_default_preservation_and_explicit_rule_states (unit.test_temporal_execution_contract.TemporalExecutionContractTests.test_default_preservation_and_explicit_rule_states) ... ok
+test_raster_and_legacy_replay_contract (unit.test_temporal_execution_contract.TemporalExecutionContractTests.test_raster_and_legacy_replay_contract) ... ok
+test_reject_late_unknown_and_disabled_models (unit.test_temporal_execution_contract.TemporalExecutionContractTests.test_reject_late_unknown_and_disabled_models) ... ok
+test_disabled_execution_blocks_before_render (unit.test_temporal_models.TemporalModelTests.test_disabled_execution_blocks_before_render) ... ok
+test_target_rule_executes_and_replays_verified_pixels (unit.test_temporal_models.TemporalModelTests.test_target_rule_executes_and_replays_verified_pixels) ... ok
+test_unavailable_rejected_and_disabled_never_fall_back (unit.test_temporal_models.TemporalModelTests.test_unavailable_rejected_and_disabled_never_fall_back) ... ok
+test_evidence_is_stable_and_unknown_assets_remain_unknown (unit.test_temporal_resources.ResourceInventoryTests.test_evidence_is_stable_and_unknown_assets_remain_unknown) ... ok
+test_identity_survives_observation_and_status_changes (unit.test_temporal_resources.ResourceInventoryTests.test_identity_survives_observation_and_status_changes) ... ok
+test_missing_critical_resource_is_not_resolved (unit.test_temporal_resources.ResourceInventoryTests.test_missing_critical_resource_is_not_resolved) ... ok
+test_A_disabled_never_resolves (unit.test_v5_conditional.ConditionalTests.test_A_disabled_never_resolves) ... ok
+test_B_missing_snapshot_does_not_block_observation (unit.test_v5_conditional.ConditionalTests.test_B_missing_snapshot_does_not_block_observation) ... ok
+test_C_complete_snapshot_is_published_and_verified (unit.test_v5_conditional.ConditionalTests.test_C_complete_snapshot_is_published_and_verified) ... ok
+test_E_legacy_events_do_not_reactivate_disabled_pipeline (unit.test_v5_conditional.ConditionalTests.test_E_legacy_events_do_not_reactivate_disabled_pipeline) ... ok
+test_A_unauthorized_survives_restart_without_dispatch (unit.test_v5_incident_correction.IncidentCorrectionTests.test_A_unauthorized_survives_restart_without_dispatch) ... ok
+test_B_explicit_authorization_appends_without_mutating_request (unit.test_v5_incident_correction.IncidentCorrectionTests.test_B_explicit_authorization_appends_without_mutating_request) ... ok
+test_D_blocked_reconstruction_does_not_block_observation (unit.test_v5_incident_correction.IncidentCorrectionTests.test_D_blocked_reconstruction_does_not_block_observation) ... ok
+test_GUI_authorization_requires_confirmation (unit.test_v5_incident_correction.IncidentCorrectionTests.test_GUI_authorization_requires_confirmation) ... ok
+test_disabled_reconstruction_cannot_be_requested_later (unit.test_v5_incident_correction.IncidentCorrectionTests.test_disabled_reconstruction_cannot_be_requested_later) ... ok
+test_legacy_schedule_does_not_imply_consent (unit.test_v5_incident_correction.IncidentCorrectionTests.test_legacy_schedule_does_not_imply_consent) ... ok
+test_contention_records_failure_without_duplicate_capture (unit.test_v5_observation.BrowserContentionLifecycleTests.test_contention_records_failure_without_duplicate_capture) ... ok
+test_worker_shutdown_and_restart_preserve_pending_job (unit.test_v5_observation.BrowserContentionLifecycleTests.test_worker_shutdown_and_restart_preserve_pending_job) ... ok
+test_claim_pair_rolls_back_before_browser_on_storage_failure (unit.test_v5_observation.ObservationLifecycleTests.test_claim_pair_rolls_back_before_browser_on_storage_failure) ... ok
+test_claim_restart_uncertain_no_repeat (unit.test_v5_observation.ObservationLifecycleTests.test_claim_restart_uncertain_no_repeat) ... ok
+test_concurrent_dispatch_does_not_recover_active_capture (unit.test_v5_observation.ObservationLifecycleTests.test_concurrent_dispatch_does_not_recover_active_capture) ... ok
+test_missed_window_does_not_reschedule (unit.test_v5_observation.ObservationLifecycleTests.test_missed_window_does_not_reschedule) ... ok
+test_no_authorization_never_launches (unit.test_v5_observation.ObservationLifecycleTests.test_no_authorization_never_launches) ... ok
+test_no_dispatch_before_target (unit.test_v5_observation.ObservationLifecycleTests.test_no_dispatch_before_target) ... ok
+test_observation_error_after_start_is_uncertain (unit.test_v5_observation.ObservationLifecycleTests.test_observation_error_after_start_is_uncertain) ... ok
+test_post_commit_metadata_failure_never_changes_terminal_outcome (unit.test_v5_observation.ObservationLifecycleTests.test_post_commit_metadata_failure_never_changes_terminal_outcome) ... ok
+test_preclaim_worker_failure_remains_bounded (unit.test_v5_observation.ObservationLifecycleTests.test_preclaim_worker_failure_remains_bounded) ... ok
+test_reconciliation_failure_preserves_both_originals (unit.test_v5_observation.ObservationLifecycleTests.test_reconciliation_failure_preserves_both_originals) ... ok
+test_recovery_rejects_manifest_without_started_event (unit.test_v5_observation.ObservationLifecycleTests.test_recovery_rejects_manifest_without_started_event) ... ok
+test_restart_queues_no_duplicate_browser (unit.test_v5_observation.ObservationLifecycleTests.test_restart_queues_no_duplicate_browser) ... ok
+test_complete_deterministic_and_restart (unit.test_v5_reconstruction.ReconstructionTests.test_complete_deterministic_and_restart) ... ok
+test_completion_requires_verified_published_artifact (unit.test_v5_reconstruction.ReconstructionTests.test_completion_requires_verified_published_artifact) ... ok
+test_corrupt_published_artifact_is_not_recovered_as_success (unit.test_v5_reconstruction.ReconstructionTests.test_corrupt_published_artifact_is_not_recovered_as_success) ... ok
+test_crash_after_publication_recovers_without_duplicate (unit.test_v5_reconstruction.ReconstructionTests.test_crash_after_publication_recovers_without_duplicate) ... ok
+test_gui_displays_only_committed_verified_image (unit.test_v5_reconstruction.ReconstructionTests.test_gui_displays_only_committed_verified_image) ... ok
+test_invalid_png_and_path_rejected (unit.test_v5_reconstruction.ReconstructionTests.test_invalid_png_and_path_rejected) ... ok
+test_legacy_carry_forward_requires_identical_source_bytes (unit.test_v5_reconstruction.ReconstructionTests.test_legacy_carry_forward_requires_identical_source_bytes) ... ok
+test_legacy_uses_verified_target_snapshot_without_browser (unit.test_v5_reconstruction.ReconstructionTests.test_legacy_uses_verified_target_snapshot_without_browser) ... ok
+test_missing_target_and_hash_block_without_image (unit.test_v5_reconstruction.ReconstructionTests.test_missing_target_and_hash_block_without_image) ... ok
+test_orphan_temporary_file_quarantined_on_recovery (unit.test_v5_reconstruction.ReconstructionTests.test_orphan_temporary_file_quarantined_on_recovery) ... ok
+test_recovery_runs_on_bounded_worker_without_blocking_poll (unit.test_v5_reconstruction.ReconstructionTests.test_recovery_runs_on_bounded_worker_without_blocking_poll) ... ok
+test_schedule_interleaving_does_not_change_job_lineage (unit.test_v5_reconstruction.ReconstructionTests.test_schedule_interleaving_does_not_change_job_lineage) ... ok
+test_storage_error_during_recovery_is_deferred (unit.test_v5_reconstruction.ReconstructionTests.test_storage_error_during_recovery_is_deferred) ... ok
+test_unbound_image_quarantined_and_conflict_retained (unit.test_v5_reconstruction.ReconstructionTests.test_unbound_image_quarantined_and_conflict_retained) ... ok
+test_untrusted_operator_and_wrong_target_blocked (unit.test_v5_reconstruction.ReconstructionTests.test_untrusted_operator_and_wrong_target_blocked) ... ok
+test_T01_primary_gui_confirmation_registers_job (unit.test_v5_submission.SubmissionTests.test_T01_primary_gui_confirmation_registers_job) ... ok
+test_T02_reconstruction_optional (unit.test_v5_submission.SubmissionTests.test_T02_reconstruction_optional) ... ok
+test_T03_draft_has_no_job (unit.test_v5_submission.SubmissionTests.test_T03_draft_has_no_job) ... ok
+test_T04_declined_confirmation_cannot_authorize (unit.test_v5_submission.SubmissionTests.test_T04_declined_confirmation_cannot_authorize) ... ok
+test_T05_restart_recovers_same_job (unit.test_v5_submission.SubmissionTests.test_T05_restart_recovers_same_job) ... ok
+test_T06_duplicate_gui_submission (unit.test_v5_submission.SubmissionTests.test_T06_duplicate_gui_submission) ... ok
+test_T09_gui_renders_each_lifecycle_state (unit.test_v5_submission.SubmissionTests.test_T09_gui_renders_each_lifecycle_state) ... ok
+test_T09_gui_statuses_and_cancelled_dispatch (unit.test_v5_submission.SubmissionTests.test_T09_gui_statuses_and_cancelled_dispatch) ... ok
+test_concurrent_pollers_keep_one_due_decision (unit.test_v5_submission.SubmissionTests.test_concurrent_pollers_keep_one_due_decision) ... ok
+test_concurrent_registration_converges_on_same_job (unit.test_v5_submission.SubmissionTests.test_concurrent_registration_converges_on_same_job) ... ok
+test_interrupted_registration_recovers_on_poll (unit.test_v5_submission.SubmissionTests.test_interrupted_registration_recovers_on_poll) ... ok
+test_poll_respects_consent_order_and_cancelled_requests (unit.test_v5_submission.SubmissionTests.test_poll_respects_consent_order_and_cancelled_requests) ... ok
+test_registration_failure_is_durable_and_retryable (unit.test_v5_submission.SubmissionTests.test_registration_failure_is_durable_and_retryable) ... ok
+test_temporal_view_ignores_legacy_schedule_without_consent (unit.test_v5_submission.SubmissionTests.test_temporal_view_ignores_legacy_schedule_without_consent) ... ok
+test_temporal_view_preserves_authorization_and_registration_transitions (unit.test_v5_submission.SubmissionTests.test_temporal_view_preserves_authorization_and_registration_transitions) ... ok
+test_temporal_view_reports_expired_and_failed_registration (unit.test_v5_submission.SubmissionTests.test_temporal_view_reports_expired_and_failed_registration) ... ok
+test_different_verified_inputs_change_output (unit.test_v5_temporal_horizons.TemporalHorizonTests.test_different_verified_inputs_change_output) ... ok
+test_immediate_verified_reconstruction_at_all_horizons (unit.test_v5_temporal_horizons.TemporalHorizonTests.test_immediate_verified_reconstruction_at_all_horizons) ... ok
+test_non_sharing_error_is_not_retried (unit.test_v5_workspace.MetadataPublicationTests.test_non_sharing_error_is_not_retried) ... ok
+test_sharing_violation_exhaustion_preserves_error (unit.test_v5_workspace.MetadataPublicationTests.test_sharing_violation_exhaustion_preserves_error) ... ok
+test_transient_windows_sharing_violation_retries (unit.test_v5_workspace.MetadataPublicationTests.test_transient_windows_sharing_violation_retries) ... ok
+test_create_and_browse_real_files (unit.test_v5_workspace.V5GuiTests.test_create_and_browse_real_files) ... ok
+test_failed_future_is_drained (unit.test_v5_workspace.V5PipelineTests.test_failed_future_is_drained) ... ok
+test_folder_uses_requested_utc_date_across_midnight (unit.test_v5_workspace.V5PipelineTests.test_folder_uses_requested_utc_date_across_midnight) ... ok
+test_preclaim_storage_failure_backs_off_and_pauses (unit.test_v5_workspace.V5PipelineTests.test_preclaim_storage_failure_backs_off_and_pauses) ... ok
+test_scheduler_persists_one_decision_without_changing_target (unit.test_v5_workspace.V5PipelineTests.test_scheduler_persists_one_decision_without_changing_target) ... ok
+test_submit_restart_and_duplicate (unit.test_v5_workspace.V5PipelineTests.test_submit_restart_and_duplicate) ... ok
+test_transient_retry_is_durable_and_bounded (unit.test_v5_workspace.V5PipelineTests.test_transient_retry_is_durable_and_bounded) ... ok
+test_validation_and_interrupted_job (unit.test_v5_workspace.V5PipelineTests.test_validation_and_interrupted_job) ... ok
+test_worker_is_bounded_and_nonblocking (unit.test_v5_workspace.V5PipelineTests.test_worker_is_bounded_and_nonblocking) ... ok
+test_invalid_rule_cannot_submit (unit.test_workspace_temporal_model.WorkspaceModelTests.test_invalid_rule_cannot_submit) ... ok
+test_model_selection_persists_and_deduplicates (unit.test_workspace_temporal_model.WorkspaceModelTests.test_model_selection_persists_and_deduplicates) ... ok
+test_rule_record_time_tracks_completed_edited_rule (unit.test_workspace_temporal_model.WorkspaceModelTests.test_rule_record_time_tracks_completed_edited_rule) ... ok
+test_swap_rule_is_persisted_and_scheduled (unit.test_workspace_temporal_model.WorkspaceModelTests.test_swap_rule_is_persisted_and_scheduled) ... ok
+
+----------------------------------------------------------------------
+Ran 416 tests in 459.685s
+
+OK
