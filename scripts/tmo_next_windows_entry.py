@@ -70,6 +70,9 @@ def smoke(output):
 
 
 if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] in {"--observation-supervisor", "--observation-worker"}:
+        from tmo.application.observation_supervisor import main
+        raise SystemExit(main(sys.argv[1:]))
     if len(sys.argv) == 3 and sys.argv[1] == "--smoke":
         smoke(sys.argv[2])
     else:

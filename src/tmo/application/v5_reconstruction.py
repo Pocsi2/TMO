@@ -121,40 +121,44 @@ class SnapshotReconstruction:
             if not browser_execution_lock.acquire(timeout=15):
                 return BlockedReason("Browser worker busy; retry projection", "BROWSER_BUSY")
             try:
-                if clock.now_utc() >= target:
-                    return BlockedReason("Target arrived while waiting for the browser",
-                                         "PROJECTION_SOURCE_AFTER_TARGET")
-                with self.pipeline.metadata_lock:
-                    if not self.pipeline.observation_authorized(cid):
-                        return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
-                    self.source_event(cid, "SourceStarted", {"source_operation_id": operation,
-                        "url": request["url"], "target_utc": request["target_utc"],
-                        "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
-                        "strategy": request["projection_strategy"], "authorized": True})
-                browser = service.browser(cid, request)
-                browser.resource_observer = resource
-                browser.capture_mode = request.get("capture_mode", "VIEWPORT")
-                browser.extended_height = request.get("extended_height", 2400)
-                async def started(instant):
+                from tmo.infrastructure.browser_guard import browser_guard
+                with browser_guard(self.pipeline.root, timeout=15):
+                    if clock.now_utc() >= target:
+                        return BlockedReason("Target arrived while waiting for the browser",
+                                             "PROJECTION_SOURCE_AFTER_TARGET")
                     with self.pipeline.metadata_lock:
                         if not self.pipeline.observation_authorized(cid):
-                            raise PermissionError("Source authorization cancelled")
-                try:
-                    result = asyncio.run(browser.capture(cid, operation, request["url"],
-                        CaptureWindow(clock.now_utc(), deadline), started))
-                except Exception as error:
-                    from tmo.infrastructure.access_resilience import AccessFailure
-                    detail = {"source_operation_id": operation, "error_class": type(error).__name__}
-                    if isinstance(error, AccessFailure):
-                        detail.update(http_status=error.status, scope=error.scope)
-                    self.source_event(cid, "SourceStopped", detail)
-                    if isinstance(error, ValueError) and browser.capture_mode != "VIEWPORT":
-                        return BlockedReason(str(error), "CAPTURE_REGION_UNAVAILABLE")
-                    if isinstance(error, AccessFailure):
-                        return BlockedReason("Source navigation returned HTTP "+str(error.status),
-                                             "SOURCE_ACCESS_DENIED" if error.status in (401, 403) else "SOURCE_HTTP_ERROR")
-                    return BlockedReason("Current page navigation failed: "+type(error).__name__,
-                                         "SOURCE_NAVIGATION_FAILED")
+                            return BlockedReason("Source authorization was cancelled", "SOURCE_NOT_AUTHORIZED")
+                        self.source_event(cid, "SourceStarted", {"source_operation_id": operation,
+                            "url": request["url"], "target_utc": request["target_utc"],
+                            "generation": self.pipeline.generation(cid), "attempt": self.attempt(cid),
+                            "strategy": request["projection_strategy"], "authorized": True})
+                    browser = service.browser(cid, request)
+                    browser.resource_observer = resource
+                    browser.capture_mode = request.get("capture_mode", "VIEWPORT")
+                    browser.extended_height = request.get("extended_height", 2400)
+                    async def started(instant):
+                        with self.pipeline.metadata_lock:
+                            if not self.pipeline.observation_authorized(cid):
+                                raise PermissionError("Source authorization cancelled")
+                    try:
+                        result = asyncio.run(browser.capture(cid, operation, request["url"],
+                            CaptureWindow(clock.now_utc(), deadline), started))
+                    except Exception as error:
+                        from tmo.infrastructure.access_resilience import AccessFailure
+                        detail = {"source_operation_id": operation, "error_class": type(error).__name__}
+                        if isinstance(error, AccessFailure):
+                            detail.update(http_status=error.status, scope=error.scope)
+                        self.source_event(cid, "SourceStopped", detail)
+                        if isinstance(error, ValueError) and browser.capture_mode != "VIEWPORT":
+                            return BlockedReason(str(error), "CAPTURE_REGION_UNAVAILABLE")
+                        if isinstance(error, AccessFailure):
+                            return BlockedReason("Source navigation returned HTTP "+str(error.status),
+                                                 "SOURCE_ACCESS_DENIED" if error.status in (401, 403) else "SOURCE_HTTP_ERROR")
+                        return BlockedReason("Current page navigation failed: "+type(error).__name__,
+                                             "SOURCE_NAVIGATION_FAILED")
+            except TimeoutError:
+                return BlockedReason("Shared browser worker busy; retry projection", "BROWSER_BUSY")
             finally:
                 browser_execution_lock.release()
         finally:

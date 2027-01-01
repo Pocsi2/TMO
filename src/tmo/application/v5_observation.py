@@ -189,10 +189,12 @@ class ObservationService:
             if not browser_execution_lock.acquire(timeout=min(remaining, 30)):
                 raise TimeoutError("Browser worker unavailable within capture window")
             try:
-                if not self.pipeline.observation_authorized(cid):
-                    raise PermissionError("Observation authorization revoked")
-                with self.fence.activate(token):
-                    result = asyncio.run(browser.capture(cid, attempt, p["url"], window, started))
+                from tmo.infrastructure.browser_guard import browser_guard
+                with browser_guard(self.pipeline.root, timeout=min(remaining, 30)):
+                    if not self.pipeline.observation_authorized(cid):
+                        raise PermissionError("Observation authorization revoked")
+                    with self.fence.activate(token):
+                        result = asyncio.run(browser.capture(cid, attempt, p["url"], window, started))
             finally:
                 browser_execution_lock.release()
             content = read_bounded(result.media_path)

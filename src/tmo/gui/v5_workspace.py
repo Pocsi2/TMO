@@ -34,12 +34,13 @@ class SelectableMetadata(QPlainTextEdit):
 
 
 class FilesystemWorkspace(QMainWindow):
-    def __init__(self, pipeline, worker=None, observer=None):
+    def __init__(self, pipeline, worker=None, observer=None, *, external_observer=False):
         super().__init__()
         self.pipeline = pipeline
         self.selected_signature = None
         self.worker = worker
         self.observer = observer
+        self.external_observer = external_observer
         self.setWindowTitle("TMO NEXT · Capture workspace")
         self.resize(1150, 740)
         central = QWidget()
@@ -311,7 +312,15 @@ class FilesystemWorkspace(QMainWindow):
         except (ValueError, OSError, sqlite3.Error) as error:
             QMessageBox.warning(self, "No se pudo guardar el borrador", str(error))
 
+    def require_observation_worker(self):
+        if self.external_observer:
+            from tmo.application.observation_supervisor import worker_ready
+            if not worker_ready(self.pipeline.root):
+                raise ValueError("El worker no esta disponible. Reabra TMO para recuperar la supervision.")
+
     def create_request(self, url, target, *, authorized, draft=False, local_target=None, workflow=None):
+        if authorized:
+            self.require_observation_worker()
         workflow = self.workflow.currentData() if workflow is None else workflow
         if workflow not in ("PROJECT_AND_SCHEDULE", "SCHEDULE_ONLY"):
             raise ValueError("Flujo de captura desconocido")
@@ -352,6 +361,7 @@ class FilesystemWorkspace(QMainWindow):
     def retry_selected_schedule(self):
         try:
             cid, index = self.selected_capture()
+            self.require_observation_worker()
             self.pipeline.register_observation(cid)
             self.select_file(index)
         except (ValueError, OSError, sqlite3.Error) as error:
@@ -396,6 +406,7 @@ class FilesystemWorkspace(QMainWindow):
                 "Authorize a browser screenshot of " + request["url"] + " at " + request["target_utc"] + "?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer == QMessageBox.Yes:
+                self.require_observation_worker()
                 self.pipeline.authorize_observation(cid, operator_confirmed=True)
                 self.select_file(index)
                 self.statusBar().showMessage("Observation authorized")
@@ -414,6 +425,7 @@ class FilesystemWorkspace(QMainWindow):
             if not events or self.pipeline.folder(cid, datetime.fromisoformat(
                     events[0].payload["requested_at_utc"])).resolve() != folder:
                 raise ValueError("Select a capture folder")
+            self.require_observation_worker()
             self.pipeline.revalidate(cid)
         except (ValueError, OSError, sqlite3.Error) as error:
             self.statusBar().showMessage("Revalidation unavailable: " + str(error))
@@ -672,7 +684,8 @@ class FilesystemWorkspace(QMainWindow):
 
     def poll(self):
         try:
-            self.pipeline.poll_schedule()
+            if not self.external_observer:
+                self.pipeline.poll_schedule()
             if self.worker:
                 self.worker.poll()
             if self.observer:
@@ -713,26 +726,24 @@ def main():
     root = workspace_root()
     root.mkdir(parents=True, exist_ok=True)
     app = QApplication.instance() or QApplication([])
-    lock = QLockFile(str(root / "v5-workspace.lock"))
+    lock = QLockFile(str(root / "v5-gui.lock"))
     lock.setStaleLockTime(0)
     if not lock.tryLock(0):
-        QMessageBox.warning(None, "TMO NEXT", "This workspace is already open.")
+        QMessageBox.warning(None, "TMO NEXT", "This workspace GUI is already open.")
         return 1
-    pipeline = CapturePipeline(SQLiteEventStore(root / "tmo.sqlite3"), root)
-    from tmo.application.v5_reconstruction import SnapshotReconstruction
-    reconstruction = SnapshotReconstruction(pipeline)
-    worker = ReconstructionWorker(pipeline, reconstruction=reconstruction)
-    worker.start_recovery()
-    from tmo.application.v5_observation import ObservationWorker
-    observer = ObservationWorker(pipeline)
-    observer.start_recovery()
-    window = FilesystemWorkspace(pipeline, worker, observer)
-    window.show()
     try:
+        from tmo.application.observation_supervisor import ensure_supervisor
+        try:
+            ensure_supervisor(root)
+        except (OSError, RuntimeError, TimeoutError) as error:
+            QMessageBox.warning(None, "TMO NEXT", "Observation supervisor unavailable: " + str(error))
+            return 1
+        pipeline = CapturePipeline(SQLiteEventStore(root / "tmo.sqlite3"), root)
+        # All browser work belongs to the independently locked worker.
+        # The GUI only writes requests and reads durable results.
+        window = FilesystemWorkspace(pipeline, external_observer=True)
+        window.show()
         return app.exec()
     finally:
-        # Retain the workspace lock until physical execution has stopped.
-        worker.close(wait=True)
-        observer.close(wait=True)
+        # The independent supervisor owns observation execution after GUI exit.
         lock.unlock()
-
