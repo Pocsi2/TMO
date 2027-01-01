@@ -134,6 +134,21 @@ class StartupPlanTests(unittest.TestCase):
                     configure(self.plan, "remove", True, self.runner)
                 self.assertFalse(any("/Delete" in args for args in self.calls))
 
+    def test_windows_export_normalization_is_bound_to_current_account(self):
+        ns = {"t": NS}
+        xml = ET.fromstring(self.plan.xml)
+        xml.find("t:Triggers/t:LogonTrigger/t:UserId", ns).text = "HOST\\owner"
+        principal = xml.find("t:Principals/t:Principal", ns)
+        principal.remove(principal.find("t:RunLevel", ns))
+        info = xml.find("t:RegistrationInfo", ns)
+        ET.SubElement(info, "{" + NS + "}URI").text = chr(92) + self.plan.task_name
+        exported = ET.tostring(xml, encoding="unicode")
+        self.assertTrue(verify_owned(exported, self.plan, user_account="HOST\\owner"))
+        self.assertFalse(verify_owned(exported, self.plan, user_account="HOST\\other"))
+        info.find("t:URI", ns).text = chr(92) + "OtherTask"
+        self.assertFalse(verify_owned(ET.tostring(xml, encoding="unicode"), self.plan,
+                                      user_account="HOST\\owner"))
+
     def test_sid_parser_uses_current_user_and_rejects_bad_output(self):
         self.assertEqual(current_user_sid(self.runner), self.sid)
         with self.assertRaises(ValueError):
