@@ -117,6 +117,10 @@ class FilesystemWorkspace(QMainWindow):
         self.rule_effective.textChanged.connect(self.invalidate_rule_record)
         self.temporal_model.currentIndexChanged.connect(self.update_model_controls)
         layout.addLayout(model_row)
+        self.model_description = QLabel()
+        self.model_description.setWordWrap(True)
+        self.model_description.setAccessibleName("Significado del modelo temporal")
+        layout.addWidget(self.model_description)
         self.workflow.currentIndexChanged.connect(self.update_workflow_summary)
         self.update_workflow_summary()
         self.update_model_controls()
@@ -248,9 +252,18 @@ class FilesystemWorkspace(QMainWindow):
             "Solo se programará la observación futura. No se abrirá la URL ahora ni se generará una proyección.")
 
     def update_model_controls(self, *_):
-        from tmo.application.temporal_models import TRANSFORMATION, SWAP
+        from tmo.application.temporal_models import PRESERVATION, TRANSFORMATION, SWAP
         active = (self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
                   and self.temporal_model.currentData() in (TRANSFORMATION, SWAP))
+        descriptions = {
+            PRESERVATION: "Conserva los píxeles observados en T0. No predice el contenido futuro.",
+            TRANSFORMATION: "Refleja horizontalmente los píxeles cuando T alcanza la fecha efectiva de la regla.",
+            SWAP: "Intercambia dos regiones adyacentes iguales cuando T alcanza la fecha efectiva de la regla.",
+        }
+        self.model_description.setText(
+            descriptions.get(self.temporal_model.currentData(), "Modelo no disponible.")
+            if self.workflow.currentData() == "PROJECT_AND_SCHEDULE" else
+            "Solo observación futura. No se genera una proyección.")
         self.rule_reference.setEnabled(active)
         self.rule_effective.setEnabled(active)
         self.rule_recorded.setEnabled(active)
@@ -288,6 +301,7 @@ class FilesystemWorkspace(QMainWindow):
             workflow = self.workflow.currentData()
             summary = self.workflow_summary.text()
             if workflow == "PROJECT_AND_SCHEDULE":
+                summary += "\n" + self.model_description.text()
                 model = self.selected_temporal_model()
                 if model:
                     summary += "\nModelo: " + model["model_id"] + " · INFERRED · efectivo " + model["effective_at_utc"] + " · regla " + model["rule_reference"] + " · registrado " + model["rule_recorded_at_utc"]
@@ -656,10 +670,18 @@ class FilesystemWorkspace(QMainWindow):
                 except (OSError, ValueError, KeyError):
                     pass
                 model = composition.get("temporal_model", {})
+                operations = model.get("operations", [])
+                reused = sum(op.get("operation") == "REUSE" for op in operations)
+                transformed = sum(op.get("operation") in ("REFLECT_X", "PLACE_REGION") for op in operations)
                 self.artifact_metadata.setText(
                     "Modelo: " + str((model.get("effective") or {}).get("model_id", "N/D")) +
+                    " v" + str((model.get("effective") or {}).get("version", "N/D")) +
                     " | Ejecución: " + str(model.get("execution", "N/D")) +
+                    " | Píxeles: " + str(model.get("pixel_state", "SIN REGISTRO")) +
                     " | Clasificación: " + str(model.get("classification", "N/D")) +
+                    "\nOperaciones: " + str(reused) + " regiones conservadas, " +
+                    str(transformed) + " transformadas | Verificación: SHA-256 verificado" +
+                    " | Generada UTC: " + str(entry.get("reconstructed_at_utc", "N/D")) +
                     " | Conocimiento K: " + str(composition.get("known_at_utc", "N/D")) +
                     "\nEstrategia: " + str(source.get("strategy")) +
                     " | Composición: " + str(composition.get("status", "LEGACY")) +

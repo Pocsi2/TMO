@@ -46,6 +46,15 @@ def render_pixel_versions(root, version_ids, region_ids, target, known_at, size,
     resolution = resolve_versions(versions, target, known_at, region_ids)
     if resolution.status != "RESOLVED":
         raise CompositionBlocked("Unknown pixel regions: " + str(resolution.decisions))
+    if (len(size) != 2 or any(type(n) is not int or n <= 0 for n in size)
+            or any(type(n) is not int for v in resolution.selected
+                   for n in (v.region.x, v.region.y, v.region.width, v.region.height))
+            or any(v.region.x < 0 or v.region.y < 0 or v.region.width <= 0 or v.region.height <= 0
+                   or v.region.x + v.region.width > size[0]
+                   or v.region.y + v.region.height > size[1] for v in resolution.selected)):
+        raise CompositionBlocked("Pixel region outside canvas")
+    if len({v.region.layer_order for v in resolution.selected}) != len(resolution.selected):
+        raise CompositionBlocked("Duplicate pixel region layer order")
     model = execute_temporal_model(model_spec, resolution) if include_model else None
     operations = {op["region_id"]: op for op in model["operations"]} if model else {}
     for version in resolution.selected:
@@ -145,6 +154,13 @@ def replay_pixel_projection(root, cid, operation, target, source, observed_at, s
         datetime.fromisoformat(target), datetime.fromisoformat(saved["known_at_utc"]),
         (image.width(), image.height()), legacy="temporal_rule_version" not in saved,
         model_spec=model_spec, include_model="temporal_model" in saved)
+    # Older manifests were committed before the additive execution contract.
+    # Replay their original evidence shape without changing historical artifacts.
+    if ("temporal_model" in saved and "execution_contract_version" not in saved["temporal_model"]
+            and "temporal_model" in evidence):
+        for key in ("execution_contract_version", "pixel_state", "region_states",
+                    "unknown_regions", "assumptions", "rules"):
+            evidence["temporal_model"].pop(key, None)
     evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
                     source_operation_id=operation, source_sha256=source_sha,
                     source_observed_at_utc=observed_at)

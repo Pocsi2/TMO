@@ -7,6 +7,7 @@ PRESERVATION = "PRESERVATION_MODEL"
 TRANSFORMATION = "PIXEL_TRANSFORMATION_MODEL"
 SWAP = "DECLARED_REGION_SWAP_MODEL"
 VERSIONS = {PRESERVATION: "1", TRANSFORMATION: "1", SWAP: "1"}
+EXECUTION_CONTRACT_VERSION = "1"
 CONTRACTS = {
     SWAP: "Swap two equal sized observed regions at an explicitly declared instant",
     PRESERVATION: "Reuse selected observed pixels without transformation",
@@ -94,6 +95,9 @@ def execute_temporal_model(spec, resolution, *, enabled=True):
             raise TemporalModelError("REJECTED", "Swap requires equal adjacent unmasked regions")
         operations[0].update(operation="PLACE_REGION", x=b.x, y=b.y)
         operations[1].update(operation="PLACE_REGION", x=a.x, y=a.y)
+    region_states = [{"region_id": op["region_id"], "version_id": op["version_id"],
+                      "state": "PRESERVED" if op["operation"] == "REUSE" else "TRANSFORMED",
+                      "operation": op["operation"]} for op in operations]
     return {"requested": spec, "effective": spec, "availability": discovered["availability"],
             "selection": "SELECTED", "selection_reason": "EXPLICIT_RULE" if model in (TRANSFORMATION, SWAP)
                 else "PRESERVATION_DEFAULT_OR_EXPLICIT", "execution": "EXECUTED",
@@ -101,4 +105,15 @@ def execute_temporal_model(spec, resolution, *, enabled=True):
             "known_at_utc": resolution.known_at_utc.isoformat(),
             "classification": "INFERRED" if any(op["operation"] != "REUSE" for op in operations) or any(
                 d.classification == "INFERRED" for d in resolution.decisions) else "KNOWN",
-            "operations": operations}
+            "operations": operations,
+            "execution_contract_version": EXECUTION_CONTRACT_VERSION,
+            "pixel_state": "TRANSFORMED" if any(r["state"] == "TRANSFORMED" for r in region_states)
+                else "PRESERVED",
+            "region_states": region_states,
+            "unknown_regions": [d.region_id for d in resolution.decisions if d.classification == "UNKNOWN"],
+            "assumptions": ["SOURCE_STATE_HELD_CONSTANT_UNTIL_TARGET"] if model == PRESERVATION
+                else ["DECLARED_RULE_EVALUATED_AT_TARGET"],
+            "rules": [] if model == PRESERVATION else [{
+                "reference": spec["rule_reference"], "recorded_at_utc": spec["rule_recorded_at_utc"],
+                "effective_at_utc": spec["effective_at_utc"], "model_id": model,
+                "applied": resolution.target_utc >= datetime.fromisoformat(spec["effective_at_utc"])}]}

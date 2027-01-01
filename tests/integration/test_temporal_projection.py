@@ -660,7 +660,7 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(doc["projection"]["effective_strategy"], "CARRY_FORWARD_LAST_OBSERVATION")
         self.assertEqual(doc["observation"], "SCHEDULED")
 
-    def gui_submit_tomorrow(self, workflow):
+    def gui_submit_tomorrow(self, workflow, model_id=None):
         os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
         from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
         from tmo.gui.v5_workspace import FilesystemWorkspace
@@ -675,11 +675,18 @@ class TemporalProjectionTests(unittest.TestCase):
         window.workflow.setCurrentIndex(1)
         window.workflow.setCurrentIndex(0)
         window.workflow.setCurrentIndex(workflow)
+        if model_id:
+            window.temporal_model.setCurrentIndex(window.temporal_model.findData(model_id))
+            window.rule_reference.setText("fixture:gui-rule")
+            window.rule_effective.setText(target.isoformat())
+            window.rule_recorded.setText(self.clock.now_utc().isoformat())
         summary = window.workflow_summary.text()
         button = next(b for b in window.findChildren(QPushButton) if b.text() == "PROGRAMAR CAPTURA")
         with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes) as confirm:
             button.click()
         self.assertIn(summary, confirm.call_args.args[2])
+        if workflow == 0:
+            self.assertIn(window.model_description.text(), confirm.call_args.args[2])
         requests = [e for e in self.pipeline.events() if e.event_type == "V5CaptureRequested"]
         self.assertEqual(len(requests), 1)
         return requests[0], target, window
@@ -716,6 +723,36 @@ class TemporalProjectionTests(unittest.TestCase):
                 "target": target.isoformat(), "png": str(folder/"projection/projection.png"),
                 "sha256": hashlib.sha256(png).hexdigest()
             }, indent=2, default=dict), encoding="utf-8")
+
+    def test_gui_selected_model_displays_verified_projection_provenance(self):
+        from tmo.application.temporal_models import TRANSFORMATION
+        request, target, window = self.gui_submit_tomorrow(0, TRANSFORMATION)
+        cid = request.aggregate_id
+        self.assertEqual(request.payload["temporal_model"]["model_id"], TRANSFORMATION)
+        self.assertIn("Refleja horizontalmente", window.model_description.text())
+        job_id = self.pipeline.registered_job(cid).payload["job_id"]
+        self.project(cid)
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        window.select_file(window.model.index(str(folder)))
+        self.assertFalse(window.image.pixmap().isNull())
+        metadata = window.artifact_metadata.text()
+        for value in (TRANSFORMATION, "EXECUTED", "TRANSFORMED", "SHA-256 verificado",
+                      manifest["projection"]["sha256"], target.isoformat(),
+                      manifest["artifacts"]["projection/projection.png"]["reconstructed_at_utc"]):
+            self.assertIn(value, metadata)
+        self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertEqual(self.pipeline.registered_job(cid).payload["job_id"], job_id)
+        self.assertEqual(self.pipeline.matching_submission(self.url, target, True,
+            "CARRY_FORWARD_LAST_OBSERVATION", window.capture_mode.currentText(),
+            window.extended_height.value(), request.payload["temporal_model"]), cid)
+        if os.environ.get("TMO_GUI_GATE_EVIDENCE"):
+            from PySide6.QtWidgets import QApplication
+            destination = Path(os.environ["TMO_GUI_GATE_EVIDENCE"])
+            destination.mkdir(parents=True, exist_ok=True)
+            window.show()
+            QApplication.instance().processEvents()
+            self.assertTrue(window.grab().save(str(destination / "workspace.png"), "PNG"))
 
     def test_gui_observation_only_preserves_choice(self):
         request, target, window = self.gui_submit_tomorrow(1)
