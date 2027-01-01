@@ -68,7 +68,7 @@ def build_plan(executable, workspace, user_sid):
     for k, v in (("MultipleInstancesPolicy", "IgnoreNew"),
                  ("DisallowStartIfOnBatteries", "false"), ("StopIfGoingOnBatteries", "false"),
                  ("StartWhenAvailable", "true"), ("Enabled", "true"),
-                 ("ExecutionTimeLimit", "PT0S")):
+                 ("ExecutionTimeLimit", "PT0S"), ("UseUnifiedSchedulingEngine", "true")):
         _child(settings, k, v)
     restart = _child(settings, "RestartOnFailure")
     _child(restart, "Interval", "PT1M")
@@ -86,7 +86,7 @@ def _one(node, path):
     return values[0] if len(values) == 1 else None
 
 
-def verify_owned(xml, plan):
+def verify_owned(xml, plan, *, user_account=None):
     """Require the expected identity, single action/trigger and safety settings."""
     try:
         actual, expected = ET.fromstring(xml), ET.fromstring(plan.xml)
@@ -100,6 +100,9 @@ def verify_owned(xml, plan):
         if (len({n.tag for n in info}) != len(info) or
                 any(n.tag not in {_tag(k) for k in metadata} or len(n) for n in info)):
             return False
+        uri = _one(actual, "RegistrationInfo/URI")
+        if uri is not None and (uri.text or "").strip().casefold() != (chr(92) + plan.task_name).casefold():
+            return False
         for section, item in (("Triggers", "LogonTrigger"), ("Principals", "Principal"),
                               ("Actions", "Exec")):
             parent = _one(actual, section)
@@ -112,7 +115,7 @@ def verify_owned(xml, plan):
         principal = _one(actual, "Principals/Principal")
         for node, required_fields, optional in (
                 (trigger, {"UserId"}, {"Enabled"}),
-                (principal, {"UserId", "LogonType", "RunLevel"}, set())):
+                (principal, {"UserId", "LogonType"}, {"RunLevel"})):
             if node is None:
                 return False
             tags = {n.tag for n in node}
@@ -157,19 +160,27 @@ def verify_owned(xml, plan):
                   "Settings/MultipleInstancesPolicy", "Settings/ExecutionTimeLimit",
                   "Settings/Enabled", "Settings/StartWhenAvailable",
                   "Settings/DisallowStartIfOnBatteries", "Settings/StopIfGoingOnBatteries",
-                  "Settings/RestartOnFailure/Interval", "Settings/RestartOnFailure/Count")
+                  "Settings/UseUnifiedSchedulingEngine", "Settings/RestartOnFailure/Interval", "Settings/RestartOnFailure/Count")
         for field in fields:
             a, b = _one(actual, field), _one(expected, field)
             # These schema defaults may be omitted by Task Scheduler's
             # exported XML. Missing non-default settings still fail closed.
-            implicit = {"Triggers/LogonTrigger/Enabled": "true",
+            implicit = {"Principals/Principal/RunLevel": "LeastPrivilege",
+                        "Triggers/LogonTrigger/Enabled": "true",
                         "Settings/Enabled": "true",
                         "Settings/MultipleInstancesPolicy": "IgnoreNew"}
             if a is None and field in implicit:
                 if b is None or (b.text or "").strip() != implicit[field]:
                     return False
                 continue
-            if a is None or b is None or (a.text or "").strip() != (b.text or "").strip():
+            if a is None or b is None:
+                return False
+            value, expected_value = (a.text or "").strip(), (b.text or "").strip()
+            if (field == "Triggers/LogonTrigger/UserId" and user_account
+                    and value.casefold() == user_account.casefold()
+                    and expected_value.upper() == plan.user_sid):
+                continue
+            if value != expected_value:
                 return False
         a, b = _one(actual, "Actions"), _one(expected, "Actions")
         p, q = _one(actual, "Principals/Principal"), _one(expected, "Principals/Principal")
@@ -196,14 +207,18 @@ def _system_tool(name):
     return str(Path(os.environ.get("SystemRoot", r"C:\Windows")) / "System32" / name)
 
 
-def current_user_sid(runner=_run):
+def current_user_identity(runner=_run):
     result = runner([_system_tool("whoami.exe"), "/user", "/fo", "csv", "/nh"])
     if result.returncode:
         raise OSError("Unable to identify the current Windows user")
     rows = list(csv.reader(io.StringIO(result.stdout)))
     if len(rows) != 1 or len(rows[0]) < 2 or not SID.fullmatch(rows[0][1].strip()):
         raise ValueError("Unexpected whoami SID output")
-    return rows[0][1].strip().upper()
+    return rows[0][0].strip(), rows[0][1].strip().upper()
+
+
+def current_user_sid(runner=_run):
+    return current_user_identity(runner)[1]
 
 
 def _existing_xml(plan, runner):
@@ -227,10 +242,11 @@ def configure(plan, action="plan", confirm_owner_consent=False, runner=_run):
         return {"status": "PLANNED", "task_name": plan.task_name}
     if confirm_owner_consent is not True:
         raise PermissionError("Explicit owner consent is required")
-    if current_user_sid(runner) != plan.user_sid:
+    account, sid = current_user_identity(runner)
+    if sid != plan.user_sid or not account:
         raise PermissionError("Task must belong to the current Windows user")
     existing = _existing_xml(plan, runner)
-    if existing is not None and not verify_owned(existing, plan):
+    if existing is not None and not verify_owned(existing, plan, user_account=account):
         raise PermissionError("Existing task does not match TMO ownership and configuration")
     tool = _system_tool("schtasks.exe")
     if action == "remove":
