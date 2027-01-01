@@ -41,7 +41,7 @@ class FilesystemWorkspace(QMainWindow):
         self.worker = worker
         self.observer = observer
         self.external_observer = external_observer
-        self.setWindowTitle("TMO NEXT Â· Capture workspace")
+        self.setWindowTitle("TMO NEXT · Capture workspace")
         self.resize(1150, 740)
         central = QWidget()
         layout = QVBoxLayout(central)
@@ -67,8 +67,8 @@ class FilesystemWorkspace(QMainWindow):
         workflow_row.addWidget(QLabel("Operaciones"))
         self.workflow = QComboBox()
         self.workflow.setAccessibleName("Capture workflow")
-        self.workflow.addItem("ProyecciÃ³n inmediata + observaciÃ³n futura", "PROJECT_AND_SCHEDULE")
-        self.workflow.addItem("Solo observaciÃ³n futura", "SCHEDULE_ONLY")
+        self.workflow.addItem("Proyección inmediata + observación futura", "PROJECT_AND_SCHEDULE")
+        self.workflow.addItem("Solo observación futura", "SCHEDULE_ONLY")
         workflow_row.addWidget(self.workflow)
         workflow_row.addStretch()
         layout.addLayout(workflow_row)
@@ -94,9 +94,9 @@ class FilesystemWorkspace(QMainWindow):
         model_row = QHBoxLayout()
         model_row.addWidget(QLabel("Modelo temporal"))
         self.temporal_model = QComboBox()
-        self.temporal_model.addItem("Conservar pÃ­xeles observados", "PRESERVATION_MODEL")
-        self.temporal_model.addItem("ReflexiÃ³n horizontal por regla explÃ­cita", "PIXEL_TRANSFORMATION_MODEL")
-        self.temporal_model.addItem("Intercambio de dos regiones por regla explÃ­cita", "DECLARED_REGION_SWAP_MODEL")
+        self.temporal_model.addItem("Conservar píxeles observados", "PRESERVATION_MODEL")
+        self.temporal_model.addItem("Reflexión horizontal por regla explícita", "PIXEL_TRANSFORMATION_MODEL")
+        self.temporal_model.addItem("Intercambio de dos regiones por regla explícita", "DECLARED_REGION_SWAP_MODEL")
         self.temporal_model.addItem("Escena causal por reglas JSON", "CAUSAL_SCENE_MODEL")
         self.temporal_model.setAccessibleName("Modelo temporal")
         model_row.addWidget(self.temporal_model)
@@ -109,7 +109,7 @@ class FilesystemWorkspace(QMainWindow):
         self.rule_effective.setAccessibleName("Instante efectivo de la regla")
         model_row.addWidget(self.rule_effective)
         self.rule_recorded = QLineEdit()
-        self.rule_recorded.setPlaceholderText("Registro ISO con offset (vacÃ­o = ahora)")
+        self.rule_recorded.setPlaceholderText("Registro ISO con offset (vacío = ahora)")
         self.rule_recorded.setAccessibleName("Instante de registro de la regla")
         model_row.addWidget(self.rule_recorded)
         self.rule_recorded_at = None
@@ -119,7 +119,7 @@ class FilesystemWorkspace(QMainWindow):
         self.temporal_model.currentIndexChanged.connect(self.update_model_controls)
         layout.addLayout(model_row)
         self.scene_spec = QPlainTextEdit()
-        self.scene_spec.setAccessibleName("DeclaraciÃ³n JSON de escena causal")
+        self.scene_spec.setAccessibleName("Declaración JSON de escena causal")
         self.scene_spec.setPlaceholderText('JSON del modelo causal. source_index identifica una franja de la captura.')
         self.scene_spec.setMaximumHeight(105)
         self.scene_spec.hide()
@@ -134,7 +134,7 @@ class FilesystemWorkspace(QMainWindow):
         self.draft = QPushButton("Guardar borrador sin proyeccion")
         self.draft.clicked.connect(self.save_draft)
         layout.addWidget(self.draft)
-        layout.addWidget(QLabel("La proyecciÃ³n inmediata aplica la regla temporal indicada en su procedencia."))
+        layout.addWidget(QLabel("La proyección inmediata aplica la regla temporal indicada en su procedencia."))
         self.retry_storage = QPushButton("Retry storage")
         self.retry_storage.setToolTip("Resume paused pre-claim storage attempts")
         self.retry_storage.clicked.connect(self.retry_workers)
@@ -146,7 +146,7 @@ class FilesystemWorkspace(QMainWindow):
         self.authorize = QPushButton("Authorize selected observation")
         self.authorize.clicked.connect(self.authorize_selected)
         actions.addWidget(self.authorize)
-        self.retry_schedule = QPushButton("Reintentar programaciÃ³n")
+        self.retry_schedule = QPushButton("Reintentar programación")
         self.retry_schedule.clicked.connect(self.retry_selected_schedule)
         actions.addWidget(self.retry_schedule)
         self.cancel = QPushButton("Cancelar captura")
@@ -254,24 +254,24 @@ class FilesystemWorkspace(QMainWindow):
         self.update_model_controls()
         self.extended_height.setEnabled(projection and self.capture_mode.currentText() == "EXTENDED_VIEWPORT")
         self.workflow_summary.setText(
-            "Se abrirÃ¡ la URL ahora para generar la proyecciÃ³n y se programarÃ¡ una observaciÃ³n futura."
+            "Se abrirá la URL ahora para generar la proyección y se programará una observación futura."
             if projection else
-            "Solo se programarÃ¡ la observaciÃ³n futura. No se abrirÃ¡ la URL ahora ni se generarÃ¡ una proyecciÃ³n.")
+            "Solo se programará la observación futura. No se abrirá la URL ahora ni se generará una proyección.")
 
     def update_model_controls(self, *_):
         from tmo.application.temporal_models import PRESERVATION, TRANSFORMATION, SWAP
         active = (self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
                   and self.temporal_model.currentData() in (TRANSFORMATION, SWAP))
         descriptions = {
-            PRESERVATION: "Conserva los pÃ­xeles observados en T0. No predice el contenido futuro.",
-            TRANSFORMATION: "Refleja horizontalmente los pÃ­xeles cuando T alcanza la fecha efectiva de la regla.",
+            PRESERVATION: "Conserva los píxeles observados en T0. No predice el contenido futuro.",
+            TRANSFORMATION: "Refleja horizontalmente los píxeles cuando T alcanza la fecha efectiva de la regla.",
             SWAP: "Intercambia dos regiones adyacentes iguales cuando T alcanza la fecha efectiva de la regla.",
-            "CAUSAL_SCENE_MODEL": "EvalÃºa reglas declaradas sobre franjas de pÃ­xeles. Las zonas sin cobertura quedan desconocidas.",
+            "CAUSAL_SCENE_MODEL": "Evalúa reglas declaradas sobre franjas de píxeles. Las zonas sin cobertura quedan desconocidas.",
         }
         self.model_description.setText(
             descriptions.get(self.temporal_model.currentData(), "Modelo no disponible.")
             if self.workflow.currentData() == "PROJECT_AND_SCHEDULE" else
-            "Solo observaciÃ³n futura. No se genera una proyecciÃ³n.")
+            "Solo observación futura. No se genera una proyección.")
         self.scene_spec.setVisible(self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
                                    and self.temporal_model.currentData() == "CAUSAL_SCENE_MODEL")
         self.rule_reference.setEnabled(active)
@@ -290,7 +290,7 @@ class FilesystemWorkspace(QMainWindow):
             try:
                 spec = json.loads(self.scene_spec.toPlainText())
             except json.JSONDecodeError as error:
-                raise ValueError("JSON de escena invÃ¡lido") from error
+                raise ValueError("JSON de escena inválido") from error
             if not isinstance(spec, dict) or spec.get("model_id") != model_id:
                 raise ValueError("El JSON debe declarar CAUSAL_SCENE_MODEL")
             return validate_model_spec(spec)
@@ -322,15 +322,15 @@ class FilesystemWorkspace(QMainWindow):
                 summary += "\n" + self.model_description.text()
                 model = self.selected_temporal_model()
                 if model and model["model_id"] == "CAUSAL_SCENE_MODEL":
-                    summary += "\nEscena causal: " + model["scene_id"] + " Â· " + str(len(model["rules"])) + " reglas declaradas"
+                    summary += "\nEscena causal: " + model["scene_id"] + " · " + str(len(model["rules"])) + " reglas declaradas"
                 elif model:
-                    summary += "\nModelo: " + model["model_id"] + " Â· INFERRED Â· efectivo " + model["effective_at_utc"] + " Â· regla " + model["rule_reference"] + " Â· registrado " + model["rule_recorded_at_utc"]
+                    summary += "\nModelo: " + model["model_id"] + " · INFERRED · efectivo " + model["effective_at_utc"] + " · regla " + model["rule_reference"] + " · registrado " + model["rule_recorded_at_utc"]
                 else:
-                    summary += "\nModelo: PRESERVATION_MODEL Â· conservaciÃ³n de pÃ­xeles"
+                    summary += "\nModelo: PRESERVATION_MODEL · conservación de píxeles"
             answer = QMessageBox.question(self, "Confirmar operaciones",
                 summary + "\nURL: " + url + "\nObjetivo: " + local["local_datetime"] +
                 " (" + local["timezone"] + "), UTC " + target.isoformat() +
-                ". Â¿Autoriza estas operaciones y su almacenamiento local?",
+                ". ¿Autoriza estas operaciones y su almacenamiento local?",
                 QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer != QMessageBox.Yes:
                 return
@@ -404,7 +404,7 @@ class FilesystemWorkspace(QMainWindow):
     def cancel_selected(self):
         try:
             cid, index = self.selected_capture()
-            answer = QMessageBox.question(self, "Cancelar captura", "Â¿Cancelar esta observaciÃ³n futura?",
+            answer = QMessageBox.question(self, "Cancelar captura", "¿Cancelar esta observación futura?",
                                           QMessageBox.Yes | QMessageBox.No, QMessageBox.No)
             if answer == QMessageBox.Yes:
                 self.pipeline.cancel_observation(cid, operator_confirmed=True)
@@ -728,15 +728,15 @@ class FilesystemWorkspace(QMainWindow):
                 self.artifact_metadata.setText(
                     "Modelo: " + str((model.get("effective") or {}).get("model_id", "N/D")) +
                     " v" + str((model.get("effective") or {}).get("version", "N/D")) +
-                    " | EjecuciÃ³n: " + str(model.get("execution", "N/D")) +
-                    " | PÃ­xeles: " + str(pixel_state) +
-                    " | ClasificaciÃ³n: " + str(classification) +
+                    " | Ejecución: " + str(model.get("execution", "N/D")) +
+                    " | Píxeles: " + str(pixel_state) +
+                    " | Clasificación: " + str(classification) +
                     "\nOperaciones: " + str(reused) + " regiones conservadas, " +
-                    str(transformed) + " transformadas | VerificaciÃ³n: SHA-256 verificado" +
+                    str(transformed) + " transformadas | Verificación: SHA-256 verificado" +
                     " | Generada UTC: " + str(entry.get("reconstructed_at_utc", "N/D")) +
                     " | Conocimiento K: " + str(composition.get("known_at_utc", "N/D")) +
                     "\nEstrategia: " + str(source.get("strategy")) +
-                    " | ComposiciÃ³n: " + str(composition.get("status", "LEGACY")) +
+                    " | Composición: " + str(composition.get("status", "LEGACY")) +
                     " | Regiones: " + str(len(composition.get("selected_versions", []))) +
                     "\nFuente T0: " + str(source.get("source_observed_at_utc")) +
                     " | Objetivo T1: " + str(entry.get("target_utc")) +
@@ -745,7 +745,7 @@ class FilesystemWorkspace(QMainWindow):
                     " | Consulte Navegar estados temporales para inspeccionar la fuente y los recursos.")
             if filename == "reconciliation/reconciled.png" and entry.get("pixel_details"):
                 self.artifact_metadata.setText(self.artifact_metadata.text() + "\nDiferencias: " +
-                    str(entry["pixel_details"].get("changed_pixels", "N/D")) + " pÃ­xeles | Recursos: " +
+                    str(entry["pixel_details"].get("changed_pixels", "N/D")) + " píxeles | Recursos: " +
                     str((entry.get("resource_comparison") or {}).get("status", "UNKNOWN")))
             pixmap = QPixmap.fromImage(image)
             available = self.image_scroll.viewport().width() if self.isVisible() else max(260, self.width()-350)
