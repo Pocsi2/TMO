@@ -6,10 +6,11 @@ from tmo.application.pixel_decomposition import (
     decode, extract_regions, pixel_digest, split_horizontal,
 )
 from tmo.application.pixel_temporal_resolver import (
-    persist_version, read_version, resolve_versions, STRATEGY,
+    persist_version, read_version, read_version_metadata, resolve_versions, STRATEGY,
 )
 from tmo.application.temporal_compositor import CompositionBlocked, Layer, compose
 from tmo.domain.pixel_versions import PixelRegionVersion
+from tmo.domain.temporal import require_aware_utc
 from tmo.application.temporal_models import execute_temporal_model, validate_model_spec
 
 PIXEL_RENDERER = "pixel-temporal/1"
@@ -41,11 +42,29 @@ def describe_pixel_artifacts(evidence, source, projection, local_target):
 
 
 def render_pixel_versions(root, version_ids, region_ids, target, known_at, size, legacy=False,
-                          model_spec=None, include_model=True):
-    versions = tuple(read_version(root, vid) for vid in version_ids)
-    resolution = resolve_versions(versions, target, known_at, region_ids)
+                          model_spec=None, include_model=True, scope_version=2):
+    if scope_version == 1:
+        # Reproduce the historical manifest contract without rewriting old artifacts.
+        versions = tuple(read_version(root, vid) for vid in version_ids)
+        resolution = resolve_versions(versions, target, known_at, region_ids)
+    elif scope_version == 2:
+        known_at = require_aware_utc(known_at, "known_at")
+        # Version records must be readable and hash-valid to establish their cutoff.
+        # Pixel files are opened only after selection, never for post-K versions.
+        metadata = (read_version_metadata(root, vid) for vid in sorted(set(version_ids)))
+        versions = tuple(v for v in metadata
+                         if datetime.fromisoformat(v.recorded_at_utc) <= known_at
+                         and datetime.fromisoformat(v.region.observed_at_utc) <= known_at)
+        region_ids = sorted(set(region_ids)) if region_ids is not None else sorted(
+            {v.region.region_id for v in versions})
+        resolution = resolve_versions(versions, target, known_at, region_ids)
+    else:
+        raise ValueError("Unsupported evidence scope version")
     if resolution.status != "RESOLVED":
         raise CompositionBlocked("Unknown pixel regions: " + str(resolution.decisions))
+    if scope_version == 2:
+        for selected in resolution.selected:
+            read_version(root, selected.version_id)
     if (len(size) != 2 or any(type(n) is not int or n <= 0 for n in size)
             or any(type(n) is not int for v in resolution.selected
                    for n in (v.region.x, v.region.y, v.region.width, v.region.height))
@@ -85,11 +104,13 @@ def render_pixel_versions(root, version_ids, region_ids, target, known_at, size,
     evidence = {"renderer_version": PIXEL_RENDERER, "compositor_version": raster["renderer_version"],
         "strategy": STRATEGY, "assumption": raster["assumption"], "target_utc": resolution.target_utc.isoformat(),
         "known_at_utc": resolution.known_at_utc.isoformat(), "dimensions": list(size),
-        "version_ids": list(version_ids), "region_ids": list(region_ids),
+        "version_ids": ([v.version_id for v in versions] if scope_version == 2 else list(version_ids)), "region_ids": list(region_ids),
         "selected_versions": [v.version_id for v in resolution.selected],
         "decisions": [vars(d) for d in resolution.decisions],
         "regions": [v.document() for v in versions], "raster": raster,
         "projection_sha256": hashlib.sha256(output).hexdigest(), "status": "MATERIALIZED"}
+    if scope_version == 2:
+        evidence["evidence_scope_version"] = "knowledge-cutoff/1"
     if model:
         model["output_sha256"] = evidence["projection_sha256"]
         evidence["temporal_model"] = model
@@ -126,6 +147,8 @@ def create_pixel_projection(root, cid, operation, target, source, observed_at, k
 
 def replay_pixel_projection(root, cid, operation, target, source, observed_at, saved, model_spec=None):
     source_sha = hashlib.sha256(source).hexdigest()
+    if saved.get("evidence_scope_version") not in (None, "knowledge-cutoff/1"):
+        raise ValueError("Unsupported evidence scope version")
     if (saved.get("manifest_schema") != "pixel-composition/1" or saved.get("capture_id") != cid
             or saved.get("source_operation_id") != operation or saved.get("source_sha256") != source_sha
             or saved.get("source_observed_at_utc") != observed_at
@@ -138,6 +161,8 @@ def replay_pixel_projection(root, cid, operation, target, source, observed_at, s
     image = decode(source)
     versions = [read_version(root, vid) for vid in saved["version_ids"]]
     specs = split_horizontal(image.width(), image.height())
+    if saved.get("evidence_scope_version") == "knowledge-cutoff/1":
+        versions.sort(key=lambda v: v.region.layer_order)
     if len(versions) != len(specs):
         raise ValueError("Pixel region count mismatch")
     for version, spec in zip(versions, specs):
@@ -153,7 +178,8 @@ def replay_pixel_projection(root, cid, operation, target, source, observed_at, s
     output, evidence = render_pixel_versions(root, saved["version_ids"], [v.region.region_id for v in versions],
         datetime.fromisoformat(target), datetime.fromisoformat(saved["known_at_utc"]),
         (image.width(), image.height()), legacy="temporal_rule_version" not in saved,
-        model_spec=model_spec, include_model="temporal_model" in saved)
+        model_spec=model_spec, include_model="temporal_model" in saved,
+        scope_version=2 if saved.get("evidence_scope_version") == "knowledge-cutoff/1" else 1)
     # Older manifests were committed before the additive execution contract.
     # Replay their original evidence shape without changing historical artifacts.
     if ("temporal_model" in saved and "execution_contract_version" not in saved["temporal_model"]

@@ -1,0 +1,7 @@
+{
+  "src/tmo/application/pixel_projection.py": "497516cdb5f2da3721878c8d264cec6ad98de9bb5abadcd35aef978127d98b93",
+  "src/tmo/application/pixel_temporal_resolver.py": "15812f880fd78a421703b45b65b3f9a6e83bebe0f53b32b42e964c6af446996a",
+  "tests/unit/test_knowledge_scope.py": "9fcbfd8082fd8cf9a13080a76591545fe18c8aaa322d3d29f643a329c3ce66b0",
+  "docs/evidence/phase1210_correction/regression.log": "3d6b8f834c90115887459166f4ef5513a2cff001825c9b73c243b6caf5bf8e57",
+  "docs/evidence/phase1210_correction/source.diff": "5a552d31e74938d4ae69d059df51e6f403f2cf28811af0cf032511cc605b71fc"
+}

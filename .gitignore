@@ -40,3 +40,10 @@ diagnostics/reports/
 .vscode/
 Thumbs.db
 Desktop.ini
+
+# Phase 12.10 generated local evidence
+docs/evidence/phase1210/simulation/
+docs/evidence/phase1210/regression.log
+docs/evidence/phase1210/noninterference_results.json
+docs/evidence/phase1210_correction/regression.log
+docs/evidence/phase1210_correction/source.diff

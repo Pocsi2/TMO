@@ -1,0 +1,10 @@
+{
+  "fresh_process_replays": 2,
+  "equal": true,
+  "outputs": {
+    "A_future_recorded": "844ac91997862ff3f78e6245e20d6e350ebf94ef3fd97d77684c20c5038f9835",
+    "B_known_future_valid": "fdfdb51e64c0544c5fee6035cae7259095d0314083d982b7fb331dba628f3221",
+    "E_interior": "844ac91997862ff3f78e6245e20d6e350ebf94ef3fd97d77684c20c5038f9835",
+    "E_start_equals_T_recorded_equals_K": "54c624f7b13d370f06f7121ab66f4e7124be82ba98b7b55e978bb56db534792c"
+  }
+}

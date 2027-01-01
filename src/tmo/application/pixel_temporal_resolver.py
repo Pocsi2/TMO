@@ -55,7 +55,8 @@ def persist_version(root, version):
     return path
 
 
-def read_version(root, version_id):
+def read_version_metadata(root, version_id):
+    """Verify content-addressed metadata without opening its pixel assets."""
     if not re.fullmatch(r"[0-9a-f]{64}", version_id):
         raise ValueError("Invalid version ID")
     path = safe_path(root, f"pixel_versions/{version_id}.json")
@@ -70,6 +71,11 @@ def read_version(root, version_id):
     if version.version_id != version_id:
         raise ValueError("Version record digest mismatch")
     version.validate()
+    return version
+
+
+def read_version(root, version_id):
+    version = read_version_metadata(root, version_id)
     load_region(root, version.region)
     if version.region.mask_path:
         from tmo.application.pixel_decomposition import digest

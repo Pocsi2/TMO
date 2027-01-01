@@ -251,3 +251,16 @@ Capture Workspace exposes existing storage paths, verification and filesystem ac
 ## Reconstruction intent
 
 Capture Workspace explicitly selects projection plus future observation or future observation only. Confirm the operations before submission. Drafts remain unscheduled. See docs/next/v5/reconstruction-intent/REPORT.md.
+
+
+## Phase 12.10 K-isolation correction
+
+Scoped correction implemented and reviewed by AI. See [correction report](evidence/phase1210_correction/CORRECTION_REPORT.md) for evidence and limitations. Changes remain uncommitted.
+
+## Phase 12.10 gate closure
+
+Scoped gate PASS recorded in docs/phase-gates/PHASE_12_10_GATE.md. Owner authorized progression. Changes remain uncommitted. No subsequent phase or release is defined by this closure.
+
+## Local evidence and Git checkpoints
+
+Generated PNGs, raw regression logs, the source diff and local-path diagnostics remain on the original machine and are excluded from Git. SHA256SUMS.json records their original hashes. Regenerate synthetic images with scripts/simulate_phase1210.py into a new output directory. The historical simulation and replay scripts target the pre-correction baseline 6ac439d; use that revision for reproducing the original failure. The current regression test is tests/unit/test_knowledge_scope.py.

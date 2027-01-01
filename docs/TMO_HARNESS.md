@@ -650,3 +650,7 @@ Observation-only and draft workflows do not execute the model.
 See docs/audits/WORKSPACE_MODEL_SELECTION.md for test scope.
 
 Workspace technical review: APPROVED for scoped integration. See docs/audits/WORKSPACE_MODEL_SELECTION.md. Native visual acceptance remains NOT_RUN.
+
+## Phase 12.10 closure
+
+Use [the scoped gate record](phase-gates/PHASE_12_10_GATE.md) for the K-isolation contract and review evidence. New projections use knowledge-cutoff/1. Historical manifests retain their original replay contract. No release certification is implied.

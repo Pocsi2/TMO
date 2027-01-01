@@ -20,3 +20,12 @@
 | 11 | Release certification | `PASS` | Independent AI technical review APPROVED at 746a926; Project Owner APPROVED release closure. | [Phase 11 gate](phase-gates/PHASE_11_GATE.md) |
 
 Phase advancement requires completed mandatory criteria, successful tests, a recorded independent Team Lead `APPROVED` decision, and a verified GitHub checkpoint where available. No approval or test result is inferred from tool availability.
+
+
+## Phase 12.10 K-isolation correction
+
+Scoped correction PASS, independent AI review APPROVED, owner authorized correction. 401/401 regression tests passed. See [correction report](evidence/phase1210_correction/CORRECTION_REPORT.md). Release certification remains separate.
+
+## Phase 12.10 closure
+
+The controlled K-isolation correction is PASS with independent AI review APPROVED and 401/401 regression tests. See [gate closure](phase-gates/PHASE_12_10_GATE.md). Historical audit findings remain unchanged. Release certification is separate.
