@@ -97,6 +97,7 @@ class FilesystemWorkspace(QMainWindow):
         self.temporal_model.addItem("Conservar píxeles observados", "PRESERVATION_MODEL")
         self.temporal_model.addItem("Reflexión horizontal por regla explícita", "PIXEL_TRANSFORMATION_MODEL")
         self.temporal_model.addItem("Intercambio de dos regiones por regla explícita", "DECLARED_REGION_SWAP_MODEL")
+        self.temporal_model.addItem("Escena causal por reglas JSON", "CAUSAL_SCENE_MODEL")
         self.temporal_model.setAccessibleName("Modelo temporal")
         model_row.addWidget(self.temporal_model)
         self.rule_reference = QLineEdit()
@@ -117,6 +118,12 @@ class FilesystemWorkspace(QMainWindow):
         self.rule_effective.textChanged.connect(self.invalidate_rule_record)
         self.temporal_model.currentIndexChanged.connect(self.update_model_controls)
         layout.addLayout(model_row)
+        self.scene_spec = QPlainTextEdit()
+        self.scene_spec.setAccessibleName("Declaración JSON de escena causal")
+        self.scene_spec.setPlaceholderText('JSON del modelo causal. source_index identifica una franja de la captura.')
+        self.scene_spec.setMaximumHeight(105)
+        self.scene_spec.hide()
+        layout.addWidget(self.scene_spec)
         self.model_description = QLabel()
         self.model_description.setWordWrap(True)
         self.model_description.setAccessibleName("Significado del modelo temporal")
@@ -259,11 +266,14 @@ class FilesystemWorkspace(QMainWindow):
             PRESERVATION: "Conserva los píxeles observados en T0. No predice el contenido futuro.",
             TRANSFORMATION: "Refleja horizontalmente los píxeles cuando T alcanza la fecha efectiva de la regla.",
             SWAP: "Intercambia dos regiones adyacentes iguales cuando T alcanza la fecha efectiva de la regla.",
+            "CAUSAL_SCENE_MODEL": "Evalúa reglas declaradas sobre franjas de píxeles. Las zonas sin cobertura quedan desconocidas.",
         }
         self.model_description.setText(
             descriptions.get(self.temporal_model.currentData(), "Modelo no disponible.")
             if self.workflow.currentData() == "PROJECT_AND_SCHEDULE" else
             "Solo observación futura. No se genera una proyección.")
+        self.scene_spec.setVisible(self.workflow.currentData() == "PROJECT_AND_SCHEDULE"
+                                   and self.temporal_model.currentData() == "CAUSAL_SCENE_MODEL")
         self.rule_reference.setEnabled(active)
         self.rule_effective.setEnabled(active)
         self.rule_recorded.setEnabled(active)
@@ -276,6 +286,14 @@ class FilesystemWorkspace(QMainWindow):
     def selected_temporal_model(self):
         from tmo.application.temporal_models import TRANSFORMATION, SWAP, validate_model_spec
         model_id = self.temporal_model.currentData()
+        if model_id == "CAUSAL_SCENE_MODEL":
+            try:
+                spec = json.loads(self.scene_spec.toPlainText())
+            except json.JSONDecodeError as error:
+                raise ValueError("JSON de escena inválido") from error
+            if not isinstance(spec, dict) or spec.get("model_id") != model_id:
+                raise ValueError("El JSON debe declarar CAUSAL_SCENE_MODEL")
+            return validate_model_spec(spec)
         if model_id not in (TRANSFORMATION, SWAP):
             return None
         recorded_at = self.rule_recorded.text().strip() or self.rule_recorded_at or self.pipeline.clock.now_utc().isoformat()
@@ -303,7 +321,9 @@ class FilesystemWorkspace(QMainWindow):
             if workflow == "PROJECT_AND_SCHEDULE":
                 summary += "\n" + self.model_description.text()
                 model = self.selected_temporal_model()
-                if model:
+                if model and model["model_id"] == "CAUSAL_SCENE_MODEL":
+                    summary += "\nEscena causal: " + model["scene_id"] + " · " + str(len(model["rules"])) + " reglas declaradas"
+                elif model:
                     summary += "\nModelo: " + model["model_id"] + " · INFERRED · efectivo " + model["effective_at_utc"] + " · regla " + model["rule_reference"] + " · registrado " + model["rule_recorded_at_utc"]
                 else:
                     summary += "\nModelo: PRESERVATION_MODEL · conservación de píxeles"
@@ -595,6 +615,16 @@ class FilesystemWorkspace(QMainWindow):
             projection = document.get("projection", {})
             request = document.get("request", {})
             source = projection.get("source") or {}
+            scene_summary = ""
+            if (request.get("temporal_model") or {}).get("model_id") == "CAUSAL_SCENE_MODEL":
+                composition_path = folder / "composition_manifest.json"
+                if composition_path.is_file():
+                    composition = json.loads(composition_path.read_text(encoding="utf-8"))
+                    scene = composition.get("temporal_model", {}).get("scene", {})
+                    scene_summary = (" | Escena: " + scene.get("scene_id", "") +
+                        " | " + scene.get("status", "") + " | K: " + scene.get("known_at_utc", "") +
+                        " | Regiones desconocidas: " + str(len(scene.get("unknown_regions", []))))
+
             self.provenance.setText("URL: " + request.get("url", "") +
                 " | Objetivo UTC: " + request.get("target_utc", "") +
                 " | Local: " + request.get("local_target", {}).get("local_datetime", "") +
@@ -603,7 +633,7 @@ class FilesystemWorkspace(QMainWindow):
                 ("instantanea registrada" if source else "pendiente")) +
                 " | Estrategia: " + (projection.get("strategy") or "sin materializar") +
                 " | Supuesto: " + ", ".join(source.get("assumptions", [])))
-            self.status.setText("Proyeccion: " + projection.get("status", "UNKNOWN") +
+            self.status.setText("Proyeccion: " + projection.get("status", "UNKNOWN") + scene_summary +
                                 " | Observacion: " + document.get("observation", "UNKNOWN") +
                                 " | Reconciliacion: " + document.get("reconciliation", "UNKNOWN"))
             if path == folder and projection.get("artifact_path"):
@@ -670,7 +700,22 @@ class FilesystemWorkspace(QMainWindow):
                 except (OSError, ValueError, KeyError):
                     pass
                 model = composition.get("temporal_model", {})
-                operations = model.get("operations", [])
+                scene = model.get("scene")
+                if scene:
+                    elements = scene.get("elements", [])
+                    self.artifact_metadata.setText(
+                        "Escena: " + str(scene.get("scene_id")) + " | " + str(scene.get("status")) +
+                        " | K: " + str(scene.get("known_at_utc")) + " | T: " + str(scene.get("target_utc")) +
+                        "\nModelo: " + str((model.get("effective") or {}).get("model_id")) +
+                        " | Ejecucion: " + str(model.get("execution")) +
+                        " | Regiones: " + str(len(elements)) +
+                        " | Desconocidas: " + str(len(scene.get("unknown_regions", []))) +
+                        "\nClasificaciones: " + ", ".join(str(e.get("element_id")) + "=" +
+                        str(e.get("classification")) for e in elements) + "\n" + self.artifact_metadata.text() +
+                        "\nFuente: " + source_location + " | SHA-256: " + str(source.get("sha256")))
+                    operations = []
+                else:
+                    operations = model.get("operations", [])
                 reused = sum(op.get("operation") == "REUSE" for op in operations)
                 transformed = sum(op.get("operation") in ("REFLECT_X", "PLACE_REGION") for op in operations)
                 self.artifact_metadata.setText(

@@ -6,7 +6,7 @@ from tmo.domain.temporal import require_aware_utc
 PRESERVATION = "PRESERVATION_MODEL"
 TRANSFORMATION = "PIXEL_TRANSFORMATION_MODEL"
 SWAP = "DECLARED_REGION_SWAP_MODEL"
-VERSIONS = {PRESERVATION: "1", TRANSFORMATION: "1", SWAP: "1"}
+VERSIONS = {PRESERVATION: "1", TRANSFORMATION: "1", SWAP: "1", "CAUSAL_SCENE_MODEL": "1"}
 EXECUTION_CONTRACT_VERSION = "1"
 CONTRACTS = {
     SWAP: "Swap two equal sized observed regions at an explicitly declared instant",
@@ -15,6 +15,7 @@ CONTRACTS = {
     TRANSFORMATION: "Reflect observed pixels horizontally at an authored instant",
     "TEMPORAL_REGION_EVOLUTION_MODEL": "Select evidenced region versions by validity",
     "SCENARIO_SIMULATION_MODEL": "Unavailable outside the no-simulation scope",
+    "CAUSAL_SCENE_MODEL": "Evaluate declared causal scene rules at a target coordinate",
 }
 
 
@@ -30,6 +31,9 @@ def validate_model_spec(spec):
     if not isinstance(spec, dict):
         raise ValueError("Model specification must be an object")
     model = spec.get("model_id")
+    if model == "CAUSAL_SCENE_MODEL":
+        from tmo.application.scene_evolution import validate_scene_spec
+        return validate_scene_spec(spec)
     if not isinstance(model, str) or model not in VERSIONS or spec.get("version") != VERSIONS[model]:
         raise ValueError("MODEL_UNAVAILABLE")
     allowed = {"model_id", "version"}
@@ -73,6 +77,8 @@ def execute_temporal_model(spec, resolution, *, enabled=True):
             datetime.fromisoformat(spec["rule_recorded_at_utc"]) > resolution.known_at_utc):
         raise TemporalModelError("REJECTED", "Rule was recorded after knowledge cutoff")
     model = spec["model_id"]
+    if model == "CAUSAL_SCENE_MODEL":
+        raise TemporalModelError("REJECTED", "Causal scene requires bound scene evidence")
     discovered = next((entry for entry in discover_temporal_models()
                        if entry["model_id"] == model and entry["version"] == spec["version"]), None)
     if not discovered or discovered["availability"] != "AVAILABLE":

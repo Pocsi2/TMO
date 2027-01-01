@@ -125,7 +125,33 @@ def render_pixel_versions(root, version_ids, region_ids, target, known_at, size,
     return output, evidence
 
 
-def create_pixel_projection(root, cid, operation, target, source, observed_at, known_at, model_spec=None):
+def render_causal_projection(root, versions, spec, target, known_at, size, authority, scene_records=()):
+    from tmo.application.scene_evolution import RuleRecord, instant, render_scene, validate_scene_spec, select_rule_revisions
+    spec = validate_scene_spec(spec)
+    if not authority or set(authority) != {"event_id", "recorded_at_utc"}:
+        raise CompositionBlocked("Missing persisted scene authority")
+    recorded = instant(authority["recorded_at_utc"])
+    if recorded > known_at:
+        raise CompositionBlocked("Scene declaration recorded after K")
+    records = [RuleRecord(r, recorded, authority["event_id"]) for r in spec["rules"]]
+    records += select_rule_revisions(spec.get("rule_refs", []), scene_records, known_at)
+    output, plan = render_scene(root, spec, versions, records, target, known_at, size)
+    ordered = sorted(versions, key=lambda v: v.region.layer_order)
+    evidence = {"renderer_version": PIXEL_RENDERER, "compositor_version": plan["renderer_version"],
+        "strategy": STRATEGY, "assumption": "SOURCE_PIXELS_TRANSFORMED_BY_EXPLICIT_RULE",
+        "target_utc": target.isoformat(), "known_at_utc": known_at.isoformat(), "dimensions": list(size),
+        "version_ids": [v.version_id for v in ordered], "region_ids": [v.region.region_id for v in ordered],
+        "selected_versions": [v.version_id for v in ordered], "regions": [v.document() for v in ordered],
+        "raster": plan["raster"], "projection_sha256": hashlib.sha256(output).hexdigest(),
+        "status": "MATERIALIZED", "evidence_scope_version": "knowledge-cutoff/1",
+        "temporal_model": {"requested": spec, "effective": spec, "execution": "EXECUTED",
+            "selection": "SELECTED", "availability": "AVAILABLE", "output_sha256": plan["output_sha256"],
+            "authority": authority, "scene": plan}}
+    return output, evidence
+
+
+def create_pixel_projection(root, cid, operation, target, source, observed_at, known_at, model_spec=None,
+                            scene_authority=None, scene_records=()):
     if known_at >= datetime.fromisoformat(target) or observed_at > known_at:
         raise CompositionBlocked("Projection knowledge must precede the target")
     image = decode(source)
@@ -136,16 +162,20 @@ def create_pixel_projection(root, cid, operation, target, source, observed_at, k
                 "OBSERVED_SOURCE_CARRY_FORWARD") for r in regions]
     for version in versions:
         persist_version(root, version)
-    output, evidence = render_pixel_versions(root, [v.version_id for v in versions],
-        [r.region_id for r in regions], datetime.fromisoformat(target), known_at,
-        (image.width(), image.height()), model_spec=model_spec)
+    if model_spec and model_spec.get("model_id") == "CAUSAL_SCENE_MODEL":
+        output, evidence = render_causal_projection(root, versions, model_spec, datetime.fromisoformat(target),
+            known_at, (image.width(), image.height()), scene_authority, scene_records)
+    else:
+        output, evidence = render_pixel_versions(root, [v.version_id for v in versions],
+            [r.region_id for r in regions], datetime.fromisoformat(target), known_at,
+            (image.width(), image.height()), model_spec=model_spec)
     evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
                     source_operation_id=operation, source_sha256=source_sha,
                     source_observed_at_utc=observed_at.isoformat())
     return output, evidence
 
 
-def replay_pixel_projection(root, cid, operation, target, source, observed_at, saved, model_spec=None):
+def replay_pixel_projection(root, cid, operation, target, source, observed_at, saved, model_spec=None, scene_authority=None, scene_records=()):
     source_sha = hashlib.sha256(source).hexdigest()
     if saved.get("evidence_scope_version") not in (None, "knowledge-cutoff/1"):
         raise ValueError("Unsupported evidence scope version")
@@ -175,11 +205,33 @@ def replay_pixel_projection(root, cid, operation, target, source, observed_at, s
                 or version.valid_from_utc != observed_at or version.valid_until_utc is not None
                 or version.validity_provenance != "OBSERVED_SOURCE_CARRY_FORWARD"):
             raise ValueError("Pixel region provenance mismatch")
-    output, evidence = render_pixel_versions(root, saved["version_ids"], [v.region.region_id for v in versions],
-        datetime.fromisoformat(target), datetime.fromisoformat(saved["known_at_utc"]),
-        (image.width(), image.height()), legacy="temporal_rule_version" not in saved,
-        model_spec=model_spec, include_model="temporal_model" in saved,
-        scope_version=2 if saved.get("evidence_scope_version") == "knowledge-cutoff/1" else 1)
+    if model_spec and model_spec.get("model_id") == "CAUSAL_SCENE_MODEL":
+        if saved.get("temporal_model", {}).get("authority") != scene_authority:
+            raise ValueError("Scene authority binding mismatch")
+        # Replay binds to the original recorded rule events. Never rediscover a
+        # newer revision, even if the system clock moved backwards after K.
+        inventory = saved["temporal_model"]["scene"]["rule_inventory"]
+        refs = set(model_spec.get("rule_refs", []))
+        bound = {r["rule_id"]: r for r in inventory if r["rule_id"] in refs}
+        by_event = {r.event_id: r for r in scene_records}
+        from tmo.application.scene_evolution import revision_id
+        selected = []
+        for key in sorted(refs):
+            item = bound.get(key)
+            record = by_event.get(item["event_id"]) if item else None
+            if (record is None or record.rule["id"] != key or record.revision != item["revision"]
+                    or record.sequence != item["recording_sequence"]
+                    or revision_id({"revision": record.revision, "rule": record.rule}) != item["rule_revision_id"]):
+                raise ValueError("Bound scene rule revision unavailable or changed")
+            selected.append(record)
+        output, evidence = render_causal_projection(root, versions, model_spec, datetime.fromisoformat(target),
+            datetime.fromisoformat(saved["known_at_utc"]), (image.width(), image.height()), scene_authority, selected)
+    else:
+        output, evidence = render_pixel_versions(root, saved["version_ids"], [v.region.region_id for v in versions],
+            datetime.fromisoformat(target), datetime.fromisoformat(saved["known_at_utc"]),
+            (image.width(), image.height()), legacy="temporal_rule_version" not in saved,
+            model_spec=model_spec, include_model="temporal_model" in saved,
+            scope_version=2 if saved.get("evidence_scope_version") == "knowledge-cutoff/1" else 1)
     # Older manifests were committed before the additive execution contract.
     # Replay their original evidence shape without changing historical artifacts.
     if ("temporal_model" in saved and "execution_contract_version" not in saved["temporal_model"]

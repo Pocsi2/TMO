@@ -55,6 +55,29 @@ def smoke(output):
         navigator.latest()
         assert navigator.version.count() == 1
         navigator.close()
+        # Exercise the packaged causal renderer and replay with a local pixel fixture.
+        from tmo.application.pixel_decomposition import png_bytes, decode
+        from tmo.application.pixel_projection import create_pixel_projection, replay_pixel_projection
+        source = QImage(32, 24, QImage.Format_RGBA8888)
+        source.fill(QColor("red"))
+        for y in range(12, 24):
+            for x in range(32):
+                source.setPixelColor(x, y, QColor("blue"))
+        source_bytes = png_bytes(source)
+        cutoff = datetime.now(timezone.utc)
+        scene = {"model_id": "CAUSAL_SCENE_MODEL", "version": "1", "scene_id": "smoke",
+                 "elements": [{"id": "top", "source_index": 0}, {"id": "bottom", "source_index": 1}],
+                 "rules": [{"id": "hide", "element_id": "top", "operation": "SET_VISIBILITY",
+                            "valid_from_utc": target.isoformat(), "valid_until_utc": None,
+                            "depends_on": [], "trigger": None, "parameters": {"visible": False}}],
+                 "allow_partial": True}
+        authority = {"event_id": "packaged-fixture", "recorded_at_utc": cutoff.isoformat()}
+        projected, composition = create_pixel_projection(root, "smoke-scene", "smoke-source",
+            target.isoformat(), source_bytes, cutoff, cutoff, scene, scene_authority=authority)
+        replay, _ = replay_pixel_projection(root, "smoke-scene", "smoke-source", target.isoformat(),
+            source_bytes, cutoff.isoformat(), composition, scene, authority)
+        assert replay == projected and decode(projected).pixelColor(0, 0).alpha() == 0
+        assert composition["temporal_model"]["scene"]["status"] == "PROJECTED_PARTIAL"
         with sync_playwright() as pw:
             browser = pw.chromium.launch(headless=True)
             page = browser.new_page()
@@ -65,7 +88,7 @@ def smoke(output):
         window.close()
     Path(output).write_text(json.dumps({"status": "PASS", "filesystem_ui": "PASS",
         "reconstruction": "PASS", "persistence": "PASS", "chromium": "PASS", "temporal_navigation": "PASS",
-        "chromium_version": browser_version, "screenshot_bytes": len(screenshot),
+        "causal_scene_replay": "PASS", "chromium_version": browser_version, "screenshot_bytes": len(screenshot),
         "frozen": bool(getattr(sys, "frozen", False))}, indent=2), encoding="utf-8")
 
 

@@ -88,6 +88,26 @@ def compare_versions(root, cid, projected, factual, projected_ids, observed_ids,
                 or r.x+r.width > b.width() or r.y+r.height > b.height()
                 or pixel_digest(b.copy(r.x, r.y, r.width, r.height)) != r.pixel_sha256):
             raise ValueError("Factual region provenance mismatch")
+    if model_evidence and model_evidence.get("requested", {}).get("model_id") == "CAUSAL_SCENE_MODEL":
+        if (model_evidence.get("execution") != "EXECUTED"
+                or model_evidence.get("output_sha256") != hashlib.sha256(projected).hexdigest()
+                or model_evidence.get("scene", {}).get("output_sha256") != hashlib.sha256(projected).hexdigest()):
+            raise ValueError("Scene projection binding mismatch")
+        # Compare fixed screen coordinates. Evolved elements need not occupy their source rectangles.
+        result = {"schema": SCHEMA, "projected_versions": list(projected_ids),
+                  "observed_versions": list(observed_ids), "observation_id": observation_id,
+                  "projected_dimensions": [a.width(), a.height()],
+                  "observed_dimensions": [b.width(), b.height()], "regions": [],
+                  "comparison_basis": "SCREEN_COORDINATES", "semantic_content_changes": "UNKNOWN"}
+        if a.size() != b.size():
+            result["status"] = "DIFFERENT_DIMENSIONS"
+            return result
+        for v, spec in zip(source_versions, split_horizontal(a.width(), a.height())):
+            bounds = [spec.x, spec.y, spec.width, spec.height]
+            result["regions"].append({"bounds": bounds, "source_version": v.version_id,
+                **region_metrics(a.copy(*bounds), b.copy(*bounds))})
+        result["status"] = "COMPARED"
+        return result
     operations = {}
     if model_evidence:
         if (model_evidence.get("execution") != "EXECUTED"

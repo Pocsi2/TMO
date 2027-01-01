@@ -182,9 +182,15 @@ class SnapshotReconstruction:
         from tmo.application.temporal_models import TemporalModelError
         self.pipeline.transition(cid, "Rendering")
         try:
+            known_at = clock.now_utc()
+            model_spec = request.get("temporal_model") or {}
+            scene_args = ({"scene_authority": self.pipeline.scene_authority(cid),
+                "scene_records": self.pipeline.scene_rules(model_spec["scene_id"], known_at)
+                    if model_spec.get("rule_refs") else ()}
+                if model_spec.get("model_id") == "CAUSAL_SCENE_MODEL" else {})
             output, composition = create_pixel_projection(self.pipeline.root, cid, operation,
-                request["target_utc"], content, result.captured_at_utc, clock.now_utc(),
-                request.get("temporal_model"))
+                request["target_utc"], content, result.captured_at_utc, known_at,
+                request.get("temporal_model"), **scene_args)
         except TemporalModelError as error:
             return BlockedReason(error.reason, "MODEL_" + error.state)
         except (CompositionBlocked, OSError, ValueError, KeyError) as error:
@@ -343,9 +349,14 @@ class SnapshotReconstruction:
             known = datetime.fromisoformat(saved_pixel["known_at_utc"])
             if not datetime.fromisoformat(source["source_observed_at_utc"]) <= known <= datetime.fromisoformat(manifest["reconstructed_at_utc"]):
                 raise ValueError("Pixel knowledge time mismatch")
+            model_spec = request.get("temporal_model") or {}
+            scene_args = ({"scene_authority": self.pipeline.scene_authority(cid),
+                "scene_records": self.pipeline.scene_rules(model_spec["scene_id"], known)
+                    if model_spec.get("rule_refs") else ()}
+                if model_spec.get("model_id") == "CAUSAL_SCENE_MODEL" else {})
             expected, evidence = replay_pixel_projection(self.pipeline.root, cid, source["source_operation_id"],
                 request["target_utc"], original, source["source_observed_at_utc"], saved_pixel,
-                request.get("temporal_model"))
+                request.get("temporal_model"), **scene_args)
             if source.get("pixel_region_ids") != evidence["region_ids"]:
                 raise ValueError("Pixel region binding mismatch")
         else:

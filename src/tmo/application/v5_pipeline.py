@@ -23,6 +23,59 @@ class CapturePipeline:
                    self.store.list_events(aggregate_id=str(capture_id)))
         return tuple(e.envelope for e in records if e.envelope.event_type.startswith("V5"))
 
+    def scene_authority(self, cid):
+        """Bind scene rules to the immutable request's actual store recording time."""
+        records = self.store.list_events(aggregate_id=str(cid))
+        matches = [r for r in records if r.envelope.event_type == "V5CaptureRequested"]
+        if len(matches) != 1 or matches[0].envelope.payload.get("temporal_model", {}).get("model_id") != "CAUSAL_SCENE_MODEL":
+            raise ValueError("Missing or ambiguous scene request authority")
+        return {"event_id": str(matches[0].envelope.event_id),
+                "recorded_at_utc": matches[0].recorded_at_utc.isoformat()}
+
+    def register_scene_rule(self, scene_id, rule, revision):
+        """Append an explicit rule revision. The store, not the caller, records knowledge time."""
+        from tmo.application.scene_evolution import validate_scene_spec, revision_id
+        if not isinstance(scene_id, str) or not scene_id.strip() or len(scene_id) > 128:
+            raise ValueError("Invalid scene ID")
+        if type(revision) is not int or revision < 1:
+            raise ValueError("Invalid rule revision")
+        if not isinstance(rule, dict) or not isinstance(rule.get("element_id"), str):
+            raise ValueError("Invalid rule")
+        refs = sorted((set(rule.get("depends_on", [])) | ({rule["trigger"]} if rule.get("trigger") else set()))
+                      - {rule.get("id")})
+        validate_scene_spec({"model_id": "CAUSAL_SCENE_MODEL", "version": "1", "scene_id": scene_id,
+            "elements": [{"id": rule["element_id"], "source_index": 0}], "rules": [rule],
+            "rule_refs": refs, "allow_partial": True})
+        aggregate = "scene-rules:" + scene_id
+        key = "scene-rule:" + revision_id({"id": rule["id"], "revision": revision})
+        payload = {"scene_id": scene_id, "revision": revision, "rule": rule}
+        event = EventEnvelope(uuid4(), "V5SceneRuleRegistered", aggregate, 1, self.clock.now_utc(),
+                              payload, aggregate, idempotency_key=key)
+        def existing():
+            for stored in self.store.list_events(aggregate_id=aggregate):
+                if stored.envelope.idempotency_key == key:
+                    if dict(stored.envelope.payload) != payload:
+                        raise IdempotencyConflict("Rule revision already has different content")
+                    return stored
+            return None
+        previous = existing()
+        if previous:
+            return previous
+        try:
+            return self.store.append(event)
+        except IdempotencyConflict:
+            previous = existing()
+            if previous:
+                return previous
+            raise
+
+    def scene_rules(self, scene_id, known_at):
+        from tmo.application.scene_evolution import RuleRecord
+        events = self.store.list_events(aggregate_id="scene-rules:" + scene_id, recorded_at_cutoff=known_at)
+        return [RuleRecord(e.envelope.payload["rule"], e.recorded_at_utc, str(e.envelope.event_id),
+                           e.envelope.payload["revision"], e.append_sequence)
+                for e in events if e.envelope.event_type == "V5SceneRuleRegistered"]
+
     def folder(self, capture_id, requested_at):
         capture_id = UUID(str(capture_id))
         requested_at = require_aware_utc(requested_at, "requested_at")

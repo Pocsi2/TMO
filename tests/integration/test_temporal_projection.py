@@ -832,6 +832,81 @@ class TemporalProjectionTests(unittest.TestCase):
         self.assertEqual(result["pixel_region_comparison"]["status"], "COMPARED")
         self.assertTrue(any(r["change"] == "CHANGED" for r in result["pixel_region_comparison"]["regions"]))
 
+    def test_causal_scene_browser_projection_replays_and_observes(self):
+        from tmo.application.capture_timeline import CaptureTimeline
+        from tmo.application.scene_evolution import SCENE_MODEL
+        target = self.clock.now_utc()+timedelta(seconds=120)
+        spec = {"model_id": SCENE_MODEL, "version": "1", "scene_id": "fixture-scene",
+                "elements": [{"id": "top", "source_index": 0}, {"id": "bottom", "source_index": 1}],
+                "rules": [{"id": "hide-top", "element_id": "top", "operation": "SET_VISIBILITY",
+                           "valid_from_utc": target.isoformat(), "valid_until_utc": None,
+                           "depends_on": [], "trigger": None, "parameters": {"visible": False}}],
+                "allow_partial": True}
+        from PySide6.QtWidgets import QApplication, QMessageBox, QPushButton
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        app = QApplication.instance() or QApplication([])
+        window = FilesystemWorkspace(self.pipeline)
+        window.timer.stop()
+        self.addCleanup(window.close)
+        window.url.setText(self.url)
+        window.target.setText(target.isoformat())
+        window.temporal_model.setCurrentIndex(window.temporal_model.findData(SCENE_MODEL))
+        window.scene_spec.setPlainText(json.dumps(spec))
+        button = next(b for b in window.findChildren(QPushButton) if b.text() == "PROGRAMAR CAPTURA")
+        with patch.object(QMessageBox, "question", return_value=QMessageBox.Yes):
+            button.click()
+        cid = next(e.aggregate_id for e in self.pipeline.events() if e.event_type == "V5CaptureRequested")
+        job = self.pipeline.registered_job(cid)
+        self.assertIsNotNone(job)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "RECONSTRUCTED", self.projection_diagnostics(cid))
+        folder = self.pipeline.materialize(cid)
+        window.select_file(window.model.index(str(folder)))
+        self.assertFalse(window.image.pixmap().isNull())
+        self.assertIn("PROJECTED_PARTIAL", window.artifact_metadata.text())
+        if os.environ.get("TMO_SCENE_UI_EVIDENCE"):
+            destination = Path(os.environ["TMO_SCENE_UI_EVIDENCE"])
+            destination.mkdir(parents=True, exist_ok=True)
+            from PySide6.QtGui import QFont, QFontDatabase
+            font_id = QFontDatabase.addApplicationFont("C:/Windows/Fonts/arial.ttf")
+            if font_id >= 0:
+                app.setFont(QFont(QFontDatabase.applicationFontFamilies(font_id)[0], 10))
+            window.resize(1200, 900)
+            window.show()
+            app.processEvents()
+            self.assertTrue(window.grab().save(str(destination / "workspace.png"), "PNG"))
+        manifest = json.loads((folder/"composition_manifest.json").read_text(encoding="utf-8"))
+        scene = manifest["temporal_model"]["scene"]
+        self.assertEqual(scene["status"], "PROJECTED_PARTIAL")
+        self.assertEqual(manifest["temporal_model"]["authority"], self.pipeline.scene_authority(cid))
+        self.assertEqual(scene["decisions"][0]["decision"], "EXECUTED")
+        timeline = CaptureTimeline(self.pipeline.store, self.pipeline.folder)
+        version = timeline.view(cid)["versions"][0]
+        original = timeline.read_version(cid, version)[1]
+        self.assertEqual(self.reopen().registered_job(cid).event_id, job.event_id)
+        self.assertEqual(timeline.view(cid)["observation"], "SCHEDULED")
+        self.advance_to_target(target)
+        self.pipeline.poll_schedule()
+        service = ObservationService(self.pipeline)
+        service.dispatch(cid)
+        service.reconcile(cid)
+        result = json.loads((folder/"reconciliation/reconciled.json").read_text(encoding="utf-8"))
+        self.assertEqual(result["pixel_region_comparison"]["status"], "COMPARED")
+        self.assertEqual(timeline.read_version(cid, version)[1], original)
+        if os.environ.get("TMO_SCENE_UI_EVIDENCE"):
+            import shutil
+            destination = Path(os.environ["TMO_SCENE_UI_EVIDENCE"])
+            for source in self.root.rglob("*"):
+                if source.is_file() and source.suffix.lower() in (".png", ".json"):
+                    relative = source.relative_to(self.root)
+                    target_path = destination / "store" / relative
+                    target_path.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(source, target_path)
+            (destination / "events.json").write_text(json.dumps([
+                {"event_id": str(e.event_id), "type": e.event_type, "payload": dict(e.payload),
+                 "causation_id": str(e.causation_id) if e.causation_id else None}
+                for e in self.pipeline.events(cid)], indent=2, default=str), encoding="utf-8")
+
     def test_explicit_observation_cancellation_is_separate(self):
         cid, target = self.submit(120)
         job = self.pipeline.registered_job(cid)
