@@ -49,3 +49,7 @@ Product Owner APPROVED certification and publication at 2027-01-01T04:50:07.5030
 
 
 Publication verified at 2027-01-01T04:51:57.493321+00:00. [Phase 12.10 release](https://github.com/Pocsi2/TMO/releases/tag/phase12-10) and Windows asset digest match the local archive. See [publication record](evidence/phase1210_packaging/PUBLICATION_RECORD.json).
+
+## Phase 12.11.2 semantic evolution diagnostics
+
+Scoped technical reviews APPROVED by distinct AI reviewers. See [gate results](audits/phase1211_2/GATE_RESULTS.md). This is not human release certification.

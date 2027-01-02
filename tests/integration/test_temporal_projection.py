@@ -878,6 +878,21 @@ class TemporalProjectionTests(unittest.TestCase):
             app.processEvents()
             self.assertTrue(window.grab().save(str(destination / "workspace.png"), "PNG"))
         manifest = json.loads((folder/"composition_manifest.json").read_text(encoding="utf-8"))
+        diagnostic = manifest["semantic_evolution_diagnostic"]
+        self.assertEqual(diagnostic["evolution_status"], "PARTIAL_EVOLUTION")
+        self.assertIn("PARTIAL_EVOLUTION", window.artifact_metadata.text())
+        # The viewer uses the verified event binding, not an untrusted disk manifest.
+        composition_path = folder / "composition_manifest.json"
+        original_composition = composition_path.read_bytes()
+        try:
+            forged = dict(manifest)
+            forged["semantic_evolution_diagnostic"] = {"evaluated": True, "evolution_status": "FORGED"}
+            composition_path.write_text(json.dumps(forged), encoding="utf-8")
+            window.select_file(window.model.index(str(folder)))
+            self.assertIn("PARTIAL_EVOLUTION", window.artifact_metadata.text())
+            self.assertNotIn("FORGED", window.artifact_metadata.text())
+        finally:
+            composition_path.write_bytes(original_composition)
         scene = manifest["temporal_model"]["scene"]
         self.assertEqual(scene["status"], "PROJECTED_PARTIAL")
         self.assertEqual(manifest["temporal_model"]["authority"], self.pipeline.scene_authority(cid))
@@ -908,6 +923,34 @@ class TemporalProjectionTests(unittest.TestCase):
                 {"event_id": str(e.event_id), "type": e.event_type, "payload": dict(e.payload),
                  "causation_id": str(e.causation_id) if e.causation_id else None}
                 for e in self.pipeline.events(cid)], indent=2, default=str), encoding="utf-8")
+
+    def test_causal_missing_rule_persists_blocked_diagnostic_without_cancelling_job(self):
+        from PySide6.QtWidgets import QApplication
+        from tmo.gui.v5_workspace import FilesystemWorkspace
+        app = QApplication.instance() or QApplication([])
+        target = self.clock.now_utc() + timedelta(seconds=120)
+        spec = {"model_id": "CAUSAL_SCENE_MODEL", "version": "1", "scene_id": "missing-rule",
+                "elements": [{"id": "top", "source_index": 0}, {"id": "bottom", "source_index": 1}],
+                "rules": [], "rule_refs": ["missing"], "allow_partial": False}
+        cid = self.pipeline.submit(self.url, target, authorize_observation=True,
+            request_reconstruction=True, projection_strategy="CARRY_FORWARD_LAST_OBSERVATION",
+            temporal_model=spec)
+        job = self.pipeline.registered_job(cid)
+        self.project(cid)
+        self.assertEqual(self.pipeline.state(cid), "BLOCKED")
+        folder = self.pipeline.materialize(cid)
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        diagnostic = manifest["reconstruction_details"]["semantic_evolution_diagnostic"]
+        self.assertEqual(diagnostic["evolution_status"], "BLOCKED")
+        self.assertFalse(diagnostic["evaluated"])
+        self.assertFalse((folder / "projection/projection.png").exists())
+        self.assertEqual(manifest["observation"], "SCHEDULED")
+        self.assertEqual(self.reopen().registered_job(cid).event_id, job.event_id)
+        window = FilesystemWorkspace(self.pipeline)
+        window.timer.stop()
+        self.addCleanup(window.close)
+        window.select_file(window.model.index(str(folder)))
+        self.assertIn("BLOCKED", window.provenance.text())
 
     def test_explicit_observation_cancellation_is_separate(self):
         cid, target = self.submit(120)

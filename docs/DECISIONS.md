@@ -154,3 +154,7 @@ See [provider decision](decisions/ADR_PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md). 
 ## Source authorization
 
 Source capability and authorization are separate. Browser access requires origin-wide permission. API endpoint aliases require explicit grants. Unknown or revoked permissions fail closed. See [Phase 6.3 ADR](decisions/ADR_PHASE_6_3_MULTI_PROVIDER_OBSERVATION.md).
+
+## Phase 12.11.2 — Semantic evolution diagnostic
+
+The diagnostic observes evaluated causal scene plans and records semantic changes separately from normalized pixel differences. New manifests carry a versioned result. Historical manifests remain unchanged. Non-causal plans are explicitly not evaluated by this diagnostic. See [implementation](audits/phase1211_2/IMPLEMENTATION.md) and [gate results](audits/phase1211_2/GATE_RESULTS.md).

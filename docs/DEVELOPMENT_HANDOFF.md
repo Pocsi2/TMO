@@ -268,3 +268,7 @@ Generated PNGs, raw regression logs, the source diff and local-path diagnostics 
 ## Phase 12.10 packaging readiness
 
 Local clean-worktree build and packaged smoke passed. See docs/evidence/phase1210_packaging/REPORT.md. The detached build worktree and distribution remain under work/. Release certification remains pending.
+
+## Phase 12.11.2 handoff
+
+Review [gate results](audits/phase1211_2/GATE_RESULTS.md), [tests](audits/phase1211_2/TEST_REPORT.md) and [scoped AI reviews](audits/phase1211_2/AI_REVIEWS.md). To check the original local capture without mutation, set TMO_PHASE_1211_1_ROOT to its storage root and run python -m unittest tests.unit.test_historical_semantic_diagnostic. No external capture is required.

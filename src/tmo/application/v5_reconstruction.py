@@ -194,7 +194,12 @@ class SnapshotReconstruction:
         except TemporalModelError as error:
             return BlockedReason(error.reason, "MODEL_" + error.state)
         except (CompositionBlocked, OSError, ValueError, KeyError) as error:
-            return BlockedReason(str(error), "COMPOSITION_BLOCKED")
+            diagnostic = None
+            if isinstance(error, CompositionBlocked) and model_spec.get("model_id") == "CAUSAL_SCENE_MODEL":
+                from tmo.application.semantic_evolution import diagnose_scene
+                diagnostic = diagnose_scene([], None, requested_model=model_spec, effective_model=None,
+                                            blocked_reason=str(error), carry_forward_assumed=False)
+            return BlockedReason(str(error), "COMPOSITION_BLOCKED", semantic_diagnostic=diagnostic)
         source = {"source_operation_id": operation, "source_url": request["url"],
             "final_url": result.final_url.split("?")[0].split("#")[0],
             "viewport": [result.viewport_width, result.viewport_height],

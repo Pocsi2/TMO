@@ -12,3 +12,7 @@ v5 Phase 5 PASS. Independent technical approval and Product Owner release author
 - [Development Guide](docs/TMO_Devguide.md) · [Harness](docs/TMO_HARNESS.md)
 
 245/245 regression tests passed. Physical seven-day endurance and certified 4 GB hardware remain untested.
+
+## Phase 12.11.2 semantic transparency
+
+Scoped diagnostic and UI integration are implemented. See [gate results](docs/audits/phase1211_2/GATE_RESULTS.md) and [test evidence](docs/audits/phase1211_2/TEST_REPORT.md). The historical capture is preservation only. No release certification is implied.

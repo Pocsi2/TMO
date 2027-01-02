@@ -110,6 +110,7 @@ class BlockedReason:
     reason: str
     reason_code: str | None = None
     missing_inputs: tuple = ()
+    semantic_diagnostic: dict | None = None
 
 
 @dataclass(frozen=True)

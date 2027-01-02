@@ -321,12 +321,10 @@ class FilesystemWorkspace(QMainWindow):
             if workflow == "PROJECT_AND_SCHEDULE":
                 summary += "\n" + self.model_description.text()
                 model = self.selected_temporal_model()
-                if model and model["model_id"] == "CAUSAL_SCENE_MODEL":
-                    summary += "\nEscena causal: " + model["scene_id"] + " · " + str(len(model["rules"])) + " reglas declaradas"
-                elif model:
-                    summary += "\nModelo: " + model["model_id"] + " · INFERRED · efectivo " + model["effective_at_utc"] + " · regla " + model["rule_reference"] + " · registrado " + model["rule_recorded_at_utc"]
-                else:
-                    summary += "\nModelo: PRESERVATION_MODEL · conservación de píxeles"
+                from tmo.gui.projection_transparency import preflight_text
+                summary += "\n" + preflight_text(model)
+                if model and model["model_id"] != "CAUSAL_SCENE_MODEL":
+                    summary += "\nRegla: " + model["rule_reference"] + " · efectivo " + model["effective_at_utc"]
             answer = QMessageBox.question(self, "Confirmar operaciones",
                 summary + "\nURL: " + url + "\nObjetivo: " + local["local_datetime"] +
                 " (" + local["timezone"] + "), UTC " + target.isoformat() +
@@ -636,6 +634,10 @@ class FilesystemWorkspace(QMainWindow):
             self.status.setText("Proyeccion: " + projection.get("status", "UNKNOWN") + scene_summary +
                                 " | Observacion: " + document.get("observation", "UNKNOWN") +
                                 " | Reconciliacion: " + document.get("reconciliation", "UNKNOWN"))
+            blocked_diagnostic = (document.get("reconstruction_details") or {}).get("semantic_evolution_diagnostic")
+            if blocked_diagnostic:
+                from tmo.gui.projection_transparency import diagnostic_text
+                self.provenance.setText(self.provenance.text() + "\n" + diagnostic_text(blocked_diagnostic))
             if path == folder and projection.get("artifact_path"):
                 path = folder / projection["artifact_path"]
             if path.suffix.lower() != ".png":
@@ -688,6 +690,7 @@ class FilesystemWorkspace(QMainWindow):
                 " | UTC: " + str(source.get("source_observed_at_utc") or entry.get("captured_at_utc") or
                                   entry.get("reconstructed_at_utc") or entry.get("reconciled_at_utc")) +
                 "\nArchivo: " + str(path) + " | SHA-256: " + entry["sha256"])
+            composition = {}
             if filename == "projection/projection.png" and source.get("source_observed_at_utc"):
                 composition = next((e.payload.get("composition", {}) for e in reversed(self.pipeline.events(cid))
                     if e.event_type == "V5ReconstructionInputsResolved" and e.payload.get("source") == source), {})
@@ -743,6 +746,10 @@ class FilesystemWorkspace(QMainWindow):
                     " | SHA-256 fuente: " + str(source.get("sha256")) +
                     "\nArchivo fuente: " + source_location + "\n" + self.artifact_metadata.text() +
                     " | Consulte Navegar estados temporales para inspeccionar la fuente y los recursos.")
+            if filename == "projection/projection.png":
+                from tmo.gui.projection_transparency import diagnostic_text
+                self.artifact_metadata.setText(self.artifact_metadata.text() + "\n" +
+                    diagnostic_text(composition.get("semantic_evolution_diagnostic")))
             if filename == "reconciliation/reconciled.png" and entry.get("pixel_details"):
                 self.artifact_metadata.setText(self.artifact_metadata.text() + "\nDiferencias: " +
                     str(entry["pixel_details"].get("changed_pixels", "N/D")) + " píxeles | Recursos: " +

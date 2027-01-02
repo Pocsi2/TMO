@@ -314,6 +314,8 @@ class CapturePipeline:
             "artifact_path": projection_entry.get("filename"),
             "sha256": projection_entry.get("sha256"),
             "source": projection_entry.get("source")}
+        if blocked and reconstruction == "BLOCKED" and blocked.payload.get("semantic_evolution_diagnostic"):
+            reconstruction_details["semantic_evolution_diagnostic"] = blocked.payload["semantic_evolution_diagnostic"]
         authorized = self.observation_authorized(cid)
         observation_states = {"V5CaptureDue": "DUE", "V5CaptureMissed": "FAILED",
             "V5CaptureClaimed": "CAPTURING", "V5CaptureStarted": "CAPTURING",

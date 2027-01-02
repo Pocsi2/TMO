@@ -150,6 +150,28 @@ def render_causal_projection(root, versions, spec, target, known_at, size, autho
     return output, evidence
 
 
+def projection_diagnostic(evidence, versions, source, output):
+    """Observe the completed plan without changing resolution or raster output."""
+    from tmo.application.semantic_evolution import (
+        baseline_from_versions, compare_png_pixels, diagnose_scene)
+    model = evidence.get("temporal_model") or {}
+    requested, effective = model.get("requested"), model.get("effective")
+    pixels = compare_png_pixels(source, output)
+    if (effective or {}).get("model_id") == "CAUSAL_SCENE_MODEL":
+        baseline = baseline_from_versions(effective, versions)
+        diagnostic = diagnose_scene(baseline, model["scene"], requested_model=requested,
+                                    effective_model=effective, pixel_comparison=pixels)
+        if diagnostic["evolution_status"] == "BLOCKED":
+            raise CompositionBlocked("Semantic diagnostic: " + diagnostic["blocking_reason"])
+        return diagnostic
+    # The scene contract does not describe legacy model operations. Do not
+    # misreport an unexamined legacy plan as a successful no-op.
+    diagnostic = diagnose_scene([], None, requested_model=requested, effective_model=effective,
+                                pixel_comparison=pixels)
+    diagnostic["evaluation_reason"] = "MODEL_HAS_NO_CAUSAL_SCENE_PLAN"
+    return diagnostic
+
+
 def create_pixel_projection(root, cid, operation, target, source, observed_at, known_at, model_spec=None,
                             scene_authority=None, scene_records=()):
     if known_at >= datetime.fromisoformat(target) or observed_at > known_at:
@@ -172,6 +194,7 @@ def create_pixel_projection(root, cid, operation, target, source, observed_at, k
     evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
                     source_operation_id=operation, source_sha256=source_sha,
                     source_observed_at_utc=observed_at.isoformat())
+    evidence["semantic_evolution_diagnostic"] = projection_diagnostic(evidence, versions, source, output)
     return output, evidence
 
 
@@ -242,4 +265,7 @@ def replay_pixel_projection(root, cid, operation, target, source, observed_at, s
     evidence.update(manifest_schema="pixel-composition/1", capture_id=cid,
                     source_operation_id=operation, source_sha256=source_sha,
                     source_observed_at_utc=observed_at)
+    # Historical manifests retain their original shape during replay.
+    if "semantic_evolution_diagnostic" in saved:
+        evidence["semantic_evolution_diagnostic"] = projection_diagnostic(evidence, versions, source, output)
     return output, evidence
